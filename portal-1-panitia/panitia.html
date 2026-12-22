@@ -415,7 +415,10 @@ table.dt thead th{background:rgba(246,246,248,.95)!important;font-weight:600;col
 /* =====================================================================
    SPMB SMAIT AL-ITTIHAD — FRONTEND
    ===================================================================== */
-var FRONT_VERSION = '4.6.0';
+var FRONT_VERSION = '4.6.1';
+/** Versi server & tampilan dianggap cocok bila versi utamanya sama (mis. 4.6.x) — perbaikan kecil di server saja tidak memblokir login. */
+function verUtama(v) { return String(v || '').split('.').slice(0, 2).join('.'); }
+function verCocok(a, b) { return !!a && verUtama(a) === verUtama(b); }
 var S = {
   token: null, user: null, schema: null, config: null, app: null, file: null,
   ta: null, data: {}, view: {}, ignore: [], ver: 0,
@@ -2110,7 +2113,7 @@ function renderLogin(msg) {
 }
 
 function afterBoot(b) {
-  if (!b || !b.app || b.app.version !== FRONT_VERSION || !b.opt) {
+  if (!b || !b.app || !verCocok(b.app.version, FRONT_VERSION) || !b.opt) {
     $('#root').innerHTML = '<div class="login-wrap"><div class="login"><div class="crest">SPMB</div><h1>Versi file tidak sama</h1>' +
       '<div class="err-box mt12">Code.gs (server) versi <b>' + esc(b && b.app ? b.app.version : '?') + '</b>, sedangkan Index.html (tampilan) versi <b>' + esc(FRONT_VERSION) + '</b>.</div>' +
       '<p class="small">Di editor Apps Script, pastikan isi <b>Code.gs</b> dan file HTML <b>Index</b> sama-sama sudah diganti dengan versi terbaru, klik Save, lalu <b>Deploy → Manage deployments → ✏️ → Version: New version → Deploy</b>. Setelah itu muat ulang halaman ini.</p>' +
@@ -6725,7 +6728,7 @@ VIEWS.v4pantau = function (c) {
     '<div class="card kpi"><div class="lab">Kendala pengguna · 24 jam</div><div class="val">' + cnt('PENGGUNA') + '</div><div class="sub">salah isi / data belum lengkap</div></div>' +
     '<div class="card kpi"><div class="lab">Jaringan & lambat · 24 jam</div><div class="val">' + (cnt('JARINGAN') + cnt('LAMBAT')) + '</div><div class="sub">jaringan ' + cnt('JARINGAN') + ' · lambat ' + cnt('LAMBAT') + '</div></div></div>' +
     '<div class="grid g2 mt12"><div class="card"><div class="card-h"><h3>Kesehatan server</h3></div><div class="card-b">' +
-      chk(sv.versi === FRONT_VERSION, 'Versi server ' + esc(sv.versi), sv.versi === FRONT_VERSION ? 'sama dengan tampilan (' + esc(FRONT_VERSION) + ')' : 'Tampilan versi ' + esc(FRONT_VERSION) + ' — ganti semua file lalu Deploy → New version') +
+      chk(verCocok(sv.versi, FRONT_VERSION), 'Versi server ' + esc(sv.versi), verCocok(sv.versi, FRONT_VERSION) ? 'sama dengan tampilan (' + esc(FRONT_VERSION) + ')' : 'Tampilan versi ' + esc(FRONT_VERSION) + ' — ganti semua file lalu Deploy → New version') +
       chk(sv.dbOk, 'Google Sheet DATABASE terbuka', sv.dbOk ? 'ID ' + esc(sv.db) : esc(sv.dbErr)) +
       chk(sv.cacheOk, 'Cache server (mempercepat 400 pengguna)', sv.cacheOk ? 'normal' : 'cache tidak merespons — aplikasi tetap jalan tetapi lebih lambat') +
       trigNeed.map(function (t) { var okv = sv.pemicu.indexOf(t[0]) >= 0; return chk(okv, 'Pemicu: ' + t[1], okv ? '' : 'Belum terpasang — buka editor Apps Script, pilih fungsi <b>setup</b> → Run.'); }).join('') +

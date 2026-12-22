@@ -106,7 +106,7 @@ window.SPMB_LOGO = {
    Portal 2: Calon Siswa & Orang Tua · Portal 3: CBT Akademik
    Backend: Google Apps Script (doPost JSON API / google.script.run)
    ===================================================================== */
-var APP_V = '4.5.0';
+var APP_V = '4.6.0';
 var LOGO = window.SPMB_LOGO || { spmb: '', ykpi: '', fav: '' };
 var $ = function (s, r) { return (r || document).querySelector(s); };
 var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -369,7 +369,7 @@ function renderLanding() {
     '<div class="mt-4 flex flex-wrap gap-2 text-xs"><span class="chip bg-white/15 text-white"><i data-lucide="calendar"></i> TA ' + esc(S.info ? S.info.ta : '—') + '</span><span class="chip bg-white/15 text-white"><i data-lucide="shield-check"></i> Khusus pendaftar LUNAS</span></div></div>' +
     '<img src="' + LOGO.spmb + '" alt="Logo SPMB SMAIT Al-Ittihad" class="h-28 w-28 shrink-0 drop-shadow-xl sm:h-40 sm:w-40"></div></section>' +
     '<div class="mt-5 grid gap-4 md:grid-cols-3">' +
-    portalCard('portal1', 'clipboard-list', 'bg-amber-600', 'Panitia, Pimpinan, Absensi & Pewawancara', 'Presensi QR / manual di setiap pos, penilaian wawancara, dan dashboard panitia/pimpinan.', ['Absensi & pewawancara tanpa akun panitia', 'Login panitia & pimpinan (RBAC)']) +
+    portalCard('portal1', 'clipboard-list', 'bg-amber-600', 'Panitia, Pimpinan, Absensi & Pewawancara', 'Presensi QR / manual 1× per hari (keterlambatan terdeteksi otomatis), penilaian wawancara, dan dashboard panitia/pimpinan.', ['Absensi & pewawancara tanpa akun panitia', 'Login panitia & pimpinan (RBAC)']) +
     portalCard('peserta', 'user-round-check', 'bg-emerald-600', 'Calon Siswa & Orang Tua', 'Isi Riwayat Hidup, angket wawancara tertulis, data orang tua & Pakta Integritas, lalu unduh Kartu Ujian ber-QR.', ['Masuk: No. Pendaftaran + Tanggal Lahir', 'Dokumen PDF siap cetak']) +
     portalCard('cbt', 'monitor-check', 'bg-sky-600', 'Tes Akademik (CBT)', 'Ujian berbasis komputer dengan auto-save, timer server, dan koreksi otomatis.', ['Butuh token sesi dari pengawas', 'Kartu ujian & presensi wajib']) +
     '</div>', { title: 'Portal Terpadu SPMB' });
@@ -451,7 +451,7 @@ function absenMain(ses) {
     '<div class="mt-2 flex gap-2"><input class="inp" id="ab-wedge" placeholder="Atau ketik / scan dengan alat pemindai: NO_PESERTA|GEL|KODE atau No. Peserta"><button class="btn btn-sec" id="ab-wedge-go"><i data-lucide="corner-down-left"></i></button></div></div>' +
     '<button class="btn btn-warn w-full !py-3.5 text-base" id="ab-manual"><i data-lucide="list-checks"></i> Gagal Scan? Presensi Manual (Centang Kehadiran)</button></div>' +
     '<div class="lg:col-span-2 space-y-3"><div class="card" id="ab-last"><div class="py-6 text-center text-sm text-slate-400"><i data-lucide="qr-code" class="!h-10 !w-10"></i><div class="mt-2">Hasil scan terakhir tampil di sini</div></div></div>' +
-    '<div class="card"><div class="flex items-center justify-between"><div class="text-sm font-bold">Rekap kehadiran (1× untuk semua pos)</div><select class="rounded-lg border border-slate-300 px-2 py-1 text-xs" id="ab-gel"></select></div><div class="mt-3 grid grid-cols-3 gap-2 text-center" id="ab-stat"></div><div class="mt-3 max-h-64 overflow-y-auto text-sm" id="ab-recent"></div></div></div></div>',
+    '<div class="card"><div class="flex items-center justify-between"><div class="text-sm font-bold">Rekap kehadiran hari ini <span class="font-normal text-slate-500">(1× per hari)</span></div><select class="rounded-lg border border-slate-300 px-2 py-1 text-xs" id="ab-gel"></select></div><div class="mt-3 grid grid-cols-4 gap-2 text-center" id="ab-stat"></div><div class="mt-3 max-h-64 overflow-y-auto text-sm" id="ab-recent"></div></div></div></div>',
     { title: 'Presensi — ' + ses.pos.replace(/^Pos \d+: /, ''), back: true, backTo: 'portal1' });
   $('#ab-out').onclick = function () { lsSet('absen', null); clearTimers(); go('absensi'); };
   $('#ab-manual').onclick = absenManualPanel;
@@ -480,9 +480,10 @@ function absenFiltered() { var g = S.absen.gel; return S.absen.roster.filter(fun
 function absenStats() {
   var L = absenFiltered(), h = L.filter(function (x) { return x.hadir; }), qr = h.filter(function (x) { return x.hadir.m === 'QR'; }).length;
   var st = $('#ab-stat'); if (!st) return;
-  st.innerHTML = [['Hadir', h.length, 'text-emerald-700'], ['QR / Manual', qr + ' / ' + (h.length - qr), 'text-sky-700'], ['Belum', L.length - h.length, 'text-rose-600']].map(function (x) { return '<div class="rounded-xl bg-slate-50 p-2"><div class="text-lg font-black ' + x[2] + '">' + x[1] + '</div><div class="text-[11px] text-slate-500">' + x[0] + '</div></div>'; }).join('');
+  var tl = h.filter(function (x) { return Number(x.hadir.tl) > 0; }).length;
+  st.innerHTML = [['Hadir', h.length, 'text-emerald-700'], ['QR / Manual', qr + ' / ' + (h.length - qr), 'text-sky-700'], ['Terlambat', tl, 'text-orange-600'], ['Belum', L.length - h.length, 'text-rose-600']].map(function (x) { return '<div class="rounded-xl bg-slate-50 p-2"><div class="text-lg font-black ' + x[2] + '">' + x[1] + '</div><div class="text-[11px] text-slate-500">' + x[0] + '</div></div>'; }).join('');
   var rec = h.slice().sort(function (a, b) { return a.hadir.t < b.hadir.t ? 1 : -1; }).slice(0, 30);
-  $('#ab-recent').innerHTML = rec.length ? rec.map(function (x) { return '<div class="flex items-center justify-between border-b border-slate-100 py-1.5"><div class="min-w-0"><div class="truncate font-medium">' + esc(x.nama) + '</div><div class="text-xs text-slate-500">' + esc(x.np) + ' · ' + esc(x.asal) + '</div></div><div class="text-right text-xs"><span class="chip ' + (x.hadir.m === 'QR' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700') + '">' + esc(x.hadir.m) + '</span><div class="text-slate-400">' + esc(String(x.hadir.t).slice(11, 16)) + '</div></div></div>'; }).join('') : '<div class="py-3 text-center text-xs text-slate-400">Belum ada yang hadir.</div>';
+  $('#ab-recent').innerHTML = rec.length ? rec.map(function (x) { return '<div class="flex items-center justify-between border-b border-slate-100 py-1.5"><div class="min-w-0"><div class="truncate font-medium">' + esc(x.nama) + '</div><div class="text-xs text-slate-500">' + esc(x.np) + ' · ' + esc(x.asal) + '</div></div><div class="text-right text-xs"><span class="chip ' + (x.hadir.m === 'QR' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700') + '">' + esc(x.hadir.m) + '</span> ' + absenChipTelat(x.hadir) + '<div class="text-slate-400">' + esc(String(x.hadir.t).slice(11, 16)) + '</div></div></div>'; }).join('') : '<div class="py-3 text-center text-xs text-slate-400">Belum ada yang hadir.</div>';
 }
 /* ---------- Kamera presensi ----------
    Google memblokir kamera live (getUserMedia) di halaman web app Apps Script, sehingga browser
@@ -684,13 +685,32 @@ function absenManualByNo(no) {
   var x = S.absen.roster.filter(function (y) { return y.np === no || y.nd === no; })[0];
   if (!x) { absenShow('err', 'Nomor tidak ditemukan', null, 'No. ' + esc(no) + ' tidak ada di daftar peserta tes.'); beep(false); return; }
   API.call('manualCheckInPresensi', { token: S.absen.ses.token, np: x.np, alasan: 'Kamera Bermasalah', catatan: 'diketik / alat pemindai' }, null, { tries: 4 }).then(function (r) {
-    if (r.dup) { beep(false); absenShow('dup', 'Sudah hadir sebelumnya', x, 'Tercatat pukul <b>' + esc(String(r.waktu).slice(11, 16)) + '</b>' + (r.posAwal ? ' di ' + esc(r.posAwal) : '') + ' (' + esc(r.metode) + '). Kehadiran berlaku untuk semua pos.'); return; }
-    beep(true); x.hadir = { t: r.waktu, m: 'MANUAL', p: S.absen.ses.petugas }; absenShow('ok', 'HADIR — tercatat ' + String(r.waktu).slice(11, 16), x, 'Berlaku untuk semua pos.'); absenStats();
+    if (r.dup) { beep(false); absenShow('dup', 'Sudah hadir hari ini', x, 'Tercatat pukul <b>' + esc(String(r.waktu).slice(11, 16)) + '</b>' + (r.posAwal ? ' di ' + esc(r.posAwal) : '') + ' (' + esc(r.metode) + '). Presensi cukup 1× per hari.' + absenTelat(r)); return; }
+    beep(true); x.hadir = { t: r.waktu, m: 'MANUAL', p: S.absen.ses.petugas, tl: r.tl || 0 }; absenShow(r.tl ? 'late' : 'ok', (r.tl ? 'HADIR · TERLAMBAT — ' : 'HADIR — tercatat ') + String(r.waktu).slice(11, 16), x, absenTelat(r) + '<div class="mt-2">Berlaku untuk seluruh kegiatan hari ini.</div>'); absenStats();
   }).catch(function (e) { beep(false); absenShow('err', 'Gagal mengirim', null, esc(e.message)); });
 }
+/** Portal siswa: tes yang diikuti Ananda sesuai pengaturan gelombang (internal Gel 1 tidak ikut tes akademik & agama). */
+function psTesList(P) {
+  var t = P.tes || { akademik: true, agama: true };
+  return [['Tes Akademik (CBT)', t.akademik], ['Tes Al-Qur\'an & Ibadah', t.agama], ['Wawancara Siswa & Orang Tua', true]];
+}
+function psTesInfo(P) {
+  var t = P.tes; if (!t) return '';
+  return '<div class="mx-1 mb-3 rounded-lg bg-white/80 p-2 text-[11.5px] ring-1 ring-black/5"><div class="font-semibold text-emerald-800"><i data-lucide="list-checks"></i> Tes yang Ananda ikuti</div>' +
+    psTesList(P).map(function (x) { return '<div class="flex items-center gap-1.5 ' + (x[1] ? '' : 'text-slate-400 line-through') + '">' + (x[1] ? '<span class="text-emerald-600">✓</span>' : '<span>–</span>') + esc(x[0]) + '</div>'; }).join('') +
+    (t.ket ? '<div class="mt-1 rounded bg-amber-50 px-1.5 py-1 text-[11px] text-amber-800">' + esc(t.ket) + '</div>' : '') + '</div>';
+}
+/** Keterangan tepat waktu / terlambat dari server (jam acuan = jadwal Ananda hari ini atau jam masuk umum). */
+function absenTelat(r) {
+  if (!r) return '';
+  var jj = r.jj ? ' <span class="text-slate-500">(jadwal ' + esc(String(r.jj).replace(':', '.')) + ')</span>' : '';
+  if (Number(r.tl) > 0) return '<div class="mt-2 flex items-center gap-2 rounded-xl bg-rose-600 px-3 py-2 text-base font-black text-white"><i data-lucide="alarm-clock" class="!h-5 !w-5"></i>' + esc(r.telat || ('Terlambat ' + r.tl + ' menit')) + '</div><div class="mt-1 text-xs">' + jj + '</div>';
+  return r.jj ? '<div class="mt-2 inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-800"><i data-lucide="clock" class="!h-4 !w-4"></i>Tepat waktu' + jj + '</div>' : '';
+}
+function absenChipTelat(h) { return h && Number(h.tl) > 0 ? '<span class="chip bg-rose-100 text-rose-700">telat ' + h.tl + ' mnt</span>' : ''; }
 function absenShow(kind, title, p, extra) {
-  var col = { ok: 'bg-emerald-50 ring-emerald-300', dup: 'bg-amber-50 ring-amber-300', err: 'bg-rose-50 ring-rose-300' }[kind];
-  var ic = { ok: 'badge-check text-emerald-600', dup: 'clock-alert text-amber-600', err: 'circle-x text-rose-600' }[kind];
+  var col = { ok: 'bg-emerald-50 ring-emerald-300', late: 'bg-orange-50 ring-rose-400', dup: 'bg-amber-50 ring-amber-300', err: 'bg-rose-50 ring-rose-300' }[kind];
+  var ic = { ok: 'badge-check text-emerald-600', late: 'alarm-clock text-rose-600', dup: 'clock-alert text-amber-600', err: 'circle-x text-rose-600' }[kind];
   var el = $('#ab-last'); if (!el) return;
   el.className = 'card fade-in ring-2 ' + col;
   el.innerHTML = '<div class="flex items-center gap-2 text-base font-bold"><i data-lucide="' + ic.split(' ')[0] + '" class="' + ic.split(' ').slice(1).join(' ') + ' !h-6 !w-6"></i>' + esc(title) + '</div>' +
@@ -709,11 +729,11 @@ function absenProcess(payload, force) {
       if (r.code === 'BEDA_GEL') { absenShow('dup', 'Beda gelombang', r.peserta, esc(r.error) + '<div class="mt-2"><button class="btn btn-warn !py-1.5" id="ab-force">Tetap catat hadir</button></div>'); $('#ab-force').onclick = function () { absenProcess(payload, true); }; return; }
       absenShow('err', 'Presensi ditolak', null, esc(r.error)); return;
     }
-    if (r.dup) { beep(false); absenShow('dup', 'Sudah hadir sebelumnya', r.peserta, 'Tercatat pukul <b>' + esc(String(r.waktu).slice(11, 16)) + '</b>' + (r.posAwal ? ' di <b>' + esc(r.posAwal) + '</b>' : '') + ' (' + esc(r.metode) + '). Kehadiran berlaku untuk <b>semua pos</b> — tidak perlu dicatat ulang.'); return; }
+    if (r.dup) { beep(false); absenShow('dup', 'Sudah hadir hari ini', r.peserta, 'Tercatat pukul <b>' + esc(String(r.waktu).slice(11, 16)) + '</b>' + (r.posAwal ? ' di <b>' + esc(r.posAwal) + '</b>' : '') + ' (' + esc(r.metode) + '). Presensi cukup <b>1× per hari</b> — tidak perlu dicatat ulang.' + absenTelat(r)); return; }
     beep(true);
-    absenShow('ok', 'HADIR — tercatat ' + String(r.waktu).slice(11, 16), r.peserta, 'Berlaku untuk semua pos (CBT, Al-Qur\'an, wawancara).');
+    absenShow(r.tl ? 'late' : 'ok', (r.tl ? 'HADIR · TERLAMBAT — ' : 'HADIR — tercatat ') + String(r.waktu).slice(11, 16), r.peserta, absenTelat(r) + '<div class="mt-2">Berlaku untuk seluruh kegiatan hari ini (CBT, Al-Qur\'an, wawancara).</div>');
     var x = S.absen.roster.filter(function (y) { return y.np === r.peserta.np; })[0];
-    if (x) x.hadir = { t: r.waktu, m: 'QR', p: ses.petugas };
+    if (x) x.hadir = { t: r.waktu, m: 'QR', p: ses.petugas, tl: r.tl || 0 };
     absenStats();
   }).catch(function (e) {
     beep(false);
@@ -738,7 +758,7 @@ function absenManualPanel() {
     });
     $('#mm-list').innerHTML = L.length ? L.slice(0, 300).map(function (x) {
       return '<div class="flex items-center gap-3 py-2.5"><div class="min-w-0 flex-1"><div class="truncate font-semibold">' + esc(x.nama) + '</div><div class="truncate text-xs text-slate-500">' + esc(x.np) + ' · ' + esc(x.nd) + ' · ' + esc(x.asal) + ' · ' + esc(x.gel) + '</div></div>' +
-        (x.hadir ? '<span class="chip bg-emerald-100 text-emerald-700"><i data-lucide="check"></i> ' + esc(String(x.hadir.t).slice(11, 16)) + ' ' + esc(x.hadir.m) + '</span>' :
+        (x.hadir ? '<span class="chip bg-emerald-100 text-emerald-700"><i data-lucide="check"></i> ' + esc(String(x.hadir.t).slice(11, 16)) + ' ' + esc(x.hadir.m) + '</span>' + absenChipTelat(x.hadir) :
           '<button class="btn btn-pri !px-3 !py-2" data-mk="' + esc(x.np) + '"><i data-lucide="square-check-big"></i> Tandai Hadir</button>') + '</div>';
     }).join('') : '<div class="py-8 text-center text-sm text-slate-400">Tidak ada peserta sesuai filter.</div>';
     icons();
@@ -749,8 +769,8 @@ function absenManualPanel() {
           busy(b, true, 'Menyimpan');
           API.call('manualCheckInPresensi', { token: A.ses.token, np: np, alasan: al, catatan: cat || '' }, null, { tries: 5, onRetry: function (i) { b.innerHTML = '<i data-lucide="loader-2" class="spin"></i> Ulang ' + i; icons(); } }).then(function (r) {
             var x = A.roster.filter(function (y) { return y.np === np; })[0];
-            if (x) x.hadir = { t: r.waktu, m: r.dup ? r.metode : 'MANUAL', p: A.ses.petugas };
-            toast((x ? x.nama : np) + (r.dup ? ' sudah hadir sebelumnya.' : ' — HADIR (FIX - MANUAL)'), r.dup ? 'warn' : 'ok'); beep(!r.dup);
+            if (x) x.hadir = { t: r.waktu, m: r.dup ? r.metode : 'MANUAL', p: A.ses.petugas, tl: r.tl || 0 };
+            toast((x ? x.nama : np) + (r.dup ? ' sudah hadir hari ini.' : ' — HADIR (FIX - MANUAL)') + (r.telat ? ' · ' + r.telat : ''), r.dup || r.tl ? 'warn' : 'ok'); beep(!r.dup);
             draw(); absenStats();
           }).catch(function (e) { busy(b, false); toast(e.message, 'err'); });
         };
@@ -1114,7 +1134,7 @@ function liveVerifyBox(inputId, outId, onState) {
       if (my !== seq || !document.body.contains(out)) return;
       if (!r.found) { out.innerHTML = '<div class="fade-in rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-700 ring-1 ring-rose-200"><i data-lucide="circle-x"></i> No. Pendaftaran tidak ditemukan di database.</div>'; onState(null); }
       else if (r.status_lunas !== 'LUNAS') { out.innerHTML = '<div class="fade-in rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-200"><div class="font-bold text-amber-800"><i data-lucide="alert-triangle"></i> ' + esc(r.nama_siswa) + '</div><div class="text-amber-800">' + esc(r.asal_sekolah) + '</div><div class="mt-1 text-xs text-amber-700">Biaya pendaftaran belum LUNAS, sehingga portal tes belum dapat diakses.</div></div>'; onState(null); }
-      else { out.innerHTML = '<div class="fade-in rounded-xl bg-emerald-50 p-3 ring-1 ring-emerald-200"><span class="chip bg-emerald-600 text-white"><i data-lucide="badge-check"></i> Peserta Terverifikasi</span><div class="mt-2 text-lg font-black leading-tight text-emerald-900">' + esc(r.nama_siswa) + '</div><div class="text-sm text-emerald-800">' + esc(r.asal_sekolah) + '</div><div class="text-xs text-emerald-700">' + (r.gelombang ? 'Gelombang tes: ' + esc(r.gelombang) : 'Gelombang tes: menunggu penjadwalan') + '</div></div>'; onState(r); }
+      else { out.innerHTML = '<div class="fade-in rounded-xl bg-emerald-50 p-3 ring-1 ring-emerald-200"><span class="chip bg-emerald-600 text-white"><i data-lucide="badge-check"></i> Peserta Terverifikasi</span><div class="mt-2 text-lg font-black leading-tight text-emerald-900">' + esc(r.nama_siswa) + '</div><div class="text-sm text-emerald-800">' + esc(r.asal_sekolah) + '</div><div class="text-xs text-emerald-700">' + (r.gelombang ? 'Gelombang tes: ' + esc(r.gelombang) : 'Gelombang tes: menunggu penjadwalan') + '</div>' + (outId === 'cb-card' && r.tes && !r.tes.akademik ? '<div class="mt-2 rounded-lg bg-amber-100 px-2 py-1.5 text-xs font-semibold text-amber-900"><i data-lucide="info"></i> ' + esc(r.tes.ket) + '</div>' : '') + '</div>'; onState(r); }
       icons();
     }).catch(function (e) { if (my === seq) { out.innerHTML = errBox(e); icons(); onState(null); } });
   }, 450);
@@ -1174,10 +1194,11 @@ function psMain() {
   var item = function (id, icon, label, sub, right, color) {
     return '<button data-tab="' + id + '" class="mac-item' + (S.psTab === id ? ' on' : '') + '"><span class="ic ' + color + '"><i data-lucide="' + icon + '"></i></span><span class="min-w-0 flex-1"><span class="block truncate">' + label + '</span><span class="block truncate text-[11px] font-normal text-slate-500">' + sub + '</span></span>' + right + '</button>';
   };
-  var side = '<aside class="mac-side rounded-xl p-3 md:sticky md:top-[68px]">' +
+  var side = '<aside class="mac-side min-w-0 rounded-xl p-3 md:sticky md:top-[68px]">' +
     '<div class="flex items-center gap-3 px-1 pb-3"><div class="h-14 w-[42px] shrink-0 overflow-hidden rounded-lg bg-slate-200 ring-1 ring-black/5">' + (st.foto ? '<img src="' + st.foto + '" class="h-full w-full object-cover">' : '<div class="flex h-full items-center justify-center text-slate-400"><i data-lucide="user"></i></div>') + '</div>' +
     '<div class="min-w-0 flex-1"><div class="truncate text-[13.5px] font-bold">' + esc(P.nama) + '</div><div class="truncate text-[11.5px] text-slate-500">' + esc(P.np) + ' · ' + esc(P.gel) + '</div><div class="truncate text-[11.5px] text-slate-500">' + esc(P.asal) + '</div></div></div>' +
     (P.jadwal ? '<div class="mx-1 mb-3 rounded-lg bg-white/80 p-2 text-[11.5px] ring-1 ring-black/5"><div class="font-semibold text-emerald-800"><i data-lucide="calendar-days"></i> Jadwal tes</div><div>' + esc(P.jadwal) + '</div>' + (P.ruang ? '<div>Ruang: <b>' + esc(P.ruang) + '</b></div>' : '') + '</div>' : '') +
+    psTesInfo(P) +
     '<div class="px-1"><div class="flex justify-between text-[11px] font-semibold text-slate-500"><span>Kelengkapan berkas</span><span>' + (lock ? 'FINAL' : done + '/4') + '</span></div><div class="mt-1 h-1.5 overflow-hidden rounded-full bg-black/10"><div class="h-full rounded-full bg-emerald-500 transition-all" style="width:' + (lock ? 100 : done * 25) + '%"></div></div></div>' +
     '<div class="mt-3 px-2 text-[11px] font-semibold text-slate-500">Berkas Seleksi</div>' +
     '<nav class="mt-1 flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">' +
@@ -1185,7 +1206,7 @@ function psMain() {
     '</nav><div class="mt-3 px-2 text-[11px] font-semibold text-slate-500">Dokumen</div><nav class="mt-1 flex gap-1 overflow-x-auto md:flex-col md:overflow-visible"><div class="min-w-[190px] md:min-w-0">' +
     item('dok', lock ? 'id-card' : 'lock', 'Kartu & Dokumen', lock ? 'Kartu terbit · preview & unduh' : done + '/4 selesai', lock ? '<i data-lucide="badge-check" class="text-emerald-600"></i>' : '', lock ? 'bg-emerald-600 text-white' : 'bg-white text-slate-400 ring-1 ring-black/5') + '</div></nav>' +
     '<button class="mac-item mt-3 text-rose-600" id="ps-out"><span class="ic bg-white ring-1 ring-black/5"><i data-lucide="log-out"></i></span><span>Keluar</span></button></aside>';
-  mount('<div class="grid gap-4 md:grid-cols-[270px_minmax(0,1fr)]">' + side + '<section class="min-w-0">' +
+  mount('<div class="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[270px_minmax(0,1fr)]">' + side + '<section class="min-w-0">' +
     (lock ? '<div class="mb-3 rounded-xl bg-emerald-700 p-3 text-sm text-white shadow-sm"><i data-lucide="lock"></i> Berkas sudah <b>FINAL / LOCKED</b>. Formulir hanya dapat dibaca agar identik dengan data di layar pewawancara. Bila ada kesalahan, hubungi panitia untuk membuka kunci.</div>' : '') +
     '<div id="ps-body"></div></section></div>', { title: 'Berkas Calon Siswa', back: true });
   if (st.ro || st.tester) $('#ps-body').insertAdjacentHTML('beforebegin', '<div id="ps-ro" class="mb-3 rounded-xl ' + (st.ro ? 'bg-amber-300 text-amber-950' : 'bg-violet-600 text-white') + ' px-4 py-2.5 text-[13px] font-semibold shadow-sm">' +
@@ -1485,7 +1506,7 @@ function psDok() {
       '<b>Cetak Riwayat Hidup (RH)</b>, lalu <b>tanda tangani oleh calon siswa</b> di kolom tanda tangan.',
       '<b>Cetak Pakta Integritas</b>, lalu <b>tanda tangani oleh orang tua/wali di atas materai Rp10.000</b>.',
       'Bawa <b>Kartu Ujian</b>, <b>RH yang sudah ditandatangani</b>, dan <b>Pakta Integritas bermaterai</b>, lalu serahkan RH & Pakta kepada panitia ' + serahTxt() + '.',
-      'Tunjukkan <b>QR Code</b> kartu kepada petugas presensi di setiap pos. Jangan melipat atau mencoret area QR.'
+      'Scan <b>QR Code</b> kartu di pos presensi <b>1× setiap hari kedatangan</b> (datang sebelum jam jadwal — keterlambatan tercatat otomatis). Jangan melipat atau mencoret area QR.'
     ], { tone: 'emerald', icon: 'clipboard-check', note: '<b>Gunakan tombol Preview</b> untuk melihat bentuk dokumen sebelum dicetak. Tombol <b>PDF</b> membuka dialog cetak: pilih printer, atau <b>Simpan sebagai PDF</b> untuk dicetak di tempat lain (fotokopi/percetakan).' }) :
     guide('Yang perlu disiapkan setelah finalisasi', [
       'Pastikan keempat berkas sudah <b>Selesai</b> dan isiannya benar. Setelah finalisasi, berkas <b>terkunci</b> dan tidak dapat diubah.',
@@ -1622,9 +1643,9 @@ function printKartu() {
       '<div style="font-size:6.3pt;font-weight:bold">' + esc(info.yayasan || 'YAYASAN KESATUAN PENDIDIKAN ISLAM (YKPI) AL-ITTIHAD') + '</div><div style="font-size:9.6pt;font-weight:bold;letter-spacing:.2px">' + esc((info.sekolah || 'SMAIT AL-ITTIHAD PEKANBARU').toUpperCase()) + '</div><div style="font-size:6.3pt">PANITIA SPMB · TAHUN AJARAN ' + esc(info.ta || '') + '</div></div><div style="width:6mm"></div></div>' +
       '<div style="text-align:center;margin-top:1.6mm;line-height:1.15"><div style="font-size:11.5pt;font-weight:bold;letter-spacing:.4px">KARTU PESERTA UJIAN</div><div style="font-size:7.5pt">No. Peserta / No. Pendaftaran</div><div style="font-size:12.5pt;font-weight:bold;letter-spacing:1px;font-family:Arial,sans-serif">' + esc(P.np) + '</div></div>' +
       '<div style="text-align:center;margin:1.4mm auto 0"><div style="display:inline-block;border:.6mm solid #000;border-radius:2mm;padding:2.2mm;background:#fff"><img src="' + src + '" style="display:block;width:46mm;height:46mm;image-rendering:pixelated;image-rendering:crisp-edges" alt="QR presensi"></div>' +
-      '<div style="font-size:6.5pt;margin-top:.8mm"><b>SCAN DI SINI</b> — tunjukkan kepada petugas presensi di setiap pos</div><div style="font-family:Courier New,monospace;font-size:5.8pt;color:#333">' + esc(st.kartu.qr) + '</div></div>' +
+      '<div style="font-size:6.5pt;margin-top:.8mm"><b>SCAN DI SINI</b> — 1× setiap hari kedatangan di pos presensi</div><div style="font-family:Courier New,monospace;font-size:5.8pt;color:#333">' + esc(st.kartu.qr) + '</div></div>' +
       '<div style="display:flex;gap:2.5mm;margin-top:1.6mm;align-items:flex-start"><div style="width:19mm;height:25mm;border:.3mm solid #000;flex:0 0 auto;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:6pt">' + (st.foto ? '<img src="' + st.foto + '" style="width:100%;height:100%;object-fit:cover">' : 'Pasfoto 3x4') + '</div>' +
-      '<table style="font-size:7.2pt;line-height:1.2;border-collapse:collapse;width:100%">' + tr('Nama', P.nama) + tr('Asal sekolah', P.asal) + tr('Gelombang', P.gel) + tr('Jadwal tes', P.jadwal || 'Sesuai pengumuman') + tr('Ruang', P.ruang || '-') + tr('Lokasi', info.lokasi) + '</table></div>' +
+      '<table style="font-size:7.2pt;line-height:1.2;border-collapse:collapse;width:100%">' + tr('Nama', P.nama) + tr('Asal sekolah', P.asal) + tr('Gelombang', P.gel) + tr('Jadwal tes', P.jadwal || 'Sesuai pengumuman') + tr('Ruang', P.ruang || '-') + (P.tes && (!P.tes.akademik || !P.tes.agama) ? tr('Tes diikuti', psTesList(P).filter(function (x) { return x[1]; }).map(function (x) { return x[0].replace(/ \(CBT\)| Siswa & Orang Tua/, ''); }).join(', ')) : '') + tr('Lokasi', info.lokasi) + '</table></div>' +
       '<div style="position:absolute;left:3.5mm;right:3.5mm;bottom:2.5mm;display:flex;justify-content:space-between;align-items:flex-end;font-size:6pt;line-height:1.25"><div>Terbit: ' + esc(String(st.status.kartu).slice(0, 16)) + '<br>Sah bila QR terverifikasi sistem.</div><div style="text-align:center;min-width:34mm">Pekanbaru, ' + fmtTgl(String(st.status.kartu).slice(0, 10)) + '<br>Ketua Panitia SPMB,<div style="height:10mm;display:flex;align-items:center;justify-content:center">' + (KT.ttd ? '<img src="' + KT.ttd + '" alt="TTD Ketua" style="max-height:10mm;max-width:32mm">' : '') + '</div>( <b>' + esc(KT.nama || '................................') + '</b> )</div></div>' +
       '</div></div>';
     var back = '<div style="' + Q + ';left:105mm"><div style="' + inner + '">' +

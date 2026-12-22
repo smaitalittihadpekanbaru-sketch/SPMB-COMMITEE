@@ -30,7 +30,7 @@ Folder bisa dibuat di GitHub lewat **Add file → Create new file**: ketik `port
 
 ## Langkah
 
-1. **Siapkan server:** Code.gs, Code_V4_Extension.gs, Index, dan Portal di Apps Script. Jalankan `setup`, lalu Deploy dengan akses **Anyone** (lihat PANDUAN_INSTALASI.md). Uji `…/exec?action=ping` → `"version":"4.3.1"`.
+1. **Siapkan server:** Code.gs, Code_V4_Extension.gs, Index, dan Portal di Apps Script. Jalankan `setup`, lalu Deploy dengan akses **Anyone** (lihat PANDUAN_INSTALASI.md). Uji `…/exec?action=ping` → `"version":"4.5.0"`.
 2. **Buat repository** (mis. `spmb-smait`). **Upload files** dengan menyeret seluruh isi folder ini, termasuk ketiga folder portal, lalu **Commit**.
 3. **Settings → Pages → Deploy from a branch → main / (root) → Save.**
 4. **URL server sudah tertanam** di kelima file (`window.SPMB_API_URL` di bagian atas). Tidak perlu diisi lagi, dan pengguna tidak akan pernah diminta menempel URL GAS. Setiap portal langsung membuka layar masuknya. Bila server sementara tidak terjangkau, yang muncul hanya pita kuning *"Server SPMB belum dapat dihubungi"* dengan tombol **Coba lagi**, dan halaman menyambung ulang otomatis tiap 15 detik.

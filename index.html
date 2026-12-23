@@ -106,7 +106,7 @@ window.SPMB_LOGO = {
    Portal 2: Calon Siswa & Orang Tua · Portal 3: CBT Akademik
    Backend: Google Apps Script (doPost JSON API / google.script.run)
    ===================================================================== */
-var APP_V = '4.6.1';
+var APP_V = '4.9.0';
 var LOGO = window.SPMB_LOGO || { spmb: '', ykpi: '', fav: '' };
 var $ = function (s, r) { return (r || document).querySelector(s); };
 var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -858,19 +858,26 @@ function ivDraw() {
     if (I.st === 'Selesai' && x.status !== 'Selesai') return false;
     return !q || (x.nama + ' ' + x.np + ' ' + x.nd + ' ' + x.asal).toLowerCase().indexOf(q) >= 0;
   });
-  if (I.st === 'Jadwal Saya') L.sort(function (a, b) { var ja = a.jadwal || {}, jb = b.jadwal || {}; return String(ja.tgl + ja.mulai).localeCompare(String(jb.tgl + jb.mulai)); });
+  var antre = {}, berikut = '';
+  if (I.mode === 'ORTU') {
+    // Wawancara orang tua: urut jam presensi siswa — yang datang lebih awal di atas; yang belum hadir menyusul (urut jadwal)
+    L.sort(function (a, b) { var ta = a.hadir ? String(a.hadir.t) : '', tb = b.hadir ? String(b.hadir.t) : '', ja = a.jadwal || {}, jb = b.jadwal || {};
+      return (ta ? 0 : 1) - (tb ? 0 : 1) || (ta < tb ? -1 : ta > tb ? 1 : 0) || String(ja.tgl + ja.mulai).localeCompare(String(jb.tgl + jb.mulai)) || String(a.nama).localeCompare(String(b.nama)); });
+    var na = 0; L.forEach(function (x) { if (x.hadir) { antre[x.np] = ++na; if (!berikut && x.status === 'Belum') berikut = x.np; } });
+  }
+  else if (I.st === 'Jadwal Saya') L.sort(function (a, b) { var ja = a.jadwal || {}, jb = b.jadwal || {}; return String(ja.tgl + ja.mulai).localeCompare(String(jb.tgl + jb.mulai)); });
   else if (I.hadirFirst) L.sort(function (a, b) { return (b.hadir ? 1 : 0) - (a.hadir ? 1 : 0) || (a.status === 'Selesai') - (b.status === 'Selesai'); });
   var all = I.list.filter(function (x) { return !I.gel || I.gel === 'SEMUA' || x.gel === I.gel; });
   var c = function (s) { return all.filter(function (x) { return x.status === s; }).length; };
   $('#iv-sum').innerHTML = '<span class="chip bg-slate-100 text-slate-600">Belum ' + c('Belum') + '</span><span class="chip bg-amber-100 text-amber-800">Sedang ' + c('Sedang') + '</span><span class="chip bg-emerald-100 text-emerald-700">Selesai ' + c('Selesai') + '</span><span class="chip bg-sky-100 text-sky-700">Hadir ' + all.filter(function (x) { return x.hadir; }).length + '</span>';
-  $('#iv-list').innerHTML = L.length ? L.map(function (x) {
+  $('#iv-list').innerHTML = (I.mode === 'ORTU' && L.length ? '<div class="rounded-xl bg-violet-50 px-3 py-2 text-xs text-violet-800">Urutan wawancara orang tua mengikuti <b>jam presensi siswa</b> — yang datang lebih awal ada di atas.</div>' : '') + (L.length ? L.map(function (x) {
     var mine = x.status === 'Sedang' && x.oleh === I.ses.nama;
     return '<button class="flex w-full items-center gap-3 py-3 text-left hover:bg-slate-50 ' + (x.status === 'Sedang' && !mine ? 'opacity-60' : '') + '" data-np="' + esc(x.np) + '">' +
-      '<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ' + (x.hadir ? 'bg-sky-100 text-sky-700' : 'bg-slate-100 text-slate-400') + '"><i data-lucide="' + (x.hadir ? 'user-check' : 'user') + '"></i></div>' +
-      '<div class="min-w-0 flex-1"><div class="truncate font-semibold">' + esc(x.nama) + '</div><div class="truncate text-xs text-slate-500">' + esc(x.np) + ' · ' + esc(x.asal) + ' · ' + esc(x.gel) + (x.hadir ? ' · hadir ' + esc(String(x.hadir.t).slice(11, 16)) + ' (' + esc(x.hadir.m) + ')' : '') + '</div>' +
+      (antre[x.np] ? '<div class="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl ' + (berikut === x.np ? 'bg-violet-600 text-white' : 'bg-sky-100 text-sky-700') + '"><span class="text-[9px] font-semibold leading-none">ke-</span><b class="text-base leading-none">' + antre[x.np] + '</b></div>' : '<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ' + (x.hadir ? 'bg-sky-100 text-sky-700' : 'bg-slate-100 text-slate-400') + '"><i data-lucide="' + (x.hadir ? 'user-check' : 'user') + '"></i></div>') +
+      '<div class="min-w-0 flex-1">' + (berikut === x.np ? '<span class="chip bg-violet-600 text-white">Berikutnya</span>' : '') + '<div class="truncate font-semibold">' + esc(x.nama) + '</div><div class="truncate text-xs text-slate-500">' + esc(x.np) + ' · ' + esc(x.asal) + ' · ' + esc(x.gel) + (x.hadir ? ' · hadir ' + esc(String(x.hadir.t).slice(11, 16)) + ' (' + esc(x.hadir.m) + ')' : '') + '</div>' +
       (x.jadwal ? '<div class="mt-0.5 text-[11px] font-semibold ' + (x.saya ? 'text-violet-700' : 'text-slate-400') + '"><i data-lucide="clock-3"></i> ' + esc(fmtTgl(x.jadwal.tgl)) + ' · ' + esc(x.jadwal.mulai) + '–' + esc(x.jadwal.selesai) + ' (' + x.jadwal.durasi + ' mnt)' + (x.jadwal.ruang ? ' · ' + esc(x.jadwal.ruang) : '') + (x.saya ? '' : ' · ' + esc(x.jadwal.pw)) + '</div>' : '') +
       (I.mode === 'KAL' && (x.siswa || x.ortu) ? '<div class="mt-0.5 text-[11px] text-slate-500">N Siswa ' + esc(x.siswa || '–') + ' · N Ortu ' + esc(x.ortu || '–') + (x.terpadu ? ' · Terpadu <b>' + esc(x.terpadu) + '</b>' : '') + '</div>' : '') + '</div>' + ivBadge(x) + '</button>';
-  }).join('') : '<div class="py-8 text-center text-sm text-slate-400">Tidak ada peserta sesuai filter.</div>';
+  }).join('') : '<div class="py-8 text-center text-sm text-slate-400">Tidak ada peserta sesuai filter.</div>');
   icons();
   $$('[data-np]').forEach(function (b) { b.onclick = function () { var x = I.list.filter(function (y) { return y.np === b.dataset.np; })[0]; if (x && x.status === 'Menunggu') { toast('Kalibrasi dibuka setelah wawancara siswa & orang tua selesai.', 'warn'); return; } ivOpen(b.dataset.np); }; });
 }
@@ -1133,6 +1140,7 @@ function liveVerifyBox(inputId, outId, onState) {
     API.call('lookupPendaftarByNoDaftar', { noDaftar: v }, null, { tries: 2 }).then(function (r) {
       if (my !== seq || !document.body.contains(out)) return;
       if (!r.found) { out.innerHTML = '<div class="fade-in rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-700 ring-1 ring-rose-200"><i data-lucide="circle-x"></i> No. Pendaftaran tidak ditemukan di database.</div>'; onState(null); }
+      else if (r.mundur) { out.innerHTML = '<div class="fade-in rounded-xl bg-rose-50 p-3 text-sm ring-1 ring-rose-300"><div class="font-bold text-rose-800"><i data-lucide="log-out"></i> ' + esc(r.nama_siswa) + ' — MENGUNDURKAN DIRI</div><div class="mt-1 text-rose-800">' + esc(r.mundur) + '</div></div>'; onState(null); }
       else if (r.status_lunas !== 'LUNAS') { out.innerHTML = '<div class="fade-in rounded-xl bg-amber-50 p-3 text-sm ring-1 ring-amber-200"><div class="font-bold text-amber-800"><i data-lucide="alert-triangle"></i> ' + esc(r.nama_siswa) + '</div><div class="text-amber-800">' + esc(r.asal_sekolah) + '</div><div class="mt-1 text-xs text-amber-700">Biaya pendaftaran belum LUNAS, sehingga portal tes belum dapat diakses.</div></div>'; onState(null); }
       else { out.innerHTML = '<div class="fade-in rounded-xl bg-emerald-50 p-3 ring-1 ring-emerald-200"><span class="chip bg-emerald-600 text-white"><i data-lucide="badge-check"></i> Peserta Terverifikasi</span><div class="mt-2 text-lg font-black leading-tight text-emerald-900">' + esc(r.nama_siswa) + '</div><div class="text-sm text-emerald-800">' + esc(r.asal_sekolah) + '</div><div class="text-xs text-emerald-700">' + (r.gelombang ? 'Gelombang tes: ' + esc(r.gelombang) : 'Gelombang tes: menunggu penjadwalan') + '</div>' + (outId === 'cb-card' && r.tes && !r.tes.akademik ? '<div class="mt-2 rounded-lg bg-amber-100 px-2 py-1.5 text-xs font-semibold text-amber-900"><i data-lucide="info"></i> ' + esc(r.tes.ket) + '</div>' : '') + '</div>'; onState(r); }
       icons();
@@ -1225,12 +1233,69 @@ function guide(title, items, opt) {
 }
 function serahTxt() { return esc((S.ps && S.ps.info && S.ps.info.serahBerkas) || (S.info && S.info.serahBerkas) || 'pada hari tes di Pos 1 (Registrasi)'); }
 /* ---- helper form ---- */
+/* ===== Aturan penulisan data (sama di server, portal & admin) =====
+ * tulisJudul_: Huruf Kapital Setiap Kata — nama orang, tempat, sekolah, pekerjaan, alamat.
+ *   Singkatan & kode tetap (SMPIT, MTs, PNS, RT, PT, PCR, IX), gelar dipertahankan (S.Pd., M.Pd., Gr.), kata sambung kecil
+ *   (bin, binti, dan, di, ke, dari) kecuali di awal, nama ber-tanda hubung/apostrof rapi (Al-Fatih, Nur'aini, O'Neil tetap).
+ * tulisKalimat_: kapital di awal setiap kalimat; teks yang seluruhnya HURUF BESAR dirapikan dulu. */
+var TULIS_TETAP = { SD: 'SD', SDN: 'SDN', SDIT: 'SDIT', SDS: 'SDS', MI: 'MI', MIN: 'MIN', MIS: 'MIS', SMP: 'SMP', SMPN: 'SMPN', SMPIT: 'SMPIT', SMPS: 'SMPS', MTS: 'MTs', MTSN: 'MTsN', MTSS: 'MTsS', SMA: 'SMA', SMAN: 'SMAN', SMAIT: 'SMAIT', SMAS: 'SMAS', SMK: 'SMK', SMKN: 'SMKN', MA: 'MA', MAN: 'MAN', TK: 'TK', TKIT: 'TKIT', RA: 'RA', PAUD: 'PAUD', TPQ: 'TPQ', TPA: 'TPA', SLB: 'SLB', IT: 'IT', YKPI: 'YKPI', AD: 'AD', AU: 'AU',
+  RT: 'RT', RW: 'RW', PNS: 'PNS', ASN: 'ASN', TNI: 'TNI', POLRI: 'POLRI', PPPK: 'PPPK', BUMN: 'BUMN', BUMD: 'BUMD', PT: 'PT', CV: 'CV', UD: 'UD', PCR: 'PCR', PHR: 'PHR', IRT: 'IRT', RSUD: 'RSUD', DPRD: 'DPRD', KUA: 'KUA', UIN: 'UIN', UIR: 'UIR', UNRI: 'UNRI', IAIN: 'IAIN', STAI: 'STAI', TV: 'TV', DKI: 'DKI', NKRI: 'NKRI', USA: 'USA', KK: 'KK', KTP: 'KTP',
+  I: 'I', II: 'II', III: 'III', IV: 'IV', V: 'V', VI: 'VI', VII: 'VII', VIII: 'VIII', IX: 'IX', X: 'X', XI: 'XI', XII: 'XII' };
+var TULIS_KECIL = { bin: 1, binti: 1, dan: 1, di: 1, ke: 1, dari: 1, yang: 1, untuk: 1, atau: 1, van: 1, der: 1, de: 1 };
+var TULIS_SINGKAT = { jl: 'Jl.', jln: 'Jln.', gg: 'Gg.', no: 'No.', kel: 'Kel.', kec: 'Kec.', kab: 'Kab.', prov: 'Prov.', perum: 'Perum', blok: 'Blok', ds: 'Ds.', dsn: 'Dsn.', kp: 'Kp.', komp: 'Komp.', h: 'H.', hj: 'Hj.', dr: 'dr.', drs: 'Drs.', ir: 'Ir.', prof: 'Prof.' };
+function tulisKata_(w, awal) {
+  if (!w) return w;
+  var m = w.match(/^([^A-Za-z0-9]*)([\s\S]*?)([^A-Za-z0-9.]*)$/), pre = m ? m[1] : '', core = m ? m[2] : w, post = m ? m[3] : '';
+  if (!core) return w;
+  var bare = core.replace(/\.$/, ''), up = bare.toUpperCase(), lo = bare.toLowerCase();
+  if (/^[A-Za-z]{1,4}(\.[A-Za-z]{1,4})+\.?,?$/.test(core) && /[a-z]/.test(core) && /[A-Z]/.test(core)) return pre + core + post; // gelar: S.Pd., M.Pd., S.Kom.
+  if (/^(S|M|D|A)\.[A-Za-z]{1,4}\.?$/i.test(core)) { var g = core.split('.'); return pre + g[0].toUpperCase() + '.' + g[1].charAt(0).toUpperCase() + g[1].slice(1).toLowerCase() + (g[1] && /\.$/.test(core) ? '.' : '') + post; }
+  if (TULIS_TETAP[up] && (core === up || core.length <= 5 || bare === up)) return pre + TULIS_TETAP[up] + (/\.$/.test(core) ? '.' : '') + post;
+  if (/\./.test(core) === false && TULIS_SINGKAT[lo] && /\.$/.test(w)) return pre + TULIS_SINGKAT[lo] + post.replace(/^\./, '');
+  if (TULIS_SINGKAT[lo.replace(/\.$/, '')] && /\.$/.test(core)) return pre + TULIS_SINGKAT[lo.replace(/\.$/, '')] + post;
+  if (/\d/.test(core)) return pre + core.toUpperCase().replace(/^(\d+)([A-Z]+)$/, '$1$2') + post; // 11B, 3A
+  if (!awal && TULIS_KECIL[lo]) return pre + lo + post;
+  if (up.length >= 2 && up.length <= 4 && core === up && !/[AIUEO]/.test(up)) return pre + core + post; // singkatan tanpa vokal: PCR, PHR, BRK
+  if (/[a-z]/.test(core) && /[A-Z]/.test(core.slice(1)) && core !== core.toUpperCase()) return pre + core.charAt(0).toUpperCase() + core.slice(1) + post; // McDonald, iPhone → biarkan
+  return pre + core.split('-').map(function (s) { return s.split("'").map(function (t, i) { return i === 0 ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : t.toLowerCase(); }).join("'"); }).join('-') + post;
+}
+function tulisJudul_(s) {
+  s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+  return s.split(' ').map(function (w, i) { return tulisKata_(w, i === 0); }).join(' ').replace(/\s+,/g, ',');
+}
+function tulisKalimat_(s) {
+  s = String(s == null ? '' : s).replace(/[ \t]+/g, ' ').trim();
+  if (!s) return '';
+  var huruf = s.replace(/[^A-Za-z]/g, '');
+  if (huruf.length > 6 && huruf === huruf.toUpperCase()) s = s.toLowerCase().replace(/[a-z][a-z'-]*/g, function (k) {
+    var u = k.toUpperCase();
+    if (TULIS_TETAP[u] && u.length > 1 && !{ MA: 1, IT: 1, RA: 1, DI: 1 }[u]) return TULIS_TETAP[u];
+    if (/^(al-qur'?an|allah|swt|saw|islam|indonesia|riau|pekanbaru|ramadhan|ramadan)$/.test(k)) return k.replace(/(^|-)([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }).replace(/^Swt$/, 'SWT').replace(/^Saw$/, 'SAW');
+    return k;
+  });
+  return s.replace(/(^|[.!?]\s+|\n\s*)([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); });
+}
+
+/* rapikan otomatis saat kolom ditinggalkan: data-tc = Kapital Tiap Kata, data-kal = kapital awal kalimat */
+document.addEventListener('focusout', function (e) {
+  var t = e.target; if (!t || !t.dataset || t.disabled) return;
+  if (t.dataset.tc !== undefined && t.value) { var v = tulisJudul_(t.value); if (v !== t.value) { t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); } }
+  else if (t.dataset.kal !== undefined && t.value) { var k = tulisKalimat_(t.value); if (k !== t.value) { t.value = k; t.dispatchEvent(new Event('input', { bubbles: true })); } }
+}, true);
+var PEND_FORMAT = ['Tidak Sekolah', 'SD / Sederajat', 'SMP / Sederajat', 'SMA / Sederajat', 'D1/D2/D3', 'S1 / D4', 'S2', 'S3'];
+function normPendC(v) {
+  v = String(v || '').trim(); if (!v || PEND_FORMAT.indexOf(v) >= 0) return v; var u = v.toUpperCase().replace(/\s+/g, '');
+  if (/^TIDAK|^BELUM/.test(u)) return 'Tidak Sekolah'; if (/^(SD|MI)/.test(u)) return 'SD / Sederajat'; if (/^(SMP|MTS)/.test(u)) return 'SMP / Sederajat'; if (/^(SMA|SMK|MA|SLTA|PAKET)/.test(u)) return 'SMA / Sederajat';
+  if (/^D[123]/.test(u)) return 'D1/D2/D3'; if (/^(D4|S1)/.test(u)) return 'S1 / D4'; if (/^S2/.test(u)) return 'S2'; if (/^S3/.test(u)) return 'S3'; return v;
+}
+function normGolC(v) { v = String(v || '').trim().toUpperCase(); if (/^(A|B|AB|O)$/.test(v)) return v; if (/TIDAK|BELUM/.test(v)) return 'Tidak Tahu'; return ''; }
 function fInp(path, label, val, opt) {
   opt = opt || {};
   var dis = opt.ro ? ' disabled' : '';
-  var input = opt.type === 'textarea' ? '<textarea class="inp" rows="' + (opt.rows || 2) + '" data-p="' + path + '"' + dis + ' placeholder="' + esc(opt.ph || '') + '">' + esc(val || '') + '</textarea>' :
+  var input = opt.type === 'textarea' ? '<textarea class="inp" rows="' + (opt.rows || 2) + '" data-p="' + path + '"' + dis + (opt.up || opt.tc ? ' data-tc' : ' data-kal') + ' placeholder="' + esc(opt.ph || '') + '">' + esc(val || '') + '</textarea>' :
     opt.opts ? '<select class="inp" data-p="' + path + '"' + dis + '><option value="">— pilih —</option>' + opt.opts.map(function (o) { return '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' :
-      '<input class="inp" data-p="' + path + '" type="' + (opt.type || 'text') + '"' + dis + ' value="' + esc(val || '') + '" placeholder="' + esc(opt.ph || '') + '"' + (opt.im ? ' inputmode="' + opt.im + '"' : '') + (opt.list ? ' list="' + opt.list + '"' : '') + (opt.max ? ' maxlength="' + opt.max + '"' : '') + (opt.up ? ' style="text-transform:uppercase"' : '') + '>';
+      '<input class="inp" data-p="' + path + '" type="' + (opt.type || 'text') + '"' + dis + ' value="' + esc(val || '') + '" placeholder="' + esc(opt.ph || '') + '"' + (opt.im ? ' inputmode="' + opt.im + '"' : '') + (opt.list ? ' list="' + opt.list + '"' : '') + (opt.max ? ' maxlength="' + opt.max + '"' : '') + (opt.up || opt.tc ? ' data-tc' : '') + (opt.kal ? ' data-kal' : '') + '>';
   return '<div class="' + (opt.cls || '') + '"><label class="lbl">' + esc(label) + (opt.req ? ' <span class="text-rose-500">*</span>' : '') + '</label>' + input + (opt.hint ? '<div class="mt-0.5 text-[11px] text-slate-500">' + esc(opt.hint) + '</div>' : '') + '</div>';
 }
 function rowsTable(key, cols, rows, ro, min) {
@@ -1239,8 +1304,9 @@ function rowsTable(key, cols, rows, ro, min) {
   return '<div class="overflow-x-auto"><table class="w-full min-w-[560px] text-sm" data-rows="' + key + '"><thead><tr>' + cols.map(function (c) { return '<th class="px-1 pb-1 text-left text-xs font-semibold text-slate-500">' + esc(c[1]) + '</th>'; }).join('') + (ro ? '' : '<th></th>') + '</tr></thead><tbody>' +
     rows.map(function (r) { return rowTr(cols, r, ro); }).join('') + '</tbody></table></div>' + (ro ? '' : '<button type="button" class="btn btn-ghost mt-1 !py-1 text-xs" data-addrow="' + key + '"><i data-lucide="plus"></i> Tambah baris</button>');
 }
+var ROW_TC = { nama: 1, sekolah: 1, institusi: 1, jenis: 1, pekerjaan: 1, jabatan: 1, pendidikan: 1 };
 function rowTr(cols, r, ro) {
-  return '<tr>' + cols.map(function (c) { return '<td class="p-1">' + (c[2] ? '<select class="inp !py-1.5" data-c="' + c[0] + '"' + (ro ? ' disabled' : '') + '><option value=""></option>' + c[2].map(function (o) { return '<option' + (o === r[c[0]] ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' : '<input class="inp !py-1.5" data-c="' + c[0] + '" value="' + esc(r[c[0]] || '') + '"' + (ro ? ' disabled' : '') + '>') + '</td>'; }).join('') + (ro ? '' : '<td class="w-8"><button type="button" class="rounded p-1 text-slate-400 hover:text-rose-600" data-delrow><i data-lucide="trash-2"></i></button></td>') + '</tr>';
+  return '<tr>' + cols.map(function (c) { return '<td class="p-1">' + (c[2] ? '<select class="inp !py-1.5" data-c="' + c[0] + '"' + (ro ? ' disabled' : '') + '><option value=""></option>' + c[2].map(function (o) { return '<option' + (o === r[c[0]] ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' : '<input class="inp !py-1.5" data-c="' + c[0] + '" value="' + esc(r[c[0]] || '') + '"' + (ro ? ' disabled' : '') + (ROW_TC[c[0]] ? ' data-tc' : c[0] === 'ket' ? ' data-kal' : '') + '>') + '</td>'; }).join('') + (ro ? '' : '<td class="w-8"><button type="button" class="rounded p-1 text-slate-400 hover:text-rose-600" data-delrow><i data-lucide="trash-2"></i></button></td>') + '</tr>';
 }
 function bindRows(root, defs) {
   $$('[data-addrow]', root).forEach(function (b) { b.onclick = function () { var k = b.dataset.addrow; var tb = $('table[data-rows="' + k + '"] tbody', root); tb.insertAdjacentHTML('beforeend', rowTr(defs[k], {}, false)); icons(); bindDel(); root.dispatchEvent(new Event('input')); }; });
@@ -1275,7 +1341,7 @@ var RH_DEF = {
   organisasi: [['nama', 'Organisasi / Ekskul'], ['jabatan', 'Jabatan'], ['tahun', 'Tahun']]
 };
 var KERJA = ['PNS', 'TNI', 'POLRI', 'PPPK', 'Guru / Dosen', 'Karyawan Swasta', 'Karyawan BUMN', 'Pegawai PHR', 'Wiraswasta', 'Pedagang', 'Petani / Pekebun', 'Buruh', 'Dokter / Tenaga Kesehatan', 'Ibu Rumah Tangga (IRT)', 'Pensiunan', 'Tidak bekerja', 'Sudah meninggal'];
-var PEND_ORTU = ['Tidak sekolah', 'SD', 'SMP', 'SMA', 'SMK', 'MA', 'D1', 'D2', 'D3', 'D4', 'S1', 'S2', 'S3'];
+var PEND_ORTU = PEND_FORMAT; // sama dengan Format Pendataan Siswa
 /** Pindahkan data Ayah/Ibu dari format RH lama (tabel keluarga) ke Data Orang Tua. */
 function rhMigrasi(d) {
   d.ortu = d.ortu || {}; d.ortu.ayah = d.ortu.ayah || {}; d.ortu.ibu = d.ortu.ibu || {};
@@ -1298,8 +1364,8 @@ function psRH() {
   var ortuBlk = function (k, t, o) {
     return '<div class="rounded-2xl bg-slate-50 p-3"><div class="mb-2 font-bold text-emerald-800">' + t + '</div><div class="grid gap-3 sm:grid-cols-2">' +
       fInp('ortu.' + k + '.nama', 'Nama ' + t.toLowerCase(), o.nama, { req: 1, ro: ro, cls: 'sm:col-span-2', up: 1, hint: 'Sesuai KTP/KK. Bila sudah meninggal, tetap tulis nama dan pilih pekerjaan "Sudah meninggal".' }) +
-      fInp('ortu.' + k + '.hp', 'No. HP/WA', o.hp, { ro: ro, im: 'tel', ph: '08…' }) + fInp('ortu.' + k + '.tempatLahir', 'Tempat lahir', o.tempatLahir, { ro: ro, up: 1 }) +
-      fInp('ortu.' + k + '.tglLahir', 'Tanggal lahir', o.tglLahir, { ro: ro, type: 'date' }) + fInp('ortu.' + k + '.pendidikan', 'Pendidikan terakhir', o.pendidikan, { req: 1, ro: ro, opts: PEND_ORTU }) +
+      fInp('ortu.' + k + '.hp', 'No. HP/WA', o.hp, { req: 1, ro: ro, im: 'tel', ph: '08…', hint: 'Diawali 0, tanpa spasi. Kosongkan bila sudah meninggal.' }) + fInp('ortu.' + k + '.tempatLahir', 'Tempat lahir', o.tempatLahir, { req: 1, ro: ro, tc: 1 }) +
+      fInp('ortu.' + k + '.tglLahir', 'Tanggal lahir', o.tglLahir, { req: 1, ro: ro, type: 'date' }) + fInp('ortu.' + k + '.pendidikan', 'Pendidikan terakhir', normPendC(o.pendidikan), { req: 1, ro: ro, opts: OP.pendOrtu || PEND_FORMAT }) +
       fInp('ortu.' + k + '.pekerjaan', 'Pekerjaan', o.pekerjaan, { req: 1, ro: ro, list: 'dl-kerja', cls: 'sm:col-span-2', up: 1, ph: 'ketik atau pilih', hint: 'Boleh ditulis spesifik, mis. DOSEN PCR, PEGAWAI PHR, NOTARIS.' }) + '</div></div>';
   };
   var pend = d.pendidikan && d.pendidikan.length ? d.pendidikan : [{ jenjang: 'TK' }, { jenjang: 'SD/MI' }, { jenjang: 'SMP/MTs', sekolah: P.asal }];
@@ -1309,6 +1375,7 @@ function psRH() {
     (ro ? '' : guide('Petunjuk mengisi Riwayat Hidup & Profil Siswa', [
       'Diisi oleh <b>ananda</b>, boleh didampingi orang tua. Gunakan data sesuai <b>Kartu Keluarga & Akta Kelahiran</b>; nama ditulis lengkap tanpa singkatan.',
       '<b>NISN</b> 10 digit ada di rapor/ijazah SMP, atau cek di nisn.data.kemdikbud.go.id.',
+      'Penulisan otomatis dirapikan: <b>nama, tempat, sekolah, pekerjaan & alamat</b> memakai Huruf Kapital Setiap Kata (mis. <i>Muhammad Al-Fatih</i>, <i>SMPIT Al-Ittihad</i>), uraian memakai huruf kapital di awal kalimat.',
       'Alamat diisi lengkap: jalan/perumahan + <b>RT, RW, kelurahan, kecamatan, kabupaten/kota</b>.',
       '<b>Data Orang Tua</b> (Bagian II) diisi nama, pekerjaan & pendidikan terakhir <b>Ayah dan Ibu</b>. Data ini otomatis terisi di berkas Orang Tua.',
       'Unggah <b>pasfoto 3x4</b> (latar polos, seragam rapi). Foto dari HP akan dipotong & dikompres otomatis.',
@@ -1316,18 +1383,18 @@ function psRH() {
     ], { closed: !!(st.rh && st.rh.biodata && st.rh.biodata.nisn) })) +
     '<div class="mt-4 grid gap-4 md:grid-cols-[1fr_170px]"><div><h4 class="font-bold text-emerald-800">I. Profil Siswa</h4><div class="mt-2 grid gap-3 sm:grid-cols-2">' +
     sub('Identitas') +
-    fInp('biodata.nama', 'Nama lengkap (sesuai akta/ijazah)', b.nama, { req: 1, ro: ro, cls: 'sm:col-span-2', up: 1 }) + fInp('biodata.panggilan', 'Nama panggilan', b.panggilan, { ro: ro }) + fInp('biodata.lp', 'Jenis kelamin', b.lp, { req: 1, ro: ro, opts: ['L', 'P'], hint: 'L = Laki-laki, P = Perempuan' }) +
+    fInp('biodata.nama', 'Nama lengkap (sesuai akta/ijazah)', b.nama, { req: 1, ro: ro, cls: 'sm:col-span-2', up: 1 }) + fInp('biodata.panggilan', 'Nama panggilan', b.panggilan, { ro: ro, tc: 1 }) + fInp('biodata.lp', 'Jenis kelamin', b.lp, { req: 1, ro: ro, opts: ['L', 'P'], hint: 'L = Laki-laki, P = Perempuan' }) +
     fInp('biodata.nisn', 'NISN', b.nisn, { req: 1, ro: ro, im: 'numeric', max: 10, ph: '10 digit', hint: 'Cek di rapor/ijazah atau nisn.data.kemdikbud.go.id' }) + fInp('biodata.agama', 'Agama', b.agama, { req: 1, ro: ro, opts: OP.agama || ['Islam'] }) +
     fInp('biodata.tempatLahir', 'Tempat lahir', b.tempatLahir, { req: 1, ro: ro, up: 1 }) + fInp('biodata.tglLahir', 'Tanggal lahir', b.tglLahir, { req: 1, ro: true, type: 'date', hint: 'Dari data pendaftaran (hubungi panitia bila salah)' }) +
     fInp('biodata.asalSekolah', 'Asal sekolah (SMP/MTs)', b.asalSekolah, { req: 1, ro: ro, cls: 'sm:col-span-2', up: 1 }) +
     fInp('biodata.hp', 'No. HP/WA siswa', b.hp, { req: 1, ro: ro, im: 'tel', hint: 'Bila belum punya HP, isi nomor orang tua' }) + fInp('biodata.email', 'Email', b.email, { ro: ro, type: 'email' }) +
     sub('Alamat rumah (sesuai Kartu Keluarga / domisili)') +
-    fInp('biodata.alamat', 'Jalan / perumahan / gang / nomor', b.alamat, { req: 1, ro: ro, type: 'textarea', cls: 'sm:col-span-2' }) +
-    '<div class="grid grid-cols-2 gap-3">' + fInp('biodata.rt', 'RT', b.rt, { req: 1, ro: ro, im: 'numeric', max: 3 }) + fInp('biodata.rw', 'RW', b.rw, { req: 1, ro: ro, im: 'numeric', max: 3 }) + '</div>' +
-    fInp('biodata.kelurahan', 'Desa / Kelurahan', b.kelurahan, { req: 1, ro: ro, up: 1 }) + fInp('biodata.kecamatan', 'Kecamatan', b.kecamatan, { req: 1, ro: ro, up: 1 }) + fInp('biodata.kabKota', 'Kabupaten / Kota', b.kabKota, { req: 1, ro: ro, up: 1, ph: 'PEKANBARU' }) +
+    fInp('biodata.alamat', 'Jalan / perumahan / gang / nomor', b.alamat, { req: 1, ro: ro, type: 'textarea', cls: 'sm:col-span-2', tc: 1, ph: 'contoh: Jl. Merdeka No. 10' }) +
+    '<div class="grid grid-cols-2 gap-3">' + fInp('biodata.rt', 'RT', b.rt, { req: 1, ro: ro, im: 'numeric', max: 3, ph: '001' }) + fInp('biodata.rw', 'RW', b.rw, { req: 1, ro: ro, im: 'numeric', max: 3, ph: '005' }) + '</div>' +
+    fInp('biodata.kelurahan', 'Desa / Kelurahan', b.kelurahan, { req: 1, ro: ro, up: 1 }) + fInp('biodata.kecamatan', 'Kecamatan', b.kecamatan, { req: 1, ro: ro, tc: 1 }) + fInp('biodata.kabKota', 'Kabupaten / Kota', b.kabKota, { req: 1, ro: ro, tc: 1, ph: 'Kota Pekanbaru' }) +
     sub('Data periodik') +
-    fInp('biodata.tinggi', 'Tinggi badan (cm)', b.tinggi, { req: 1, ro: ro, im: 'numeric', max: 3 }) + fInp('biodata.berat', 'Berat badan (kg)', b.berat, { req: 1, ro: ro, im: 'numeric', max: 3 }) + fInp('biodata.golDarah', 'Golongan darah', b.golDarah, { ro: ro, opts: ['A', 'B', 'AB', 'O', 'Belum tahu'] }) +
-    fInp('biodata.jarak', 'Jarak rumah ke sekolah', b.jarak, { req: 1, ro: ro, opts: OP.jarak || ['Kurang dari 1 km', 'Lebih dari 1 km'] }) + fInp('biodata.jarakKm', 'Jarak sebenarnya (km)', b.jarakKm, { ro: ro, im: 'decimal', ph: 'contoh: 3,5' }) +
+    fInp('biodata.tinggi', 'Tinggi badan (cm)', b.tinggi, { req: 1, ro: ro, im: 'numeric', max: 3 }) + fInp('biodata.berat', 'Berat badan (kg)', b.berat, { req: 1, ro: ro, im: 'numeric', max: 3 }) + fInp('biodata.golDarah', 'Golongan darah', normGolC(b.golDarah), { req: 1, ro: ro, opts: OP.golDarah || ['A', 'B', 'AB', 'O', 'Tidak Tahu'], hint: 'Pilih "Tidak Tahu" bila belum pernah cek' }) +
+    fInp('biodata.jarak', 'Jarak rumah ke sekolah', b.jarak, { req: 1, ro: ro, opts: OP.jarak || ['Kurang dari 1 km', 'Lebih dari 1 km'] }) + fInp('biodata.jarakKm', 'Jarak sebenarnya (km)', b.jarakKm, { req: 1, ro: ro, im: 'decimal', ph: 'contoh: 3,5' }) +
     fInp('biodata.transportasi', 'Alat transportasi ke sekolah', b.transportasi, { req: 1, ro: ro, opts: OP.transport || ['Kendaraan pribadi'] }) +
     fInp('biodata.anakKe', 'Anak ke-', b.anakKe, { req: 1, ro: ro, im: 'numeric', max: 2 }) + fInp('biodata.jmlSaudara', 'Jumlah saudara kandung', b.jmlSaudara, { req: 1, ro: ro, im: 'numeric', max: 2, hint: 'Tidak termasuk diri sendiri; isi 0 bila anak tunggal' }) +
     '</div></div><div><label class="lbl">Pasfoto 3x4 <span class="text-rose-500">*</span></label><div class="flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-200" id="rh-foto">' + (st.foto ? '<img src="' + st.foto + '" class="h-full w-full object-cover">' : '<div class="p-3 text-center text-xs text-slate-400"><i data-lucide="image-plus" class="!h-8 !w-8"></i><div>Belum ada foto</div></div>') + '</div>' +
@@ -1446,8 +1513,8 @@ function psOrtu() {
   if (!d.hp) d.hp = rO.ayah.hp || rO.ibu.hp || '';
   var blk = function (k, t, o, wali) {
     return '<div class="rounded-2xl bg-slate-50 p-3"><div class="mb-2 font-bold text-emerald-800">' + t + '</div><div class="grid gap-3 sm:grid-cols-2">' +
-      fInp(k + '.nama', 'Nama ' + t.split(' ')[0].toLowerCase(), o.nama, { ro: ro, cls: 'sm:col-span-2' }) + (wali ? fInp(k + '.hubungan', 'Hubungan dengan siswa', o.hubungan, { ro: ro }) : '') +
-      fInp(k + '.pendidikan', 'Pendidikan terakhir', o.pendidikan, { ro: ro, opts: PEND_ORTU.indexOf(o.pendidikan) >= 0 || !o.pendidikan ? PEND_ORTU : PEND_ORTU.concat([o.pendidikan]) }) + fInp(k + '.pekerjaan', 'Pekerjaan', o.pekerjaan, { ro: ro }) + fInp(k + '.instansi', 'Instansi tempat bekerja', o.instansi, { ro: ro }) +
+      fInp(k + '.nama', 'Nama ' + t.split(' ')[0].toLowerCase(), o.nama, { ro: ro, cls: 'sm:col-span-2', tc: 1 }) + (wali ? fInp(k + '.hubungan', 'Hubungan dengan siswa', o.hubungan, { ro: ro, tc: 1 }) : '') +
+      fInp(k + '.pendidikan', 'Pendidikan terakhir', normPendC(o.pendidikan), { ro: ro, opts: PEND_FORMAT.indexOf(normPendC(o.pendidikan)) >= 0 || !o.pendidikan ? PEND_FORMAT : PEND_FORMAT.concat([o.pendidikan]) }) + fInp(k + '.pekerjaan', 'Pekerjaan', o.pekerjaan, { ro: ro, tc: 1 }) + fInp(k + '.instansi', 'Instansi tempat bekerja', o.instansi, { ro: ro, tc: 1 }) +
       fInp(k + '.penghasilan', 'Penghasilan per bulan', o.penghasilan, { ro: ro, opts: GAJI }) + fInp(k + '.hp', 'No. HP/WA', o.hp, { ro: ro, im: 'tel' }) + '</div></div>';
   };
   $('#ps-body').innerHTML = '<div class="card" id="f-or"><h3 class="text-lg font-bold">Data Orang Tua & Angket Wawancara Tertulis Orang Tua</h3><p class="text-xs text-slate-500">Diisi oleh Ayah/Bunda/Wali. Jawaban angket ditampilkan kepada pewawancara orang tua.</p><div id="or-msg" class="mt-3"></div>' +
@@ -1458,7 +1525,7 @@ function psOrtu() {
       'Informasi penghasilan hanya digunakan panitia untuk keperluan seleksi dan bersifat rahasia.'
     ], { closed: st.status.ortu === 'Selesai' })) +
     '<div class="mt-3 grid gap-3 lg:grid-cols-2">' + blk('ayah', 'Ayah Kandung', ay) + blk('ibu', 'Ibu Kandung', ib) + '</div><div class="mt-3">' + blk('wali', 'Wali (bila ada)', wa, true) + '</div>' +
-    '<div class="mt-3 grid gap-3 sm:grid-cols-3">' + fInp('alamat', 'Alamat orang tua', d.alamat, { req: 1, ro: ro, type: 'textarea', cls: 'sm:col-span-3' }) + fInp('hp', 'No. HP/WA utama', d.hp, { req: 1, ro: ro, im: 'tel' }) + fInp('email', 'Email', d.email, { ro: ro, type: 'email' }) + '</div>' +
+    '<div class="mt-3 grid gap-3 sm:grid-cols-3">' + fInp('alamat', 'Alamat orang tua', d.alamat, { req: 1, ro: ro, type: 'textarea', cls: 'sm:col-span-3', tc: 1 }) + fInp('hp', 'No. HP/WA utama', d.hp, { req: 1, ro: ro, im: 'tel' }) + fInp('email', 'Email', d.email, { ro: ro, type: 'email' }) + '</div>' +
     '<div class="mt-6 text-base font-bold">Angket Wawancara Tertulis Orang Tua</div>' + angketHtml(st.angket.ORTU, dr.angketOrtu, ro, 'O') + formFooter('or', ro) + '</div>';
   icons(); if (ro) return;
   var root = $('#f-or');
@@ -1492,10 +1559,41 @@ function psPakta() {
     psSave('PAKTA', { setuju: setuju, namaOrtu: $('[data-p="namaOrtu"]').value.trim() }, true, this, $('#pk-msg'));
   };
 }
+/** Berkas sudah final tetapi kolom Data Siswa (Format Pendataan) masih ada yang kosong → lengkapi di sini (kolom lain tetap terkunci). */
+function psLengkapiCard(st) {
+  var pd = st.pendataan; if (!pd || !st.status.final) return '';
+  if (!pd.miss.length) return '<div class="card !py-3"><div class="flex items-center gap-2 text-sm font-semibold text-emerald-800"><i data-lucide="database"></i> Data Siswa lengkap ' + pd.isi + '/' + pd.total + ' kolom — sekolah tidak perlu meminta data lagi bila Ananda lulus.</div></div>';
+  var O = pd.opsi || {}, ro = !!st.ro;
+  var fld = function (m) {
+    var k = m.k, pth = [].concat(m.path), L = esc(m.label);
+    if (k === 'saudaraAnak') return '<div><label class="lbl">Jumlah saudara kandung</label><input class="inp" data-lk="biodata.jmlSaudara" inputmode="numeric" maxlength="2"' + (ro ? ' disabled' : '') + '></div><div><label class="lbl">Anak ke-</label><input class="inp" data-lk="biodata.anakKe" inputmode="numeric" maxlength="2"' + (ro ? ' disabled' : '') + '></div>';
+    var opts = { agama: O.agama, gol: O.gol, pendAyah: O.pend, pendIbu: O.pend, jarak: O.jarak, transport: O.transport }[k];
+    var inp = opts ? '<select class="inp" data-lk="' + pth[0] + '"' + (ro ? ' disabled' : '') + '><option value="">— pilih —</option>' + opts.map(function (o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select>'
+      : '<input class="inp" data-lk="' + pth[0] + '"' + (ro ? ' disabled' : '') + (/^tgl/.test(k) ? ' type="date"' : /^hp/.test(k) ? ' inputmode="tel" placeholder="08…"' : /^(nisn|rt|rw|tinggi|berat)$/.test(k) ? ' inputmode="numeric"' : k === 'jarakKm' ? ' inputmode="decimal" placeholder="contoh: 3,5"' : ' data-tc') + '>';
+    return '<div><label class="lbl">' + L + '</label>' + inp + '</div>';
+  };
+  return '<div class="card ring-2 ring-amber-300" id="ps-lengkapi"><div class="flex flex-wrap items-center gap-2"><h3 class="text-lg font-bold">Lengkapi Data Siswa</h3><span class="chip bg-amber-100 text-amber-800">' + pd.isi + '/' + pd.total + ' kolom terisi</span></div>' +
+    '<p class="mt-1 text-sm text-slate-600">Agar sekolah <b>tidak perlu meminta data lagi</b> bila Ananda lulus menjadi peserta didik, mohon lengkapi <b>' + pd.miss.length + ' kolom</b> berikut (sesuai Format Pendataan Siswa sekolah). Berkas lain tetap terkunci.</p>' +
+    '<div class="mt-3 grid gap-3 sm:grid-cols-2">' + pd.miss.map(fld).join('') + '</div>' +
+    (ro ? '' : '<button class="btn btn-pri mt-3" id="lk-save"><i data-lucide="save"></i> Simpan Data Siswa</button>') + '<div id="lk-msg" class="mt-2"></div></div>';
+}
+function psLengkapiBind() {
+  var b = document.getElementById('lk-save'); if (!b) return;
+  b.onclick = function () {
+    var d = {}; $$('[data-lk]').forEach(function (el) { var v = String(el.value || '').trim(); if (v) d[el.dataset.lk] = el.dataset.tc !== undefined ? tulisJudul_(v) : v; });
+    if (!Object.keys(d).length) { toast('Isi minimal satu kolom.', 'warn'); return; }
+    b.disabled = true;
+    API.call('pesertaLengkapi', { token: S.ps.token, data: d }, null, { tries: 3 }).then(function (r) {
+      b.disabled = false;
+      if (r && r.ok === false) { $('#lk-msg').innerHTML = '<div class="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">' + r.miss.map(esc).join('<br>') + '</div>'; return; }
+      S.ps = Object.assign(S.ps, r); toast('Data Siswa tersimpan (' + r.pendataan.isi + '/' + r.pendataan.total + ').', 'ok'); psDok();
+    }).catch(function (e) { b.disabled = false; toast(e.message, 'err'); });
+  };
+}
 function psDok() {
   var st = S.ps, s = st.status, P = st.profil;
   var item = function (ok, icon, t, d, id, reason) { return '<div class="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-slate-200"><div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ' + (ok ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400') + '"><i data-lucide="' + (ok ? icon : 'lock') + '"></i></div><div class="min-w-0 flex-1"><div class="font-bold">' + t + '</div><div class="text-xs text-slate-500">' + (ok ? d : reason) + '</div></div><div class="flex shrink-0 flex-col gap-1.5 sm:flex-row"><button class="btn btn-sec !px-3" id="' + id + '-pv"' + (ok ? '' : ' disabled') + '><i data-lucide="eye"></i> Preview</button><button class="btn ' + (ok ? 'btn-pri' : 'btn-sec') + ' !px-3" id="' + id + '"' + (ok ? '' : ' disabled') + '><i data-lucide="file-down"></i> PDF</button></div></div>'; };
-  var html = '<div class="card"><h3 class="text-lg font-bold">Kartu Ujian & Dokumen Resmi</h3>';
+  var html = psLengkapiCard(st) + '<div class="card"><h3 class="text-lg font-bold">Kartu Ujian & Dokumen Resmi</h3>';
   if (!s.final) {
     html += s.lengkap ? '<div class="mt-3 rounded-2xl bg-emerald-50 p-4 ring-1 ring-emerald-200"><div class="font-bold text-emerald-900"><i data-lucide="party-popper"></i> Keempat checklist sudah Selesai.</div><p class="mt-1 text-sm text-emerald-800">Periksa kembali seluruh isian. Setelah finalisasi, formulir dikunci (read-only) dan Kartu Ujian ber-QR diterbitkan.</p><button class="btn btn-pri mt-3" id="ps-final"><i data-lucide="stamp"></i> Finalisasi Data & Terbitkan Kartu Ujian</button></div>' :
       '<div class="mt-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-800 ring-1 ring-amber-200"><i data-lucide="lock"></i> Tombol <b>Download Kartu Ujian</b> terkunci sampai keempat checklist berstatus <b>Selesai</b>: RH ' + esc(s.rh) + ', Angket Siswa ' + esc(s.angket) + ', Orang Tua ' + esc(s.ortu) + ', Pakta ' + esc(s.pakta) + '.</div>';
@@ -1518,7 +1616,7 @@ function psDok() {
     item(s.rh === 'Selesai', 'file-user', 'Riwayat Hidup (RH)', 'A4 ber-kop. Cetak, lalu <b>ditandatangani calon siswa</b>.', 'd-rh', 'Selesaikan RH terlebih dahulu.') +
     item(st.pakta.setuju, 'file-signature', 'Pakta Integritas', 'A4. Cetak, lalu <b>ditandatangani orang tua di atas materai Rp10.000</b>.', 'd-pakta', 'Setujui Pakta Integritas terlebih dahulu.') + '</div>' +
     '<p class="mt-3 text-xs text-slate-500"><b>Preview</b> menampilkan bentuk dokumen A4 persis seperti hasil cetak. Tombol <b>PDF</b> membuka dialog cetak — pilih <b>Simpan sebagai PDF</b> (Save as PDF) atau langsung cetak ke printer, kertas A4, skala 100%.</p></div>';
-  $('#ps-body').innerHTML = html; icons();
+  $('#ps-body').innerHTML = html; icons(); psLengkapiBind();
   if ($('#ps-final')) $('#ps-final').onclick = function () {
     var btn = this;
     confirmBox('Finalisasi berkas?', 'Setelah difinalisasi, RH, angket, data orang tua, dan pakta <b>tidak dapat diubah</b> lagi (kecuali dibuka panitia). Kartu ujian ber-QR akan diterbitkan.', 'Ya, finalisasi').then(function (ok) {

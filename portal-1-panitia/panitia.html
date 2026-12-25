@@ -420,7 +420,7 @@ body::before{content:"";position:fixed;inset:calc(var(--latar-blur,0px) * -3);z-
 /* =====================================================================
    SPMB SMAIT AL-ITTIHAD — FRONTEND
    ===================================================================== */
-var FRONT_VERSION = '4.10.0';
+var FRONT_VERSION = '4.11.0';
 /** Versi server & tampilan dianggap cocok bila versi utamanya sama (mis. 4.6.x) — perbaikan kecil di server saja tidak memblokir login. */
 function verUtama(v) { return String(v || '').split('.').slice(0, 2).join('.'); }
 function verCocok(a, b) { return !!a && verUtama(a) === verUtama(b); }
@@ -8615,7 +8615,7 @@ function v4AcuanTabel(rows, unit) {
 function v4AcuanDialog() {
   var A = S.v4acuan || { rows: [], unit: 'SMA' }, unit = A.unit || 'SMA', baru = null;
   var M = modal({ title: 'Data Acuan SPMB Tahun Sebelumnya', size: 'lg', body:
-    '<div class="small muted">Dipakai grafik <b>Tren Perbandingan</b>. Data dibaca dari sheet <b>Progres</b> (kumulatif registrasi per minggu) dan <b>TARGET</b> (total akhir, target, kuota) pada Excel SPMB tahun lalu. Baris "Delta/plus", baris kosong, dan tanggal ganda otomatis dilewati — hasil pembacaan ditampilkan dulu sebelum disimpan.</div>' +
+    '<div class="small muted">Dipakai grafik <b>Tren Perbandingan</b> & <b>Perbandingan Menyeluruh</b>. Bisa diimpor: (1) Excel rekap dengan sheet <b>Progres</b> & <b>TARGET</b>, dan/atau (2) Excel <b>database SPMB</b> tahun lalu (data pendaftar, tes, rekomendasi lulus, waiting list, mundur, rekap keseluruhan). Baris "Delta/plus", baris kosong, dan tanggal ganda otomatis dilewati — hasil pembacaan ditampilkan dulu sebelum disimpan.</div>' +
     (isWriter() ? '<div class="row mt12" style="gap:8px;flex-wrap:wrap"><label class="btn btn-pri" style="cursor:pointer">' + ic('up') + 'Pilih file Excel (.xlsx)<input type="file" accept=".xlsx,.xls" data-af hidden></label><span class="small muted">Unit yang dibandingkan:</span><select class="inp inp-sm" data-au style="max-width:120px">' + ['SMA', 'SMP', 'MTs', 'SD', 'TK', 'JUMLAH'].map(function (u) { return '<option' + (u === unit ? ' selected' : '') + '>' + u + '</option>'; }).join('') + '</select></div>' : '') +
     '<div data-ahasil></div><div data-atabel>' + v4AcuanTabel(A.rows, unit) + '</div>',
     foot: '<span class="grow"></span><button class="btn" data-x>Tutup</button>' + (isWriter() ? '<button class="btn btn-pri" data-asimpan disabled>' + ic('check') + 'Simpan data hasil baca</button>' : '') });
@@ -8627,14 +8627,17 @@ function v4AcuanDialog() {
       try {
         var wb = XLSX.read(new Uint8Array(rd.result), { type: 'array', cellDates: false });
         var cari = function (re) { var n = wb.SheetNames.filter(function (x) { return re.test(x.trim()); })[0]; return n ? XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: null }) : null; };
-        var pr = cari(/^progres/i); if (!pr) throw new Error('Sheet "Progres" tidak ditemukan di file ini.');
-        var P = prgBacaProgres(pr), Tg = cari(/^target$/i) ? prgBacaTarget(cari(/^target$/i)) : [], rows = prgKeBaris(P, Tg, f.name);
-        if (!P.titik.length) throw new Error('Tidak ada baris kumulatif bertanggal yang terbaca di sheet Progres.');
+        var pr = cari(/^progres/i), P = { titik: [], dilewati: [], pembukaan: null, target: {} }, Tg = [], rows = [], DB = null, semua = {};
+        if (pr) { P = prgBacaProgres(pr); Tg = cari(/^target$/i) ? prgBacaTarget(cari(/^target$/i)) : []; rows = prgKeBaris(P, Tg, f.name); }
+        wb.SheetNames.forEach(function (n) { semua[n] = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: null }); });
+        try { DB = dbBaca(semua); if (!DB.ta) throw new Error('Kolom TAHUN AJARAN tidak ditemukan.'); rows = rows.concat(dbKeBaris(DB, f.name)); } catch (eDb) { DB = { gagal: eDb.message }; }
+        if (!P.titik.length && (!DB || DB.gagal)) throw new Error('File ini tidak berisi sheet "Progres" maupun data pendaftar (TGL DAFTAR, STATUS TAHAPAN, ASAL SEKOLAH). ' + (DB && DB.gagal ? DB.gagal : ''));
         baru = { rows: rows, view: rows.map(function (r) { return { ta: r.TA, jenis: r.JENIS, tgl: r.TANGGAL, unit: r.UNIT, n: r.NILAI, src: r.SUMBER }; }) };
-        var tas = []; P.titik.forEach(function (p) { if (tas.indexOf(p.ta) < 0) tas.push(p.ta); });
-        $('[data-ahasil]', M.el).innerHTML = '<div class="mt12" style="background:#f0f7f3;border:1px solid #cfe3d7;border-radius:10px;padding:10px 12px"><b>Hasil baca ' + esc(f.name) + ':</b> ' + P.titik.length + ' titik kumulatif untuk TA ' + esc(tas.join(', ')) + (P.pembukaan ? ' · pembukaan ' + esc(v4TglHari(P.pembukaan, true)) : '') + ' · ' + Tg.length + ' nilai dari sheet TARGET.' +
+        var tas = []; P.titik.forEach(function (p) { if (tas.indexOf(p.ta) < 0) tas.push(p.ta); }); if (DB && !DB.gagal && tas.indexOf(DB.ta) < 0) tas.push(DB.ta);
+        var dbHtml = DB && !DB.gagal ? '<div class="mt8"><b>Database pendaftar TA ' + esc(DB.ta) + ':</b> ' + DB.harian.length + ' hari pendaftaran · ' + Object.keys(DB.metrik).length + ' angka tahapan.<div class="tbl-wrap mt8" style="max-height:220px"><table class="mini-tbl"><thead><tr><th>Angka</th><th class="n">Nilai</th><th>Sumber</th></tr></thead><tbody>' + Object.keys(DB.metrik).map(function (k) { return '<tr><td>' + esc(k) + '</td><td class="n"><b>' + DB.metrik[k].n + '</b></td><td class="small muted">' + esc(DB.metrik[k].src) + '</td></tr>'; }).join('') + '</tbody></table></div>' + (DB.catatan.length ? '<div class="small mt8" style="background:#fff8e6;border-radius:8px;padding:6px 10px">' + DB.catatan.map(esc).join('<br>') + '</div>' : '') + '<div class="small muted mt8">Hanya angka agregat yang disimpan — nama & data pribadi tidak disimpan.</div></div>' : '';
+        $('[data-ahasil]', M.el).innerHTML = '<div class="mt12" style="background:#f0f7f3;border:1px solid #cfe3d7;border-radius:10px;padding:10px 12px"><b>Hasil baca ' + esc(f.name) + ':</b> ' + (P.titik.length ? P.titik.length + ' titik kumulatif (sheet Progres)' + (P.pembukaan ? ' · pembukaan ' + esc(v4TglHari(P.pembukaan, true)) : '') + ' · ' + Tg.length + ' nilai dari sheet TARGET.' : 'tanpa sheet Progres.') + dbHtml +
           (P.dilewati.length ? '<details class="mt8"><summary class="small" style="cursor:pointer">' + P.dilewati.length + ' baris dilewati (lihat alasannya)</summary><ul class="small" style="margin:6px 0 0 16px">' + P.dilewati.map(function (x) { return '<li>Baris ' + x.baris + ': ' + esc(x.alasan) + '</li>'; }).join('') + '</ul></details>' : '') +
-          '<div class="small mt8">Periksa tabel di bawah. Menyimpan akan <b>mengganti</b> data acuan TA ' + esc(tas.concat(Tg.map(function (t) { return t.ta; })).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ')) + '; TA lain tidak berubah.</div></div>';
+          '<div class="small mt8">Periksa angka di atas. Menyimpan akan <b>mengganti</b> data acuan ' + (P.titik.length ? '(Progres) ' : '') + (DB && !DB.gagal ? '(Database) ' : '') + 'untuk TA ' + esc(tas.concat(Tg.map(function (t) { return t.ta; })).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ')) + '; data lain tidak berubah.</div></div>';
         $('[data-atabel]', M.el).innerHTML = v4AcuanTabel(baru.view, unit);
         var sb = $('[data-asimpan]', M.el); if (sb) sb.disabled = false;
       } catch (err) { $('[data-ahasil]', M.el).innerHTML = '<div class="mt12" style="color:var(--danger)"><b>Gagal membaca:</b> ' + esc(err.message) + '</div>'; }
@@ -8863,6 +8866,345 @@ function v4MundurSuratDlg(o) {
     b.insertAdjacentHTML('beforebegin', '<button class="btn btn-pri" data-catatwa title="Tempel pesan WhatsApp: tanggal – nama – asal sekolah – pernyataan – alasan">' + ic('wa') + 'Tempel chat WA</button>');
     $('[data-catatwa]', c).addEventListener('click', function (e) { e.stopPropagation(); v4MundurWaDlg(); });
   };
+})();
+/* ===== Pembaca DATABASE SPMB tahun lalu (Excel DATA_BASE_SMAIT_AL_ITTIHAD) — v4.11 =====
+ * Workbook berisi banyak sheet kerja yang tidak seragam. Pembaca ini HANYA mengambil angka agregat
+ * (tidak menyimpan data pribadi) dengan aturan yang dicatat per angka:
+ *  - Pendaftar (master)  : sheet berkolom TGL DAFTAR + STATUS TAHAPAN + ASAL SEKOLAH terbanyak barisnya (ekspor portal).
+ *  - Internal/eksternal  : dari ASAL SEKOLAH — SMP(IT) Al-Ittihad & MTs Al-Ittihad(iyah) = internal (sama seperti sistem).
+ *  - Status bayar & gel. : sheet berkolom STATUS BAYAR + GELOMBANG + TGL DAFTAR (dicocokkan ke master via NISN / nama).
+ *  - Peserta tes         : sheet berkolom GELOMBANG TES (gel. 1) & sheet "DATA TES GEL 2".
+ *  - Rekomendasi lulus   : sheet REKOMENDASI LULUS (gel. 1 + susulan) & REKAP DATA GELOMBANG 2 (STATUS KELULUSAN).
+ *  - Waiting list        : sheet WAITING LIST (dan kolom REKOMENDASI-nya → prospek).
+ *  - Mengundurkan diri   : sheet MUNDUR (pembanding: STATUS TAHAPAN "Undur Diri" di master).
+ *  - Siswa fix           : sheet REKAP KESELURUHAN (Status DAFTAR ULANG + UPDATE TETAP), pembayaran dari DATA PEMBAYARAN.
+ *  - Booking             : sheet FOLLOW UP BOOKING PENDAFTARAN (label TOTAL/BERHASIL/BELUM/TARGET). */
+function dbNorm(s) { return String(s == null ? '' : s).toUpperCase().replace(/\bM\.?\s/g, 'MUHAMMAD ').replace(/\bMUHAMAD\b|\bMOHAMMAD\b|\bMHD\b/g, 'MUHAMMAD').replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function dbUnit(asal) { var s = String(asal || '').toUpperCase(); if (!s.trim()) return '?'; if (/ITTIHAD/.test(s) && /MTS/.test(s)) return 'INT'; if (/ITTIHAD/.test(s) && /SMP/.test(s)) return 'INT'; return 'EXT'; }
+function dbTgl(v) {
+  if (v == null || v === '') return '';
+  if (typeof v === 'number' && v > 20000 && v < 80000) { var d = new Date(Math.round((v - 25569) * 864e5)); return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); }
+  if (Object.prototype.toString.call(v) === '[object Date]') { var t = new Date(v.getTime() + 12 * 36e5); return t.getUTCFullYear() + '-' + ('0' + (t.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + t.getUTCDate()).slice(-2); }
+  var s = String(v).trim(), m;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+  if ((m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/))) { var y = +m[3]; if (y < 100) y += 2000; return y + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2); }
+  return '';
+}
+/** Ubah array-of-arrays jadi objek berdasarkan baris judul (dicari di 6 baris pertama). */
+function dbTabel(rows, wajib) {
+  rows = rows || [];
+  for (var h = 0; h < Math.min(6, rows.length); h++) {
+    var H = (rows[h] || []).map(function (x) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim().toUpperCase(); });
+    if (wajib.every(function (k) { return H.indexOf(k) >= 0; })) {
+      var out = [];
+      for (var i = h + 1; i < rows.length; i++) {
+        var r = rows[i] || [], o = {}, isi = 0;
+        H.forEach(function (k, j) { if (k && !(k in o)) { o[k] = r[j]; if (r[j] != null && r[j] !== '') isi++; } });
+        if (isi >= 2) { o.__baris = i + 1; out.push(o); }
+      }
+      return { H: H, rows: out };
+    }
+  }
+  return null;
+}
+function dbLabelNilai(rows, label) { for (var i = 0; i < rows.length; i++) { var r = rows[i] || []; for (var j = 0; j < r.length; j++) if (String(r[j] == null ? '' : r[j]).trim().toUpperCase() === label) { for (var k = j + 1; k < Math.min(r.length, j + 4); k++) { var v = Number(r[k]); if (r[k] !== null && r[k] !== '' && isFinite(v)) return v; } } } return null; }
+/** sheets: { namaSheet: arrayOfArrays }. → { ta, metrik:{k:{n,src}}, harian:[{d, INT, EXT, '?', bINT, bEXT, b?}], catatan:[] } */
+function dbBaca(sheets) {
+  var names = Object.keys(sheets), cat = [], M = {}, put = function (k, n, src) { if (n == null || !isFinite(n)) return; M[k] = { n: Number(n), src: src }; };
+  var cari = function (fn) { for (var i = 0; i < names.length; i++) { var r = fn(names[i], sheets[names[i]]); if (r) return { nama: names[i], t: r }; } return null; };
+  // master pendaftar = tabel ber-TGL DAFTAR + STATUS TAHAPAN + ASAL SEKOLAH dengan baris terbanyak
+  var master = null; names.forEach(function (n) { var t = dbTabel(sheets[n], ['TGL DAFTAR', 'STATUS TAHAPAN', 'ASAL SEKOLAH', 'NAMA LENGKAP']); if (t) { t.rows = t.rows.filter(function (r) { return r['NAMA LENGKAP']; }); if (!master || t.rows.length > master.t.rows.length) master = { nama: n, t: t }; } });
+  if (!master) throw new Error('Sheet data pendaftar (berkolom TGL DAFTAR, STATUS TAHAPAN, ASAL SEKOLAH, NAMA LENGKAP) tidak ditemukan.');
+  var P0 = master.t.rows, ta = '', uniq = {}, ganda = 0;
+  // calon siswa ganda (mendaftar 2×) dihitung SEKALI: tanggal daftar = yang paling awal, status = baris terbaru
+  P0.forEach(function (r) {
+    var k = dbNorm(r['NAMA LENGKAP']), d = dbTgl(r['TGL DAFTAR']), u = uniq[k];
+    if (!u) { uniq[k] = { r: r, awal: d, akhir: d, st: r['STATUS TAHAPAN'] }; return; }
+    ganda++; if (d && (!u.awal || d < u.awal)) { u.awal = d; } if (d && (!u.akhir || d >= u.akhir)) { u.akhir = d; u.st = r['STATUS TAHAPAN']; u.r = Object.assign({}, r, { 'TGL DAFTAR': u.r['TGL DAFTAR'] }); }
+  });
+  var P = Object.keys(uniq).map(function (k) { var o = Object.assign({}, uniq[k].r); o['TGL DAFTAR'] = uniq[k].awal; o['STATUS TAHAPAN'] = uniq[k].st; return o; });
+  if (ganda) cat.push('Sheet "' + master.nama + '" berisi ' + P0.length + ' baris; ' + ganda + ' baris adalah calon siswa yang terdaftar 2× (nama sama) sehingga dihitung sekali → ' + P.length + ' calon siswa. Tanggal daftar memakai pendaftaran pertama.');
+  P.forEach(function (r) { var t = String(r['TAHUN AJARAN'] || r.TA || '').trim(); if (/^\d{4}\/\d{4}$/.test(t)) ta = t; });
+  // tabel status bayar + gelombang
+  var bayar = cari(function (n, rows) { var t = dbTabel(rows, ['STATUS BAYAR', 'GELOMBANG', 'TGL DAFTAR', 'NAMA LENGKAP']); return t && t.rows.length > 20 ? t : null; });
+  var byNisn = {}, byNama = {};
+  if (bayar) bayar.t.rows.forEach(function (r) { var ni = String(r.NISN || '').replace(/\D/g, ''); if (ni.length >= 6) byNisn[ni] = r; byNama[dbNorm(r['NAMA LENGKAP'])] = r; });
+  var harian = {}, cnt = { INT: 0, EXT: 0, '?': 0 }, jk = { L: 0, P: 0 }, bay = { INT: 0, EXT: 0, '?': 0 }, undur = 0, du = 0, cocok = 0, gel = {}, internalNama = {};
+  P.forEach(function (r) {
+    var u = dbUnit(r['ASAL SEKOLAH']), d = dbTgl(r['TGL DAFTAR']), ni = String(r.NISN || '').replace(/\D/g, ''), b = (ni.length >= 6 && byNisn[ni]) || byNama[dbNorm(r['NAMA LENGKAP'])];
+    cnt[u]++; internalNama[dbNorm(r['NAMA LENGKAP'])] = u;
+    if (/^L/i.test(String(r['JENIS KELAMIN'] || ''))) jk.L++; else if (/^P/i.test(String(r['JENIS KELAMIN'] || ''))) jk.P++;
+    if (/undur/i.test(String(r['STATUS TAHAPAN'] || ''))) undur++; if (/daftar ulang/i.test(String(r['STATUS TAHAPAN'] || ''))) du++;
+    var lunas = false; if (b) { cocok++; lunas = /sudah/i.test(String(b['STATUS BAYAR'] || '')); var g = String(b.GELOMBANG || '').toUpperCase(); var gk = /GELOMBANG\s*1|^GEL\s*1/.test(g) ? 'gel1' : /GELOMBANG\s*2|^GEL\s*2/.test(g) ? 'gel2' : /DAY/.test(g) ? 'odos' : 'lain'; gel[gk] = (gel[gk] || 0) + 1; }
+    if (lunas) bay[u]++;
+    if (d) { var o = harian[d] || (harian[d] = { d: d, INT: 0, EXT: 0, '?': 0, bINT: 0, bEXT: 0, 'b?': 0 }); o[u]++; if (lunas) o['b' + u]++; }
+  });
+  var srcM = 'sheet "' + master.nama + '" (' + P.length + ' calon siswa unik)';
+  put('pendaftar', P.length, srcM); put('pendaftar_int', cnt.INT, srcM + ', asal SMP(IT)/MTs Al-Ittihad'); put('pendaftar_ext', cnt.EXT, srcM + ', asal sekolah lain'); if (cnt['?']) put('pendaftar_tanpa_asal', cnt['?'], srcM);
+  put('pendaftar_L', jk.L, srcM); put('pendaftar_P', jk.P, srcM); put('mundur_portal', undur, srcM + ', STATUS TAHAPAN "Undur Diri"'); put('du_portal', du, srcM + ', STATUS TAHAPAN "Daftar Ulang"');
+  if (bayar) {
+    var srcB = 'sheet "' + bayar.nama + '" (STATUS BAYAR), dicocokkan ' + cocok + '/' + P.length + ' pendaftar';
+    put('bayar', bay.INT + bay.EXT + bay['?'], srcB); put('bayar_int', bay.INT, srcB); put('bayar_ext', bay.EXT, srcB);
+    var gU = {}, seenU = {}; bayar.t.rows.forEach(function (r) { var k = dbNorm(r['NAMA LENGKAP']); if (!k || seenU[k]) return; seenU[k] = 1; var g = String(r.GELOMBANG || '').toUpperCase(), gk = /GELOMBANG\s*1|^GEL\s*1/.test(g) ? 'gel1' : /GELOMBANG\s*2|^GEL\s*2/.test(g) ? 'gel2' : /DAY/.test(g) ? 'odos' : 'lain'; gU[gk] = (gU[gk] || 0) + 1; });
+    put('gel1', gU.gel1 || 0, 'sheet "' + bayar.nama + '" (GELOMBANG 1)'); put('gel2', gU.gel2 || 0, 'sheet "' + bayar.nama + '" (GELOMBANG 2)'); put('odos', gU.odos || 0, 'sheet "' + bayar.nama + '" (One Day One Service, 1–5 Day 1 Service)');
+    if (cocok < P.length) cat.push((P.length - cocok) + ' pendaftar di master tidak ditemukan di sheet "' + bayar.nama + '" sehingga status bayarnya tidak dihitung.');
+  } else cat.push('Sheet status bayar tidak ditemukan — angka "sudah bayar" tidak tersedia.');
+  var unitNama = function (nama, asal) { var k = dbNorm(nama); return internalNama[k] || (asal ? dbUnit(asal) : '?'); };
+  // peserta tes gelombang 1
+  var tes1 = cari(function (n, rows) { if (/^DATA BASE/i.test(n)) return null; var t = dbTabel(rows, ['GELOMBANG TES', 'NAMA LENGKAP']); return t; }) || cari(function (n, rows) { return dbTabel(rows, ['GELOMBANG TES', 'NAMA LENGKAP']); });
+  if (tes1) { var R1 = tes1.t.rows.filter(function (r) { return r['NAMA LENGKAP'] && !/#REF/.test(String(r['NAMA LENGKAP'])); }); var ok1 = R1.filter(function (r) { return /GELOMBANG\s*1/i.test(String(r['GELOMBANG TES'])); }).length, bk = R1.filter(function (r) { return /BELUM/i.test(String(r['GELOMBANG TES'])); }).length; put('tes_g1', ok1, 'sheet "' + tes1.nama + '" (GELOMBANG TES = GELOMBANG 1)'); var rusak = tes1.t.rows.filter(function (r) { return /GELOMBANG\s*1/i.test(String(r['GELOMBANG TES'])) && (!r['NAMA LENGKAP'] || /#REF/.test(String(r['NAMA LENGKAP']))); }).length; if (rusak) cat.push('Peserta tes gel. 1: ' + rusak + ' baris di sheet "' + tes1.nama + '" tanpa nama / berisi #REF! dilewati.'); put('tes_g1_belum', bk, 'sheet "' + tes1.nama + '" (BELUM KONFIRMASI)'); }
+  var tes2 = cari(function (n, rows) { return /TES GEL\s*2/i.test(n) ? dbTabel(rows, ['NAMA LENGKAP', 'GELOMBANG']) : null; });
+  if (tes2) put('tes_g2', tes2.t.rows.filter(function (r) { return r['NAMA LENGKAP']; }).length, 'sheet "' + tes2.nama + '"');
+  if (M.tes_g1 || M.tes_g2) put('tes', (M.tes_g1 ? M.tes_g1.n : 0) + (M.tes_g2 ? M.tes_g2.n : 0), 'peserta tes gel. 1 + gel. 2');
+  // rekomendasi lulus
+  var rk1 = cari(function (n, rows) { if (/WAITING/i.test(n)) return null; var t = dbTabel(rows, ['REKOMENDASI', 'GEL TES', 'NAMA']); return t && t.rows.length > 10 ? t : null; });
+  var lulusInt = 0, lulusExt = 0;
+  if (rk1) { var L1 = rk1.t.rows.filter(function (r) { return r.NAMA && /LULUS/i.test(String(r.REKOMENDASI)); }); put('lulus_g1', L1.length, 'sheet "' + rk1.nama + '" (DIREKOMENDASIKAN LULUS, gel. 1 + susulan)'); L1.forEach(function (r) { var u = unitNama(r.NAMA, r['SEKOLAH ASAL']); if (u === 'INT') lulusInt++; else lulusExt++; }); }
+  var rk2 = cari(function (n, rows) { var t = dbTabel(rows, ['STATUS KELULUSAN', 'NAMA']); return t; });
+  if (rk2) { var L2 = rk2.t.rows.filter(function (r) { return r.NAMA && /LULUS/i.test(String(r['STATUS KELULUSAN'])) && !/TIDAK/i.test(String(r['STATUS KELULUSAN'])); }); put('lulus_g2', L2.length, 'sheet "' + rk2.nama + '" (STATUS KELULUSAN)'); L2.forEach(function (r) { var u = unitNama(r.NAMA, r['ASAL SEKOLAH']); if (u === 'INT') lulusInt++; else lulusExt++; }); }
+  if (M.lulus_g1 || M.lulus_g2) { put('lulus', (M.lulus_g1 ? M.lulus_g1.n : 0) + (M.lulus_g2 ? M.lulus_g2.n : 0), 'direkomendasikan lulus gel. 1 + gel. 2'); put('lulus_int', lulusInt, 'dicocokkan ke asal sekolah di master'); put('lulus_ext', lulusExt, 'dicocokkan ke asal sekolah di master'); }
+  // waiting list
+  var wl = cari(function (n, rows) { return /WAITING/i.test(n) ? dbTabel(rows, ['NAMA', 'REKOMENDASI']) : null; });
+  if (wl) { var W = wl.t.rows.filter(function (r) { return r.NAMA; }); put('wl', W.length, 'sheet "' + wl.nama + '"'); put('wl_lulus', W.filter(function (r) { return /LULUS/i.test(String(r.REKOMENDASI)); }).length, 'sheet "' + wl.nama + '" (REKOMENDASI: DIREKOMENDASIKAN LULUS)'); put('wl_out', W.filter(function (r) { return /OUT/i.test(String(r.REKOMENDASI)); }).length, 'sheet "' + wl.nama + '" (OUT)'); put('wl_int', W.filter(function (r) { return unitNama(r.NAMA, r['SEKOLAH ASAL']) === 'INT'; }).length, 'sheet "' + wl.nama + '"'); }
+  // mundur
+  var md = cari(function (n, rows) { return /^MUNDUR$/i.test(n.trim()) ? dbTabel(rows, ['NAMA', 'GELOMBANG']) : null; });
+  if (md) { var D = md.t.rows.filter(function (r) { return r.NAMA; }); put('mundur', D.length, 'sheet "' + md.nama + '"'); put('mundur_g1', D.filter(function (r) { return /1/.test(String(r.GELOMBANG)); }).length, 'sheet "' + md.nama + '" (GEL 1)'); put('mundur_g2', D.filter(function (r) { return /2/.test(String(r.GELOMBANG)); }).length, 'sheet "' + md.nama + '" (GEL 2)'); put('mundur_setelah_du', D.filter(function (r) { return /DAFTAR ULANG/i.test(String(r.STATUS)); }).length, 'sheet "' + md.nama + '" (status sebelumnya DAFTAR ULANG)'); put('mundur_int', D.filter(function (r) { return unitNama(r.NAMA) === 'INT'; }).length, 'dicocokkan ke asal sekolah di master'); }
+  // siswa fix
+  var fx = cari(function (n, rows) { return /^REKAP KESELURUHAN$/i.test(n.trim()) ? dbTabel(rows, ['NAMA', 'GELOMBANG', 'STATUS', 'UPDATE']) : null; });
+  if (fx) {
+    var F = fx.t.rows.filter(function (r) { return r.NAMA && /TETAP/i.test(String(r.UPDATE)); }), fi = 0, fe = 0;
+    F.forEach(function (r) { if (unitNama(r.NAMA) === 'INT') fi++; else fe++; });
+    put('fix', F.length, 'sheet "' + fx.nama + '" (DAFTAR ULANG · TETAP)'); put('fix_g1', F.filter(function (r) { return /1/.test(String(r.GELOMBANG)); }).length, 'sheet "' + fx.nama + '" (GEL 1)'); put('fix_g2', F.filter(function (r) { return /2/.test(String(r.GELOMBANG)); }).length, 'sheet "' + fx.nama + '" (GEL 2)');
+    put('fix_int', fi, 'dicocokkan ke asal sekolah di master'); put('fix_ext', fe, 'dicocokkan ke asal sekolah di master');
+    put('fix_L', F.filter(function (r) { return /^L/i.test(String(r.GENDER || '')); }).length, 'sheet "' + fx.nama + '"'); put('fix_P', F.filter(function (r) { return /^P/i.test(String(r.GENDER || '')); }).length, 'sheet "' + fx.nama + '"');
+  }
+  var pb = cari(function (n, rows) { return /^DATA PEMBAYARAN$/i.test(n.trim()) ? dbTabel(rows, ['NAMA', 'DAFTAR ULANG']) : null; });
+  if (pb) { var B = pb.t.rows.filter(function (r) { return r.NAMA; }); put('du_lunas', B.filter(function (r) { return /^LUNAS/i.test(String(r['DAFTAR ULANG']).trim()); }).length, 'sheet "' + pb.nama + '" (Lunas + Lunas YKPI)'); put('du_belum', B.filter(function (r) { return !/^LUNAS/i.test(String(r['DAFTAR ULANG']).trim()); }).length, 'sheet "' + pb.nama + '" (belum lunas / kurang)'); }
+  // booking
+  var bk = cari(function (n, rows) { return /BOOKING/i.test(n) && dbLabelNilai(rows, 'TOTAL') != null ? rows : null; });
+  if (bk) { put('booking', dbLabelNilai(bk.t, 'TOTAL'), 'sheet "' + bk.nama + '" (TOTAL)'); put('booking_daftar', dbLabelNilai(bk.t, 'BERHASIL'), 'sheet "' + bk.nama + '" (BERHASIL)'); put('booking_target', dbLabelNilai(bk.t, 'TARGET'), 'sheet "' + bk.nama + '" (TARGET)'); }
+  if (M.mundur && M.mundur_portal && M.mundur.n !== M.mundur_portal.n) cat.push('Mengundurkan diri: sheet MUNDUR mencatat ' + M.mundur.n + ', sedangkan status portal "Undur Diri" ' + M.mundur_portal.n + '. Grafik memakai sheet MUNDUR.');
+  if (M.fix && M.du_portal && M.fix.n !== M.du_portal.n) cat.push('Siswa fix: sheet REKAP KESELURUHAN (TETAP) ' + M.fix.n + ', status portal "Daftar Ulang" ' + M.du_portal.n + '. Grafik memakai REKAP KESELURUHAN.');
+  var H = Object.keys(harian).sort().map(function (d) { return harian[d]; });
+  return { ta: ta, metrik: M, harian: H, catatan: cat, master: master.nama };
+}
+/** → baris tabel Acuan_Progres_SPMB (JENIS HARIAN & METRIK). */
+function dbKeBaris(R, file) {
+  var out = [], f = file ? file + ' · ' : '';
+  R.harian.forEach(function (h) { ['INT', 'EXT', '?'].forEach(function (u) { if (h[u]) out.push({ TA: R.ta, JENIS: 'HARIAN', TANGGAL: h.d, UNIT: u, NILAI: h[u], SUMBER: f + 'TGL DAFTAR · ' + R.master }); if (h['b' + u]) out.push({ TA: R.ta, JENIS: 'HARIAN', TANGGAL: h.d, UNIT: 'BAYAR_' + u, NILAI: h['b' + u], SUMBER: f + 'TGL DAFTAR + STATUS BAYAR' }); }); });
+  Object.keys(R.metrik).forEach(function (k) { out.push({ TA: R.ta, JENIS: 'METRIK', TANGGAL: '', UNIT: k, NILAI: R.metrik[k].n, SUMBER: f + R.metrik[k].src }); });
+  return out;
+}
+if (typeof module !== 'undefined' && module.exports) module.exports = { dbBaca: dbBaca, dbKeBaris: dbKeBaris, dbUnit: dbUnit };
+
+
+/* =====================================================================
+   v4.11 — PERBANDINGAN MENYELURUH DENGAN DATABASE SPMB TAHUN LALU
+   (internal/eksternal, pendaftar per hari & per minggu, bayar, tes, lulus,
+   waiting list, mundur, siswa fix, daftar ulang, rasio & prospek)
+   ===================================================================== */
+var DBK_TAHAP = [
+  ['booking', 'Booking seat', 'Calon internal yang booking kursi'],
+  ['pendaftar', 'Pendaftar portal', 'dihitung sekali per nama'],
+  ['bayar', 'Sudah bayar pendaftaran', 'Status bayar LUNAS / "Sudah Bayar"'],
+  ['tes', 'Peserta tes', 'Peserta gelombang yang ikut tes'],
+  ['lulus', 'Direkomendasikan lulus', 'Hasil seleksi lulus'],
+  ['wl', 'Waiting list / cadangan', 'Daftar tunggu'],
+  ['mundur', 'Mengundurkan diri', 'Mundur setelah daftar/lulus'],
+  ['fix', 'Siswa fix (daftar ulang)', 'Tetap masuk / sudah daftar ulang'],
+  ['du_lunas', 'Daftar ulang lunas', 'Pembayaran daftar ulang lunas']
+];
+function v4DbAcuan() {
+  var A = S.v4acuan; if (!A || !A.rows) return null;
+  var tas = []; A.rows.forEach(function (r) { if ((r.jenis === 'METRIK' || r.jenis === 'HARIAN') && r.ta < S.ta && tas.indexOf(r.ta) < 0) tas.push(r.ta); });
+  if (!tas.length) return null; tas.sort(); var ta = tas[tas.length - 1], M = {}, H = {};
+  A.rows.forEach(function (r) {
+    if (r.ta !== ta) return;
+    if (r.jenis === 'METRIK') M[r.unit] = { n: r.n, src: r.src };
+    if (r.jenis === 'HARIAN') { var o = H[r.tgl] || (H[r.tgl] = { d: r.tgl, INT: 0, EXT: 0, '?': 0, BAYAR_INT: 0, BAYAR_EXT: 0, 'BAYAR_?': 0 }); o[r.unit] = (o[r.unit] || 0) + r.n; }
+  });
+  var kuota = A.rows.filter(function (r) { return r.ta === ta && r.jenis === 'KUOTA' && r.unit === (A.unit || 'SMA'); })[0];
+  return { ta: ta, M: M, H: Object.keys(H).sort().map(function (d) { return H[d]; }), geser: 364 * (Number(String(S.ta).slice(0, 4)) - Number(ta.slice(0, 4))), kuota: kuota ? kuota.n : null };
+}
+function v4MetrikKini() {
+  var P = typeof vrows === 'function' ? vrows('PORTAL') : [], seen = {}, uniq = [];
+  P.forEach(function (r) { var k = dbNorm(r['NAMA LENGKAP']); if (!k) { uniq.push(r); return; } if (seen[k]) return; seen[k] = 1; uniq.push(r); });
+  var unit = function (r) { var j = String(r['JENJANG ASAL'] || '').toUpperCase(); return j === 'INTERNAL' ? 'INT' : j === 'EXTERNAL' ? 'EXT' : dbUnit(r['ASAL SEKOLAH']); };
+  var M = {}, put = function (k, n) { M[k] = n; };
+  var st = typeof stats === 'function' ? stats() : {}, q = typeof quotaInfo === 'function' ? quotaInfo() : {}, L = typeof latestList === 'function' ? latestList() : [], du = vrows('DAFTARULANG');
+  put('booking', st.booking || 0); put('pendaftar', uniq.length);
+  put('pendaftar_int', uniq.filter(function (r) { return unit(r) === 'INT'; }).length); put('pendaftar_ext', uniq.filter(function (r) { return unit(r) === 'EXT'; }).length);
+  var lun = uniq.filter(function (r) { return r['STATUS BAYAR'] === 'LUNAS'; });
+  put('bayar', lun.length); put('bayar_int', lun.filter(function (r) { return unit(r) === 'INT'; }).length); put('bayar_ext', lun.filter(function (r) { return unit(r) === 'EXT'; }).length);
+  put('pendaftar_L', uniq.filter(function (r) { return /^L/i.test(String(r['L/P'] || r['JENIS KELAMIN'] || '')); }).length); put('pendaftar_P', uniq.filter(function (r) { return /^P/i.test(String(r['L/P'] || r['JENIS KELAMIN'] || '')); }).length);
+  put('tes', vrows('SELEKSI').length); put('lulus', q.lulus || 0); put('wl', L.filter(function (r) { return r['STATUS KELULUSAN'] === 'Cadangan'; }).length);
+  put('mundur', S.v4mundur ? S.v4mundur.total || 0 : (S.execStats && S.execStats.kpi && S.execStats.kpi.mundur) || 0);
+  var fx = du.filter(function (r) { return r['STATUS PEMBAYARAN'] && r['STATUS PEMBAYARAN'] !== 'BELUM BAYAR'; });
+  put('fix', fx.length); put('du_lunas', q.duLunas || 0);
+  var npUnit = {}; uniq.forEach(function (r) { npUnit[String(r['NO. PENDAFTARAN'] || r['NO PENDAFTARAN'] || '')] = unit(r); npUnit[dbNorm(r['NAMA LENGKAP'])] = unit(r); });
+  var uOf = function (r) { return npUnit[String(r['NO. PENDAFTARAN'] || r['NO PESERTA'] || r['NO. PESERTA'] || '')] || npUnit[dbNorm(r['NAMA LENGKAP'] || r.NAMA)] || dbUnit(r['ASAL SEKOLAH']); };
+  var lul = L.filter(function (r) { return r['STATUS KELULUSAN'] === 'Lulus'; });
+  put('lulus_int', lul.filter(function (r) { return uOf(r) === 'INT'; }).length); put('lulus_ext', lul.length - M.lulus_int);
+  put('fix_int', fx.filter(function (r) { return uOf(r) === 'INT'; }).length); put('fix_ext', fx.length - M.fix_int);
+  // harian (tanggal daftar pertama per nama)
+  var H = {}; uniq.forEach(function (r) { var d = String(r['TANGGAL DAFTAR'] || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return; var o = H[d] || (H[d] = { d: d, INT: 0, EXT: 0, '?': 0, BAYAR_INT: 0, BAYAR_EXT: 0, 'BAYAR_?': 0 }), u = unit(r); o[u]++; if (r['STATUS BAYAR'] === 'LUNAS') o['BAYAR_' + u]++; });
+  return { M: M, H: Object.keys(H).sort().map(function (d) { return H[d]; }), kuota: q.target || null };
+}
+/** Nilai kumulatif dari data harian sampai tanggal d. sel: 'total' | 'INT' | 'EXT' | 'bayar' */
+function v4KumSampai(H, d, sel) { var s = 0; H.forEach(function (h) { if (h.d > d) return; s += sel === 'total' ? h.INT + h.EXT + h['?'] : sel === 'bayar' ? h.BAYAR_INT + h.BAYAR_EXT + h['BAYAR_?'] : h[sel] || 0; }); return s; }
+function v4Pct(a, b) { return b ? String(Math.round(a / b * 1000) / 10).replace('.', ',') + '%' : '—'; }
+var DBK_C = { lalu: '#c99a2e', laluT: '#9a6f12', kini: '#0f5132', int: '#0f5132', ext: '#c99a2e', grid: '#edf1ee', ink: '#33423b', mut: '#7a8780' };
+function v4SvgTahap(rows, taL) {
+  var W = 1000, Lw = 220, Rw = 150, rh = 46, T = 34, H = T + rows.length * rh + 10, bw = W - Lw - Rw - 70;
+  var max = Math.max.apply(null, [1].concat(rows.map(function (r) { return Math.max(r.a || 0, r.b || 0); })));
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="display:block;width:100%;min-width:760px;height:auto;font-family:inherit" role="img" aria-label="Perbandingan tahapan SPMB">';
+  s += '<rect x="' + Lw + '" y="8" width="12" height="12" rx="2" fill="' + DBK_C.lalu + '"/><text x="' + (Lw + 18) + '" y="18" font-size="11.5" fill="' + DBK_C.ink + '">TA ' + esc(taL) + ' (total akhir)</text><rect x="' + (Lw + 210) + '" y="8" width="12" height="12" rx="2" fill="' + DBK_C.kini + '"/><text x="' + (Lw + 228) + '" y="18" font-size="11.5" fill="' + DBK_C.ink + '">TA ' + esc(S.ta) + ' (saat ini)</text><text x="' + (W - 6) + '" y="18" font-size="11.5" text-anchor="end" fill="' + DBK_C.mut + '">selisih TA ini − TA lalu</text>';
+  rows.forEach(function (r, i) {
+    var y = T + i * rh, wa = (r.a || 0) / max * bw, wb2 = (r.b || 0) / max * bw;
+    if (i % 2 === 0) s += '<rect x="0" y="' + (y - 4) + '" width="' + W + '" height="' + rh + '" fill="#f8faf9"/>';
+    s += '<text x="8" y="' + (y + 14) + '" font-size="12.5" font-weight="700" fill="' + DBK_C.ink + '">' + esc(r.label) + '</text><text x="8" y="' + (y + 30) + '" font-size="10" fill="' + DBK_C.mut + '">' + esc(r.sub || '') + '</text>';
+    s += '<rect x="' + Lw + '" y="' + (y + 2) + '" width="' + Math.max(r.a ? 2 : 0, wa) + '" height="15" rx="3" fill="' + DBK_C.lalu + '"/><text x="' + (Lw + wa + 6) + '" y="' + (y + 14) + '" font-size="11" font-weight="700" fill="' + DBK_C.laluT + '">' + (r.a == null ? '—' : r.a + (r.pa ? ' (' + r.pa + ')' : '')) + '</text>';
+    s += '<rect x="' + Lw + '" y="' + (y + 20) + '" width="' + Math.max(r.b ? 2 : 0, wb2) + '" height="15" rx="3" fill="' + DBK_C.kini + '"/><text x="' + (Lw + wb2 + 6) + '" y="' + (y + 32) + '" font-size="11" font-weight="800" fill="' + DBK_C.kini + '">' + (r.b == null ? '—' : r.b + (r.pb ? ' (' + r.pb + ')' : '')) + '</text>';
+    var dl = v4Delta(r.b, r.a); s += '<text x="' + (W - 6) + '" y="' + (y + 24) + '" font-size="12" font-weight="800" text-anchor="end" fill="' + dl.c + '">' + (r.a == null || r.b == null ? '—' : dl.t) + '</text>';
+  });
+  return s + '</svg>';
+}
+function v4SvgIntExt(rows) {
+  var W = 1000, Lw = 230, Rw = 20, rh = 34, T = 30, H = T + rows.length * rh + 8, bw = W - Lw - Rw;
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="display:block;width:100%;min-width:720px;height:auto;font-family:inherit" role="img" aria-label="Internal vs eksternal">';
+  s += '<rect x="' + Lw + '" y="8" width="12" height="12" rx="2" fill="' + DBK_C.int + '"/><text x="' + (Lw + 18) + '" y="18" font-size="11.5" fill="' + DBK_C.ink + '">Internal (SMPIT Al-Ittihad & MTs Al-Ittihadiyah)</text><rect x="' + (Lw + 330) + '" y="8" width="12" height="12" rx="2" fill="' + DBK_C.ext + '"/><text x="' + (Lw + 348) + '" y="18" font-size="11.5" fill="' + DBK_C.ink + '">Eksternal (sekolah lain)</text>';
+  rows.forEach(function (r, i) {
+    var y = T + i * rh, tot = (r.i || 0) + (r.e || 0), wi = tot ? r.i / tot * bw : 0;
+    if (r.sep) s += '<line x1="0" x2="' + W + '" y1="' + (y - 3) + '" y2="' + (y - 3) + '" stroke="#dfe6e2"/>';
+    s += '<text x="8" y="' + (y + 17) + '" font-size="12" font-weight="' + (r.kini ? '800' : '600') + '" fill="' + (r.kini ? DBK_C.kini : DBK_C.ink) + '">' + esc(r.label) + ' <tspan font-weight="500" fill="' + DBK_C.mut + '">(' + tot + ')</tspan></text>';
+    if (!tot) { s += '<rect x="' + Lw + '" y="' + (y + 4) + '" width="' + bw + '" height="20" rx="4" fill="#f1f4f2"/><text x="' + (Lw + bw / 2) + '" y="' + (y + 18) + '" font-size="11" text-anchor="middle" fill="' + DBK_C.mut + '">belum ada data</text>'; return; }
+    s += '<rect x="' + Lw + '" y="' + (y + 4) + '" width="' + wi + '" height="22" rx="4" fill="' + DBK_C.int + '"/><rect x="' + (Lw + wi) + '" y="' + (y + 4) + '" width="' + (bw - wi) + '" height="22" rx="4" fill="' + DBK_C.ext + '"/>';
+    if (r.i) s += '<text x="' + (Lw + 8) + '" y="' + (y + 19) + '" font-size="11.5" font-weight="800" fill="#fff">' + r.i + ' · ' + v4Pct(r.i, tot) + '</text>';
+    if (r.e) s += '<text x="' + (Lw + bw - 8) + '" y="' + (y + 19) + '" font-size="11.5" font-weight="800" text-anchor="end" fill="#fff">' + r.e + ' · ' + v4Pct(r.e, tot) + '</text>';
+  });
+  return s + '</svg>';
+}
+function v4SvgKum(A, K, sel, now) {
+  var lab = { total: 'pendaftar', INT: 'pendaftar internal', EXT: 'pendaftar eksternal', bayar: 'pendaftar sudah bayar' }[sel];
+  var startL = A.H.length ? v4GeserHari(A.H[0].d, A.geser) : now, startK = K.H.length ? K.H[0].d : now;
+  var x0 = v4GeserHari([startL, startK].sort()[0], -2), lastL = A.H.length ? v4GeserHari(A.H[A.H.length - 1].d, A.geser) : now;
+  var x1 = [v4GeserHari(now, 56), lastL].sort()[0]; if (x1 < now) x1 = v4GeserHari(now, 7);
+  var span = Math.max(7, v4SelisihHari(x0, x1)), W = 1000, L = 46, R = 70, T = 20, B = 46, H = 320, cw = W - L - R, ch = H - T - B;
+  var pts = function (Hh, geser, sampai) { var o = [], d = x0; while (d <= sampai) { o.push({ d: d, n: v4KumSampai(Hh, v4GeserHari(d, -geser), sel) }); d = v4GeserHari(d, 1); } return o; };
+  var PL = pts(A.H, A.geser, x1), PK = pts(K.H, 0, now < x1 ? now : x1);
+  var max = Math.max.apply(null, [5].concat(PL.map(function (p) { return p.n; }), PK.map(function (p) { return p.n; }))), stp = max <= 20 ? 5 : max <= 60 ? 10 : max <= 150 ? 25 : 50, top = Math.ceil(max * 1.1 / stp) * stp;
+  var X = function (d) { return L + v4SelisihHari(x0, d) / span * cw; }, Y = function (v) { return T + ch - v / top * ch; };
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="display:block;width:100%;min-width:760px;height:auto;font-family:inherit" role="img" aria-label="Kumulatif per hari">';
+  for (var g = 0; g <= top; g += stp) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(g) + '" y2="' + Y(g) + '" stroke="' + (g ? DBK_C.grid : '#cfd8d3') + '"/><text x="' + (L - 7) + '" y="' + (Y(g) + 3.5) + '" font-size="10" text-anchor="end" fill="' + DBK_C.mut + '">' + g + '</text>';
+  s += '<text x="12" y="' + (T + ch / 2) + '" font-size="10" fill="' + DBK_C.mut + '" transform="rotate(-90 12 ' + (T + ch / 2) + ')" text-anchor="middle">' + lab + ' (kumulatif)</text>';
+  var wk = []; for (var d = x0; d <= x1; d = v4GeserHari(d, 1)) if (v4Dt(d).getDay() === 1) wk.push(d);
+  var step = wk.length > 18 ? 2 : 1;
+  wk.forEach(function (d, i) { s += '<line x1="' + X(d) + '" x2="' + X(d) + '" y1="' + T + '" y2="' + (T + ch) + '" stroke="#f4f7f5"/>'; if (i % step === 0) s += '<text x="' + X(d) + '" y="' + (T + ch + 14) + '" font-size="9.5" text-anchor="middle" fill="' + DBK_C.ink + '" font-weight="700">' + v4TglPendek(d) + '</text><text x="' + X(d) + '" y="' + (T + ch + 26) + '" font-size="8.5" text-anchor="middle" fill="' + DBK_C.laluT + '">(' + v4TglPendek(v4GeserHari(d, -A.geser), true) + ')</text>'; });
+  if (now >= x0 && now <= x1) s += '<line x1="' + X(now) + '" x2="' + X(now) + '" y1="' + (T - 4) + '" y2="' + (T + ch) + '" stroke="' + DBK_C.kini + '" stroke-dasharray="3 3"/><text x="' + X(now) + '" y="' + (T - 7) + '" font-size="9.5" text-anchor="middle" fill="' + DBK_C.kini + '" font-weight="700">hari ini</text>';
+  var line = function (P, col, dash, w) { return '<polyline points="' + P.map(function (p) { return X(p.d).toFixed(1) + ',' + Y(p.n).toFixed(1); }).join(' ') + '" fill="none" stroke="' + col + '" stroke-width="' + w + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + ' stroke-linejoin="round"/>'; };
+  s += line(PL, DBK_C.lalu, '7 4', 2.4); if (PK.length) s += line(PK, DBK_C.kini, '', 3);
+  var byD = function (P, d) { for (var i = 0; i < P.length; i++) if (P[i].d === d) return P[i].n; return null; };
+  wk.forEach(function (d, i) {
+    if (i % step) return; var a = byD(PL, d), b = byD(PK, d), x = X(d);
+    if (a != null) s += '<circle cx="' + x + '" cy="' + Y(a) + '" r="3" fill="#fff" stroke="' + DBK_C.lalu + '" stroke-width="1.8"/><text x="' + x + '" y="' + (Y(a) + (b != null && b > a ? 14 : -7)) + '" font-size="10" text-anchor="middle" fill="' + DBK_C.laluT + '" font-weight="800">' + a + '</text>';
+    if (b != null) s += '<circle cx="' + x + '" cy="' + Y(b) + '" r="3.5" fill="' + DBK_C.kini + '"/><text x="' + x + '" y="' + (Y(b) + (a != null && a >= b ? 14 : -7)) + '" font-size="10.5" text-anchor="middle" fill="' + DBK_C.kini + '" font-weight="800">' + b + '</text>';
+  });
+  if (PK.length) { var e = PK[PK.length - 1]; s += '<rect x="' + (X(e.d) + 7) + '" y="' + (Y(e.n) - 10) + '" width="' + (String(e.n).length * 7 + 22) + '" height="19" rx="5" fill="' + DBK_C.kini + '"/><text x="' + (X(e.d) + 13) + '" y="' + (Y(e.n) + 3.5) + '" font-size="10.5" font-weight="800" fill="#fff">' + e.n + '</text>'; }
+  var eL = PL[PL.length - 1]; s += '<text x="' + (W - R + 6) + '" y="' + (Y(eL.n) + 3.5) + '" font-size="10" font-weight="800" fill="' + DBK_C.laluT + '">' + eL.n + ' (TA lalu)</text>';
+  return s + '</svg>';
+}
+function v4SvgMingguan(A, K, now) {
+  var mon = function (d) { var x = v4Dt(d), k = (x.getDay() + 6) % 7; x.setDate(x.getDate() - k); return v4Ymd(x); };
+  var start = mon([A.H.length ? v4GeserHari(A.H[0].d, A.geser) : now, K.H.length ? K.H[0].d : now].sort()[0]), end = mon(v4GeserHari(now, 21)), wk = [];
+  for (var d = start; d <= end; d = v4GeserHari(d, 7)) wk.push(d);
+  var sum = function (Hh, geser, w) { var a = v4GeserHari(w, -geser), b = v4GeserHari(a, 6), s = 0; Hh.forEach(function (h) { if (h.d >= a && h.d <= b) s += h.INT + h.EXT + h['?']; }); return s; };
+  var rows = wk.map(function (w) { return { w: w, a: sum(A.H, A.geser, w), b: w <= now ? sum(K.H, 0, w) : null }; });
+  var n = rows.length, W = 1000, L = 40, R = 14, T = 26, B = 52, H = 300, cw = W - L - R, ch = H - T - B, gw = cw / n, bw = Math.min(22, gw * 0.36);
+  var max = Math.max.apply(null, [3].concat(rows.map(function (r) { return Math.max(r.a, r.b || 0); }))), stp = max <= 10 ? 2 : max <= 30 ? 5 : max <= 80 ? 10 : 20, top = Math.ceil(max * 1.15 / stp) * stp;
+  var Y = function (v) { return T + ch - v / top * ch; };
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="display:block;width:100%;min-width:760px;height:auto;font-family:inherit" role="img" aria-label="Pendaftar baru per minggu">';
+  s += '<rect x="' + L + '" y="6" width="12" height="12" rx="2" fill="' + DBK_C.lalu + '"/><text x="' + (L + 17) + '" y="16" font-size="11" fill="' + DBK_C.ink + '">TA ' + esc(A.ta) + ' (minggu yang sama)</text><rect x="' + (L + 220) + '" y="6" width="12" height="12" rx="2" fill="' + DBK_C.kini + '"/><text x="' + (L + 237) + '" y="16" font-size="11" fill="' + DBK_C.ink + '">TA ' + esc(S.ta) + '</text>';
+  for (var g = 0; g <= top; g += stp) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(g) + '" y2="' + Y(g) + '" stroke="' + (g ? DBK_C.grid : '#cfd8d3') + '"/><text x="' + (L - 6) + '" y="' + (Y(g) + 3.5) + '" font-size="9.5" text-anchor="end" fill="' + DBK_C.mut + '">' + g + '</text>';
+  rows.forEach(function (r, i) {
+    var cx = L + i * gw + gw / 2, ya = Y(r.a);
+    if (r.w <= now && v4GeserHari(r.w, 6) >= now) s += '<rect x="' + (cx - gw / 2) + '" y="' + T + '" width="' + gw + '" height="' + ch + '" fill="#eef7f2"/>';
+    s += '<rect x="' + (cx - bw - 1) + '" y="' + ya + '" width="' + bw + '" height="' + (T + ch - ya) + '" rx="2" fill="' + DBK_C.lalu + '"/>' + (r.a ? '<text x="' + (cx - bw / 2 - 1) + '" y="' + (ya - 3) + '" font-size="9.5" text-anchor="middle" font-weight="700" fill="' + DBK_C.laluT + '">' + r.a + '</text>' : '');
+    if (r.b != null) { var yb = Y(r.b); s += '<rect x="' + (cx + 1) + '" y="' + yb + '" width="' + bw + '" height="' + (T + ch - yb) + '" rx="2" fill="' + DBK_C.kini + '"/>' + '<text x="' + (cx + bw / 2 + 1) + '" y="' + (yb - 3) + '" font-size="9.5" text-anchor="middle" font-weight="800" fill="' + DBK_C.kini + '">' + r.b + '</text>'; }
+    var e = v4GeserHari(r.w, 6); if (n <= 22 || i % 2 === 0) s += '<text x="' + cx + '" y="' + (T + ch + 14) + '" font-size="9.5" text-anchor="middle" fill="' + DBK_C.ink + '" font-weight="700">' + v4Dt(r.w).getDate() + '–' + v4TglPendek(e) + '</text><text x="' + cx + '" y="' + (T + ch + 26) + '" font-size="8.5" text-anchor="middle" fill="' + DBK_C.mut + '">' + (r.b == null ? 'belum' : '') + '</text>';
+  });
+  s += '<text x="' + L + '" y="' + (H - 6) + '" font-size="9.5" fill="' + DBK_C.mut + '">Minggu Senin–Minggu (tanggal TA ' + esc(S.ta) + '). Kolom hijau muda = minggu ini. Minggu ke depan menampilkan TA lalu saja sebagai gambaran.</text>';
+  return s + '</svg>';
+}
+function v4DbBandingHtml() {
+  var A = v4DbAcuan();
+  if (!S.v4acuan) return '<div class="empty">Memuat data pembanding…</div>';
+  if (!A) return '<div class="empty">Belum ada database SPMB tahun lalu. ' + (isWriter() ? '<button class="btn btn-sm btn-pri" data-acuan>' + ic('up') + 'Impor Excel database tahun lalu</button>' : '') + '</div>';
+  var K = v4MetrikKini(), now = v4Ymd(new Date()), setara = v4GeserHari(now, -A.geser), sel = S.ui.dbSel || 'total', M = A.M, g = function (k) { return M[k] ? M[k].n : null; };
+  var kSet = { total: v4KumSampai(A.H, setara, 'total'), INT: v4KumSampai(A.H, setara, 'INT'), EXT: v4KumSampai(A.H, setara, 'EXT'), bayar: v4KumSampai(A.H, setara, 'bayar') };
+  var chip = function (j, v, sub, col) { return '<div style="flex:1 1 170px;min-width:160px;background:#fff;border:.5px solid rgba(0,0,0,.08);border-radius:10px;padding:9px 12px"><div class="small muted">' + j + '</div><div style="font-size:19px;font-weight:800;color:' + (col || 'var(--ink)') + '">' + v + '</div><div class="small" style="color:#5d6b64">' + sub + '</div></div>'; };
+  var d1 = v4Delta(K.M.pendaftar, kSet.total), d2 = v4Delta(K.M.pendaftar_int, kSet.INT), d3 = v4Delta(K.M.pendaftar_ext, kSet.EXT), d4 = v4Delta(K.M.bayar, kSet.bayar);
+  var h = '<div class="small" style="background:#f0f7f3;border:1px solid #cfe3d7;border-radius:10px;padding:8px 12px;margin-bottom:10px;line-height:1.5"><b>Cara baca:</b> <b style="color:' + DBK_C.laluT + '">emas</b> = TA ' + esc(A.ta) + ' (dari database Excel tahun lalu), <b style="color:' + DBK_C.kini + '">hijau</b> = TA ' + esc(S.ta) + ' (data sistem saat ini). Kotak di bawah membandingkan pada <b>tanggal setara</b> (hari ini vs ' + esc(v4TglHari(setara, true)) + '). Grafik tahapan membandingkan dengan <b>total akhir</b> TA lalu sebagai acuan target. Semua angka tertulis langsung.</div>' +
+    '<div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:12px">' +
+    chip('Pendaftar · tanggal setara', fmtNum(K.M.pendaftar) + ' <span style="font-size:13px;color:#9a6f12">vs ' + kSet.total + '</span>', '<b style="color:' + d1.c + '">' + d1.t + '</b>', d1.c) +
+    chip('Internal · tanggal setara', fmtNum(K.M.pendaftar_int) + ' <span style="font-size:13px;color:#9a6f12">vs ' + kSet.INT + '</span>', '<b style="color:' + d2.c + '">' + d2.t + '</b>', d2.c) +
+    chip('Eksternal · tanggal setara', fmtNum(K.M.pendaftar_ext) + ' <span style="font-size:13px;color:#9a6f12">vs ' + kSet.EXT + '</span>', '<b style="color:' + d3.c + '">' + d3.t + '</b>', d3.c) +
+    chip('Sudah bayar · tanggal setara', fmtNum(K.M.bayar) + ' <span style="font-size:13px;color:#9a6f12">vs ' + kSet.bayar + '</span>', '<b style="color:' + d4.c + '">' + d4.t + '</b>', d4.c) + '</div>';
+  // 1. tahapan
+  var rows = DBK_TAHAP.map(function (t) { var a = g(t[0]), b = K.M[t[0]]; return { label: t[1], sub: t[2], a: a, b: b, pa: t[0] !== 'pendaftar' && t[0] !== 'booking' && a != null ? v4Pct(a, g('pendaftar')) : '', pb: t[0] !== 'pendaftar' && t[0] !== 'booking' && b != null ? v4Pct(b, K.M.pendaftar) : '' }; });
+  h += '<div class="small" style="font-weight:800;color:#33423b;margin:6px 0 4px">① Tahapan SPMB — jumlah (persentase dari pendaftar)</div><div style="overflow-x:auto">' + v4SvgTahap(rows, A.ta) + '</div>';
+  // 2. internal vs eksternal
+  var ie = [
+    { label: 'Pendaftar · TA ' + A.ta, i: g('pendaftar_int'), e: g('pendaftar_ext') }, { label: 'Pendaftar · TA ' + S.ta, i: K.M.pendaftar_int, e: K.M.pendaftar_ext, kini: 1 },
+    { label: 'Sudah bayar · TA ' + A.ta, i: g('bayar_int'), e: g('bayar_ext'), sep: 1 }, { label: 'Sudah bayar · TA ' + S.ta, i: K.M.bayar_int, e: K.M.bayar_ext, kini: 1 },
+    { label: 'Lulus · TA ' + A.ta, i: g('lulus_int'), e: g('lulus_ext'), sep: 1 }, { label: 'Lulus · TA ' + S.ta, i: K.M.lulus_int, e: K.M.lulus_ext, kini: 1 },
+    { label: 'Siswa fix · TA ' + A.ta, i: g('fix_int'), e: g('fix_ext'), sep: 1 }, { label: 'Siswa fix · TA ' + S.ta, i: K.M.fix_int, e: K.M.fix_ext, kini: 1 }];
+  h += '<div class="small" style="font-weight:800;color:#33423b;margin:16px 0 4px">② Internal vs eksternal di setiap tahap — jumlah · persentase</div><div style="overflow-x:auto">' + v4SvgIntExt(ie) + '</div>';
+  // 3. kumulatif per hari
+  h += '<div class="row" style="flex-wrap:wrap;gap:6px;margin:16px 0 4px"><span class="small" style="font-weight:800;color:#33423b">③ Pendaftar per hari (kumulatif) pada tanggal setara</span><span class="grow"></span>' + [['total', 'Semua'], ['INT', 'Internal'], ['EXT', 'Eksternal'], ['bayar', 'Sudah bayar']].map(function (x) { return '<button class="btn btn-sm' + (sel === x[0] ? ' btn-pri' : '') + '" data-dbsel="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div style="overflow-x:auto">' + v4SvgKum(A, K, sel, now) + '</div>' +
+    v4Kap('Garis emas = TA ' + esc(A.ta) + ' digeser 52 minggu (hari yang sama); angka dalam kurung di sumbu = tanggal asli TA lalu. Angka di titik = total sampai Senin tersebut.');
+  // 4. per minggu
+  h += '<div class="small" style="font-weight:800;color:#33423b;margin:16px 0 4px">④ Pendaftar baru per minggu</div><div style="overflow-x:auto">' + v4SvgMingguan(A, K, now) + '</div>';
+  // 5. rasio & prospek
+  var r = function (a, b) { return a != null && b ? a / b : null; }, f = function (x) { return x == null ? '—' : String(Math.round(x * 1000) / 10).replace('.', ',') + '%'; };
+  var RS = [
+    ['Pendaftar → sudah bayar', r(g('bayar'), g('pendaftar')), r(K.M.bayar, K.M.pendaftar)],
+    ['Sudah bayar → ikut tes', r(g('tes'), g('bayar')), r(K.M.tes, K.M.bayar)],
+    ['Peserta tes → lulus', r(g('lulus'), g('tes')), K.M.lulus ? r(K.M.lulus, K.M.tes) : null],
+    ['Lulus → mengundurkan diri', r(g('mundur'), g('lulus')), K.M.lulus ? r(K.M.mundur, K.M.lulus) : null],
+    ['Lulus → siswa fix', r(g('fix'), g('lulus')), K.M.lulus ? r(K.M.fix, K.M.lulus) : null],
+    ['Waiting list → akhirnya lulus', r(g('wl_lulus'), g('wl')), null],
+    ['Siswa fix → daftar ulang lunas', r(g('du_lunas'), g('fix')), r(K.M.du_lunas, K.M.fix)],
+    ['Siswa fix ÷ kuota', r(g('fix'), A.kuota), r(K.M.fix, K.kuota)]];
+  var fak = kSet.total ? K.M.pendaftar / kSet.total : null, proj = function (k) { return fak && g(k) != null ? Math.round(g(k) * fak) : null; };
+  var mundurRate = r(g('mundur'), g('lulus')), fixRate = r(g('fix'), g('lulus')), kuota = K.kuota || A.kuota;
+  var butuhLulus = kuota && fixRate ? Math.ceil(kuota / fixRate) : null;
+  h += '<div class="grid g2 mt12" style="gap:12px"><div><div class="small" style="font-weight:800;color:#33423b;margin-bottom:4px">⑤ Rasio konversi</div><div class="tbl-wrap"><table class="mini-tbl"><thead><tr><th>Tahap</th><th class="n">TA ' + esc(A.ta) + '</th><th class="n">TA ' + esc(S.ta) + '</th></tr></thead><tbody>' + RS.map(function (x) { return '<tr><td>' + x[0] + '</td><td class="n">' + f(x[1]) + '</td><td class="n"><b>' + (x[2] == null ? '<span class="muted" style="font-weight:500">belum</span>' : f(x[2])) + '</b></td></tr>'; }).join('') + '</tbody></table></div></div>' +
+    '<div><div class="small" style="font-weight:800;color:#33423b;margin-bottom:4px">⑥ Prospek TA ' + esc(S.ta) + ' bila pola sama dengan TA lalu</div><div style="background:#fbf7ec;border:1px solid #ecd9a8;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.6">' +
+    (fak ? 'Laju pendaftar saat ini <b>' + f(fak) + '</b> dari TA lalu pada tanggal setara (' + K.M.pendaftar + ' vs ' + kSet.total + ').<br>' + '• Perkiraan total pendaftar akhir: <b>±' + proj('pendaftar') + '</b> (TA lalu ' + g('pendaftar') + ')<br>• Perkiraan lulus: <b>±' + proj('lulus') + '</b> · mengundurkan diri: <b>±' + proj('mundur') + '</b><br>• Perkiraan siswa fix: <b>±' + proj('fix') + '</b>' + (kuota ? ' dari kuota ' + kuota + ' (' + (proj('fix') >= kuota ? '<b style="color:#198754">kuota terpenuhi</b>' : '<b style="color:#c0392b">kurang ±' + (kuota - proj('fix')) + '</b>') + ')' : '') + '<br>' : 'Belum ada pendaftar TA lalu pada tanggal setara untuk dihitung lajunya.<br>') +
+    (butuhLulus ? '• Agar kuota ' + kuota + ' terisi dengan rasio lulus→fix TA lalu (' + f(fixRate) + '), perlu meluluskan <b>±' + butuhLulus + '</b> siswa' + (mundurRate ? '; siapkan waiting list ±<b>' + Math.ceil(butuhLulus * mundurRate) + '</b> (≈ jumlah yang mundur, ' + f(mundurRate) + ')' : '') + '.<br>' : '') +
+    '<span class="small muted">Proyeksi sederhana: angka TA lalu × laju pendaftar saat ini. Gunakan sebagai gambaran, bukan kepastian.</span></div></div></div>';
+  // 6. rincian + sumber
+  var cat = [];
+  if (M.mundur && M.mundur_portal && M.mundur.n !== M.mundur_portal.n) cat.push('Mengundurkan diri TA lalu: sheet MUNDUR ' + M.mundur.n + ' (dipakai), status portal "Undur Diri" ' + M.mundur_portal.n + '.');
+  if (M.fix && M.du_portal && M.fix.n !== M.du_portal.n) cat.push('Siswa fix TA lalu: sheet REKAP KESELURUHAN (TETAP) ' + M.fix.n + ' (dipakai), status portal "Daftar Ulang" ' + M.du_portal.n + '.');
+  if (M.pendaftar && /unik/.test(M.pendaftar.src)) cat.push('Pendaftar TA lalu dihitung sekali per nama (yang terdaftar 2× tidak dobel), tanggal = pendaftaran pertama.');
+  var det = [['booking', 'Booking seat'], ['booking_daftar', 'Booking yang mendaftar'], ['pendaftar', 'Pendaftar'], ['pendaftar_int', 'Pendaftar internal'], ['pendaftar_ext', 'Pendaftar eksternal'], ['pendaftar_L', 'Pendaftar laki-laki'], ['pendaftar_P', 'Pendaftar perempuan'], ['bayar', 'Sudah bayar'], ['gel1', 'Pendaftar gelombang 1'], ['gel2', 'Pendaftar gelombang 2'], ['odos', 'One Day One Service'], ['tes_g1', 'Peserta tes gel. 1'], ['tes_g2', 'Peserta tes gel. 2'], ['tes', 'Peserta tes'], ['lulus_g1', 'Lulus gel. 1 (+susulan)'], ['lulus_g2', 'Lulus gel. 2'], ['lulus', 'Lulus'], ['wl', 'Waiting list'], ['wl_lulus', 'Waiting list → lulus'], ['mundur', 'Mengundurkan diri'], ['mundur_setelah_du', 'Mundur setelah daftar ulang'], ['fix', 'Siswa fix'], ['fix_g1', 'Siswa fix gel. 1'], ['fix_g2', 'Siswa fix gel. 2'], ['fix_L', 'Siswa fix laki-laki'], ['fix_P', 'Siswa fix perempuan'], ['du_lunas', 'Daftar ulang lunas']];
+  h += '<details class="mt12"><summary class="small" style="cursor:pointer;color:var(--pri);font-weight:700">Rincian angka & sumber pembacaan (' + det.filter(function (x) { return M[x[0]]; }).length + ' angka)</summary>' + (cat.length ? '<div class="small mt8" style="background:#fff8e6;border-radius:8px;padding:6px 10px">' + cat.map(esc).join('<br>') + '</div>' : '') +
+    '<div class="tbl-wrap mt8" style="max-height:360px"><table class="mini-tbl"><thead><tr><th>Angka</th><th class="n">TA ' + esc(A.ta) + '</th><th class="n">TA ' + esc(S.ta) + '</th><th class="n">Selisih</th><th>Sumber TA lalu</th></tr></thead><tbody>' +
+    det.filter(function (x) { return M[x[0]]; }).map(function (x) { var b = K.M[x[0]], dd = v4Delta(b, M[x[0]].n); return '<tr><td>' + x[1] + '</td><td class="n">' + M[x[0]].n + '</td><td class="n"><b>' + (b == null ? '—' : b) + '</b></td><td class="n" style="color:' + dd.c + ';font-weight:700">' + (b == null ? '—' : dd.t) + '</td><td class="small muted">' + esc(M[x[0]].src) + '</td></tr>'; }).join('') + '</tbody></table></div></details>';
+  h += '<div class="row mt8"><span class="grow"></span><button class="btn btn-sm" data-acuan>' + ic('db') + 'Data acuan' + (isWriter() ? ' & impor Excel' : '') + '</button></div>';
+  return '<div data-dbbanding>' + h + '</div>';
+}
+function v4DbBandingCard() { return '<div class="card mt16" data-dbbanding-card><div class="card-h"><h3>Perbandingan Menyeluruh dengan SPMB Tahun Lalu (Database)</h3><span class="grow"></span><span class="small muted">internal · eksternal · per hari · tes · lulus · waiting list · fix</span></div><div class="card-b">' + v4DbBandingHtml() + '</div></div>'; }
+function v4DbSegarkan() { $$('[data-dbbanding-card] .card-b').forEach(function (b) { b.innerHTML = v4DbBandingHtml(); }); }
+document.addEventListener('click', function (e) { var b = e.target.closest('[data-dbsel]'); if (!b) return; S.ui.dbSel = b.dataset.dbsel; v4DbSegarkan(); });
+(function () {
+  var segar = v4BandingSegarkan; v4BandingSegarkan = function () { segar(); v4DbSegarkan(); };
+  var muat = v4BandingMuat; v4BandingMuat = function (c) { if (S.v4acuan) return; api('v4Acuan', { ta: S.ta }).then(function (r) { S.v4acuan = r; var card = $('[data-banding-card] .card-b', c); if (card) card.innerHTML = v4BandingHtml(); v4DbSegarkan(); }).catch(function () { /* abaikan */ }); };
+  var asliD = VIEWS.dashboard;
+  VIEWS.dashboard = function (c) { asliD(c); var b = $('[data-banding-card]', c); if (b && !$('[data-dbbanding-card]', c)) { b.insertAdjacentHTML('afterend', v4DbBandingCard()); } };
+  var asliE = VIEWS.exec;
+  VIEWS.exec = function (c) { asliE(c); var b = $('[data-banding-card]', c); if (b && !$('[data-dbbanding-card]', c)) b.insertAdjacentHTML('afterend', v4DbBandingCard()); };
 })();
 
 /* =====================================================================

@@ -110,7 +110,7 @@ body::before{content:"";position:fixed;inset:calc(var(--latar-blur,0px) * -3);z-
    Portal 2: Calon Siswa & Orang Tua · Portal 3: CBT Akademik
    Backend: Google Apps Script (doPost JSON API / google.script.run)
    ===================================================================== */
-var APP_V = '4.12.0';
+var APP_V = '4.13.0';
 var LOGO = window.SPMB_LOGO || { spmb: '', ykpi: '', fav: '' };
 /** Latar motif: tingkat blur (px) & kepekatan (%) diatur panitia di Kontrol Operasional; disimpan di perangkat agar langsung tampil. */
 function terapkanLatar(l) {
@@ -1604,9 +1604,17 @@ function psOrtu() {
   $('#or-draft').onclick = function () { psSave('ORTU', get(), false, this, $('#or-msg')); };
   $('#or-done').onclick = function () { psSave('ORTU', get(), true, this, $('#or-msg')); };
 }
+/** Penandatangan Pakta: nama & No. HP selalu milik orang yang sama (ayah / ibu / wali). */
+var PK_LABEL = { ayah: 'Ayah', ibu: 'Ibu', wali: 'Wali' };
+function pkSumber(st, k) { var d = st.dataOrtu || {}, a = d[k] || {}, b = (((st.rh || {}).ortu) || {})[k] || {}; return { nama: a.nama || b.nama || '', hp: a.hp || b.hp || '' }; }
+function pkPenandatangan(st) {
+  var pk = (st.dataOrtu || {})._pakta || {}, opsi = ['ayah', 'ibu', 'wali'].filter(function (k) { return pkSumber(st, k).nama; });
+  var oleh = pk.oleh || opsi[0] || 'ayah', src = pkSumber(st, oleh);
+  return { oleh: oleh, nama: pk.nama || src.nama || (st.profil && st.profil.ortu) || '', hp: pk.oleh ? (pk.hp || src.hp) : src.hp, opsi: opsi.length ? opsi : ['ayah', 'ibu'] };
+}
 function psPakta() {
   var st = S.ps, ro = st.status.final, done = st.pakta.setuju, P = st.profil, d = st.dataOrtu || {};
-  var namaOrtu = (d.ayah && d.ayah.nama) || (d.ibu && d.ibu.nama) || (d.wali && d.wali.nama) || P.ortu || '';
+  var PN = pkPenandatangan(st), namaOrtu = PN.nama;
   var poin = st.info.pakta || [];
   $('#ps-body').innerHTML = '<div class="card" id="f-pk"><h3 class="text-lg font-bold">Pakta Integritas Orang Tua/Wali</h3><p class="text-xs text-slate-500">Baca dengan saksama, centang setiap poin sebagai tanda persetujuan.</p><div id="pk-msg" class="mt-3"></div>' +
     guide('Petunjuk Pakta Integritas', [
@@ -1618,15 +1626,21 @@ function psPakta() {
     '<div class="mt-3 rounded-2xl bg-slate-50 p-4 text-sm leading-relaxed">Saya sebagai orang tua/wali dari calon peserta didik <b>' + esc(P.nama) + '</b> (' + esc(P.asal) + ') dengan ini menyatakan <b>bersedia</b>:</div>' +
     '<div class="mt-3 space-y-2">' + poin.map(function (t, i) { return '<label class="flex cursor-pointer gap-3 rounded-2xl bg-white p-3 text-sm ring-1 ring-slate-200 has-[:checked]:bg-emerald-50 has-[:checked]:ring-emerald-500"><input type="checkbox" class="mt-0.5 h-5 w-5 shrink-0 accent-emerald-600" data-pk="' + i + '"' + (done ? ' checked' : '') + (ro || done ? ' disabled' : '') + '><span><b>' + (i + 1) + '.</b> ' + esc(t) + '</span></label>'; }).join('') + '</div>' +
     '<p class="mt-3 text-sm text-slate-600">' + esc(st.info.paktaPenutup || '') + '</p>' +
-    '<div class="mt-3 max-w-md">' + fInp('namaOrtu', 'Nama orang tua/wali yang menyatakan', namaOrtu, { req: 1, ro: ro || done }) + '</div>' +
+    '<div class="mt-4 rounded-2xl bg-white p-4 ring-1 ring-slate-200" id="pk-ttd"><div class="text-sm font-bold">Yang menandatangani Pakta Integritas <span class="text-rose-500">*</span></div><p class="text-xs text-slate-500">Pilih siapa yang akan tanda tangan di atas materai. Nama dan No. HP yang tercetak di Pakta otomatis milik orang yang dipilih.</p>' +
+      '<div class="mt-2 flex flex-wrap gap-2">' + ['ayah', 'ibu', 'wali'].filter(function (k) { return PN.opsi.indexOf(k) >= 0 || k === PN.oleh; }).map(function (k) { var sr = pkSumber(st, k); return '<label class="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm ring-1 ring-slate-200 has-[:checked]:bg-emerald-50 has-[:checked]:ring-emerald-500"><input type="radio" name="pk-oleh" value="' + k + '" class="accent-emerald-600"' + (k === PN.oleh ? ' checked' : '') + (ro ? ' disabled' : '') + '><span><b>' + PK_LABEL[k] + '</b>' + (sr.nama ? ' · ' + esc(sr.nama) : '') + '</span></label>'; }).join('') + '</div>' +
+      '<div class="mt-3 grid gap-3 sm:grid-cols-2">' + fInp('namaOrtu', 'Nama penandatangan', namaOrtu, { req: 1, ro: ro, up: 1 }) + fInp('hpOrtu', 'No. HP/WA penandatangan', PN.hp, { req: 1, ro: ro, type: 'tel' }) + '</div>' +
+      (done && !ro ? '<button class="btn btn-sec mt-3" id="pk-ubah"><i data-lucide="user-round-pen"></i> Simpan perubahan penandatangan</button>' : '') + '</div>' +
     (done ? '<div class="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800"><i data-lucide="file-check-2"></i> Pakta Integritas sudah disetujui (' + esc(st.pakta.at) + '). Unduh PDF untuk ditandatangani di atas materai Rp10.000.</div><button class="btn btn-sec mt-3" id="pk-pdf"><i data-lucide="file-down"></i> Download PDF Pakta Integritas</button>' :
       (ro ? '' : '<button class="btn btn-pri mt-4" id="pk-ok"><i data-lucide="pen-line"></i> Saya Setuju & Simpan</button>')) + '</div>';
   icons();
   if ($('#pk-pdf')) $('#pk-pdf').onclick = function () { printPakta(); };
+  $$('[name="pk-oleh"]').forEach(function (r) { r.onchange = function () { var sr = pkSumber(st, r.value); $('[data-p="namaOrtu"]').value = sr.nama; $('[data-p="hpOrtu"]').value = sr.hp; if (!sr.hp) toast('No. HP ' + PK_LABEL[r.value] + ' belum diisi di Data Orang Tua — ketik di kolom No. HP penandatangan.', 'warn'); }; });
+  var pkData = function (setuju) { var o = ($('[name="pk-oleh"]:checked') || {}).value || ''; return { setuju: setuju, oleh: o, namaOrtu: $('[data-p="namaOrtu"]').value.trim(), hpOrtu: $('[data-p="hpOrtu"]').value.trim() }; };
   if ($('#pk-ok')) $('#pk-ok').onclick = function () {
     var setuju = $$('[data-pk]').map(function (c) { return c.checked; });
-    psSave('PAKTA', { setuju: setuju, namaOrtu: $('[data-p="namaOrtu"]').value.trim() }, true, this, $('#pk-msg'));
+    psSave('PAKTA', pkData(setuju), true, this, $('#pk-msg'));
   };
+  if ($('#pk-ubah')) $('#pk-ubah').onclick = function () { psSave('PAKTA', pkData((st.info.pakta || []).map(function () { return true; })), true, this, $('#pk-msg')); };
 }
 /** Berkas sudah final tetapi kolom Data Siswa (Format Pendataan) masih ada yang kosong → lengkapi di sini (kolom lain tetap terkunci). */
 function psLengkapiCard(st) {
@@ -2102,7 +2116,7 @@ function printRH() {
 /** Pakta Integritas — tanpa kop sekolah (pernyataan orang tua); materai di samping (posisi diatur admin), tanda tangan menimpa sebagian materai. */
 function printPakta() {
   var st = S.ps, P = st.profil, dO = st.dataOrtu || {};
-  var nama = (dO.ayah && dO.ayah.nama) || (dO.ibu && dO.ibu.nama) || (dO.wali && dO.wali.nama) || P.ortu || '';
+  var PN = pkPenandatangan(st), nama = PN.nama; // nama & No. HP milik orang yang sama (ayah / ibu / wali)
   return dokBuat('PAKTA_INTEGRITAS_' + P.np, function (d, logo, info) {
     var LW = 46; // TANPA kop surat sekolah: Pakta adalah pernyataan orang tua/wali
     d.jarak(4);
@@ -2112,7 +2126,7 @@ function printPakta() {
       dd.teks(String(info.sekolah || 'SMAIT AL-ITTIHAD PEKANBARU').toUpperCase() + '  |  TAHUN PELAJARAN ' + (info.ta || ''), cx, y + 11.5, { size: 10.5, st: 'bold', al: 'center' });
     }, { kwn: true });
     d.paragraf('Yang bertanda tangan di bawah ini:', { gap: 1, kwn: true });
-    d.kv([['Nama Orang Tua/Wali', nama], ['Alamat', dO.alamat || P.alamat], ['No. Telepon/HP', dO.hp || P.hp]], { labelW: LW, indent: 6 });
+    d.kv([['Nama Orang Tua/Wali', nama + (nama ? ' (' + PK_LABEL[PN.oleh] + ')' : '')], ['Alamat', dO.alamat || P.alamat], ['No. Telepon/HP', PN.hp || '-']], { labelW: LW, indent: 6 });
     d.jarak(1.5);
     d.paragraf('Dengan ini menyatakan dengan sesungguhnya bahwa saya sebagai orang tua/wali dari calon peserta didik:', { gap: 1, kwn: true });
     d.kv([['Nama Siswa', P.nama], ['NISN', P.nisn], ['Asal Sekolah', P.asal], ['No. Peserta', P.np]], { labelW: LW, indent: 6 });

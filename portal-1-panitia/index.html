@@ -110,7 +110,7 @@ body::before{content:"";position:fixed;inset:calc(var(--latar-blur,0px) * -3);z-
    Portal 2: Calon Siswa & Orang Tua · Portal 3: CBT Akademik
    Backend: Google Apps Script (doPost JSON API / google.script.run)
    ===================================================================== */
-var APP_V = '4.13.0';
+var APP_V = '4.15.0';
 var LOGO = window.SPMB_LOGO || { spmb: '', ykpi: '', fav: '' };
 /** Latar motif: tingkat blur (px) & kepekatan (%) diatur panitia di Kontrol Operasional; disimpan di perangkat agar langsung tampil. */
 function terapkanLatar(l) {
@@ -189,7 +189,7 @@ var LIB = {
 var PRG = { tap: 0 };
 document.addEventListener('pointerdown', function () { PRG.tap = Date.now(); }, true);
 document.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') PRG.tap = Date.now(); }, true);
-var PRG_SKIP = { cbtSync: 1, v4LogKlien: 1, ping: 1 };
+var PRG_SKIP = { cbtSync: 1, v4LogKlien: 1, ping: 1, scanPresensiQR: 1, absenFoto: 1, cbtFoto: 1 }; // presensi: status tampil di kartu hasil, tanpa kotak progres menutupi jam
 var PRG_LBL = {
   login: 'Masuk', bootstrap: 'Memuat akun', loadAll: 'Memuat data', authPesertaV4: 'Masuk portal', pesertaState: 'Memuat berkas', pesertaSave: 'Menyimpan berkas', pesertaFoto: 'Mengunggah foto', pesertaFinalize: 'Finalisasi berkas',
   lookupPendaftarByNoDaftar: 'Memeriksa nomor pendaftaran', absenLogin: 'Masuk presensi', absenRoster: 'Memuat daftar peserta', scanPresensiQR: 'Mencatat presensi', manualCheckInPresensi: 'Mencatat presensi manual',
@@ -451,7 +451,7 @@ function renderAbsensi() {
   };
 }
 function absenMain(ses) {
-  S.absen = { ses: ses, roster: [], last: null, gel: lsGet('absenGel', ''), filter: 'Belum Hadir', q: '' };
+  S.absen = { ses: ses, roster: [], last: null, gel: lsGet('absenGel', ''), filter: 'Belum Hadir', q: '', foto: {} };
   mount('<div class="grid gap-4 lg:grid-cols-5">' +
     '<div class="lg:col-span-3 space-y-3"><div class="card"><div class="flex flex-wrap items-center justify-between gap-2"><div><div class="text-xs font-bold uppercase tracking-wide text-emerald-700">' + esc(ses.pos) + '</div><div class="text-sm text-slate-600">Petugas: <b>' + esc(ses.petugas) + '</b></div></div>' +
     '<div class="flex gap-2"><button class="btn btn-sec !py-2" id="ab-cam"><i data-lucide="switch-camera"></i> Kamera</button><button class="btn btn-ghost !py-2" id="ab-out"><i data-lucide="log-out"></i> Ganti Pos</button></div></div>' +
@@ -697,8 +697,9 @@ function absenManualByNo(no) {
   var x = S.absen.roster.filter(function (y) { return y.np === no || y.nd === no; })[0];
   if (!x) { absenShow('err', 'Nomor tidak ditemukan', null, 'No. ' + esc(no) + ' tidak ada di daftar peserta tes.'); beep(false); return; }
   API.call('manualCheckInPresensi', { token: S.absen.ses.token, np: x.np, alasan: 'Kamera Bermasalah', catatan: 'diketik / alat pemindai' }, null, { tries: 4 }).then(function (r) {
-    if (r.dup) { beep(false); absenShow('dup', 'Sudah hadir hari ini', x, 'Tercatat pukul <b>' + esc(String(r.waktu).slice(11, 16)) + '</b>' + (r.posAwal ? ' di ' + esc(r.posAwal) : '') + ' (' + esc(r.metode) + '). Presensi cukup 1× per hari.' + absenTelat(r)); return; }
-    beep(true); x.hadir = { t: r.waktu, m: 'MANUAL', p: S.absen.ses.petugas, tl: r.tl || 0 }; absenShow(r.tl ? 'late' : 'ok', (r.tl ? 'HADIR · TERLAMBAT — ' : 'HADIR — tercatat ') + String(r.waktu).slice(11, 16), x, absenTelat(r) + '<div class="mt-2">Berlaku untuk seluruh kegiatan hari ini.</div>'); absenStats();
+    var xp = { np: x.np, nd: x.nd, nama: x.nama, asal: x.asal, gel: x.gel, lp: x.lp, fotoNanti: true };
+    if (r.dup) { beep(false); absenShow('dup', 'Sudah hadir hari ini', xp, 'Tercatat pukul <b>' + esc(String(r.waktu).slice(11, 16)) + '</b>' + (r.posAwal ? ' di ' + esc(r.posAwal) : '') + ' (' + esc(r.metode) + '). Presensi cukup 1× per hari.' + absenTelat(r), r.waktu); return; }
+    beep(true); x.hadir = { t: r.waktu, m: 'MANUAL', p: S.absen.ses.petugas, tl: r.tl || 0 }; absenShow(r.tl ? 'late' : 'ok', r.tl ? 'HADIR · TERLAMBAT' : 'HADIR — kehadiran tercatat', xp, absenTelat(r) + '<div class="mt-2">Berlaku untuk seluruh kegiatan hari ini.</div>', r.waktu); absenStats();
   }).catch(function (e) { beep(false); absenShow('err', 'Gagal mengirim', null, esc(e.message)); });
 }
 /** Portal siswa: tes yang diikuti Ananda sesuai pengaturan gelombang (internal Gel 1 tidak ikut tes akademik & agama). */
@@ -720,20 +721,45 @@ function absenTelat(r) {
   return r.jj ? '<div class="mt-2 inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2 py-1 text-xs font-bold text-emerald-800"><i data-lucide="clock" class="!h-4 !w-4"></i>Tepat waktu' + jj + '</div>' : '';
 }
 function absenChipTelat(h) { return h && Number(h.tl) > 0 ? '<span class="chip bg-rose-100 text-rose-700">telat ' + h.tl + ' mnt</span>' : ''; }
-function absenShow(kind, title, p, extra) {
-  var col = { ok: 'bg-emerald-50 ring-emerald-300', late: 'bg-orange-50 ring-rose-400', dup: 'bg-amber-50 ring-amber-300', err: 'bg-rose-50 ring-rose-300' }[kind];
-  var ic = { ok: 'badge-check text-emerald-600', late: 'alarm-clock text-rose-600', dup: 'clock-alert text-amber-600', err: 'circle-x text-rose-600' }[kind];
+/** Kartu konfirmasi presensi: FOTO siswa besar (3x4) + JAM hadir besar agar petugas langsung mencocokkan wajah. */
+function absenJam(w) { var t = String(w || ''); return t.length >= 16 ? t.slice(11, 16).replace(':', '.') : t; }
+function absenTglPanjang(w) { var m = String(w || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return ''; var d = new Date(+m[1], +m[2] - 1, +m[3]); return ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', "Jum'at", 'Sabtu'][d.getDay()] + ', ' + (+m[3]) + ' ' + ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][+m[2] - 1] + ' ' + m[1]; }
+function absenFotoBox(p) {
+  var f = p && (p.foto || (S.absen.foto || {})[p.np]);
+  return '<div class="ab-foto relative h-[160px] w-[120px] shrink-0 overflow-hidden rounded-2xl bg-slate-200 ring-4 ring-white shadow-lg" data-abf="' + esc(p ? p.np : '') + '">' +
+    (f ? '<img src="' + f + '" alt="Foto ' + esc(p.nama) + '" class="h-full w-full object-cover">' : '<div class="flex h-full flex-col items-center justify-center gap-1 text-slate-400"><i data-lucide="' + (p && p.fotoNanti ? 'loader-circle' : 'user') + '" class="!h-8 !w-8 ' + (p && p.fotoNanti ? 'animate-spin' : '') + '"></i><span class="text-[10px]">' + (p && p.fotoNanti ? 'memuat foto…' : 'belum ada foto') + '</span></div>') + '</div>';
+}
+function absenShow(kind, title, p, extra, waktu) {
+  var col = { ok: 'bg-emerald-50 ring-emerald-400', late: 'bg-orange-50 ring-rose-400', dup: 'bg-amber-50 ring-amber-300', err: 'bg-rose-50 ring-rose-300', wait: 'bg-sky-50 ring-sky-300' }[kind];
+  var ic = { ok: 'badge-check text-emerald-600', late: 'alarm-clock text-rose-600', dup: 'clock-alert text-amber-600', err: 'circle-x text-rose-600', wait: 'loader-circle animate-spin text-sky-600' }[kind];
+  var jamCol = { ok: 'bg-emerald-600', late: 'bg-rose-600', dup: 'bg-amber-500', wait: 'bg-sky-600', err: 'bg-rose-600' }[kind];
   var el = $('#ab-last'); if (!el) return;
   el.className = 'card fade-in ring-2 ' + col;
   el.innerHTML = '<div class="flex items-center gap-2 text-base font-bold"><i data-lucide="' + ic.split(' ')[0] + '" class="' + ic.split(' ').slice(1).join(' ') + ' !h-6 !w-6"></i>' + esc(title) + '</div>' +
-    (p ? '<div class="mt-3 flex gap-3"><div class="h-28 w-21 w-[84px] shrink-0 overflow-hidden rounded-xl bg-slate-200">' + (p.foto ? '<img src="' + p.foto + '" class="h-full w-full object-cover">' : '<div class="flex h-full items-center justify-center text-slate-400"><i data-lucide="user" class="!h-8 !w-8"></i></div>') + '</div>' +
-      '<div class="min-w-0 text-sm"><div class="text-lg font-black leading-tight">' + esc(p.nama) + '</div><div class="mt-1 text-slate-600">No. ' + esc(p.np) + (p.nd && p.nd !== p.np ? ' · ' + esc(p.nd) : '') + '</div><div class="text-slate-600">' + esc(p.asal) + '</div><div class="mt-1"><span class="chip bg-emerald-100 text-emerald-800">' + esc(p.gel) + '</span></div></div></div>' : '') +
+    (p ? '<div class="mt-3 flex gap-4">' + absenFotoBox(p) +
+      '<div class="min-w-0 flex-1 text-sm">' + (waktu ? '<div class="inline-flex items-baseline gap-1.5 rounded-xl ' + jamCol + ' px-3 py-1.5 text-white shadow"><span class="text-3xl font-black tabular-nums leading-none" data-abjam>' + esc(absenJam(waktu)) + '</span><span class="text-xs font-semibold">WIB</span></div><div class="mt-1 text-xs text-slate-500">' + esc(absenTglPanjang(waktu)) + '</div>' : '') +
+      '<div class="mt-2 text-lg font-black leading-tight">' + esc(p.nama) + '</div><div class="mt-0.5 text-slate-600">No. ' + esc(p.np) + (p.nd && p.nd !== p.np ? ' · ' + esc(p.nd) : '') + '</div><div class="text-slate-600">' + esc(p.asal || '') + '</div>' +
+      '<div class="mt-1 flex flex-wrap gap-1"><span class="chip bg-emerald-100 text-emerald-800">' + esc(p.gel || '') + '</span>' + (p.lp ? '<span class="chip bg-slate-100 text-slate-700">' + (p.lp === 'P' ? 'Perempuan' : 'Laki-laki') + '</span>' : '') + '</div>' +
+      (kind !== 'err' && kind !== 'wait' ? '<div class="mt-2 text-xs font-semibold text-slate-600">Cocokkan wajah peserta dengan foto.</div>' : '') + '</div></div>' : (waktu ? '<div class="mt-2 text-3xl font-black tabular-nums">' + esc(absenJam(waktu)) + ' <span class="text-sm">WIB</span></div>' : '')) +
     (extra ? '<div class="mt-3 text-sm">' + extra + '</div>' : '');
   icons();
+  if (p && !p.foto && p.fotoNanti && !(S.absen.foto || {})[p.np]) absenAmbilFoto(p.np);
 }
+/** Foto yang belum ada di cache server diambil terpisah — hasil presensi & jam tidak pernah menunggu foto. */
+function absenAmbilFoto(np) {
+  S.absen.foto = S.absen.foto || {};
+  API.raw('absenFoto', { token: S.absen.ses.token, np: np }, null, 20000).then(function (r) {
+    var box = document.querySelector('[data-abf="' + np + '"]');
+    if (r && r.foto) { S.absen.foto[np] = r.foto; if (box) box.innerHTML = '<img src="' + r.foto + '" class="h-full w-full object-cover fade-in">'; }
+    else if (box) { box.innerHTML = '<div class="flex h-full flex-col items-center justify-center gap-1 text-slate-400"><i data-lucide="user" class="!h-8 !w-8"></i><span class="text-[10px]">belum ada foto</span></div>'; icons(); }
+  }).catch(function () { var box = document.querySelector('[data-abf="' + np + '"]'); if (box) box.innerHTML = '<div class="flex h-full items-center justify-center text-[10px] text-slate-400">foto gagal dimuat</div>'; });
+}
+function absenJamKini() { var d = new Date(), z = function (n) { return ('0' + n).slice(-2); }; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()); }
 function absenProcess(payload, force) {
-  var ses = S.absen.ses;
+  var ses = S.absen.ses, jamScan = absenJamKini();
   $('#cam-msg').textContent = 'Memverifikasi…';
+  // jam & identitas (dari daftar peserta di perangkat) langsung tampil saat QR terbaca, sebelum jawaban server
+  try { var npQ = String(payload).trim().split('|')[0] || '', xq = (S.absen.roster || []).filter(function (y) { return y.np === npQ; })[0]; absenShow('wait', 'Memverifikasi QR…', xq ? { np: xq.np, nd: xq.nd, nama: xq.nama, asal: xq.asal, gel: xq.gel, lp: xq.lp } : null, '', jamScan); } catch (eW) { /* abaikan */ }
   API.call('scanPresensiQR', { token: ses.token, payload: payload, force: !!force }, null, { tries: 4 }).then(function (r) {
     $('#cam-msg').textContent = 'Siap scan berikutnya.';
     if (!r.ok) {
@@ -741,9 +767,9 @@ function absenProcess(payload, force) {
       if (r.code === 'BEDA_GEL') { absenShow('dup', 'Beda gelombang', r.peserta, esc(r.error) + '<div class="mt-2"><button class="btn btn-warn !py-1.5" id="ab-force">Tetap catat hadir</button></div>'); $('#ab-force').onclick = function () { absenProcess(payload, true); }; return; }
       absenShow('err', 'Presensi ditolak', null, esc(r.error)); return;
     }
-    if (r.dup) { beep(false); absenShow('dup', 'Sudah hadir hari ini', r.peserta, 'Tercatat pukul <b>' + esc(String(r.waktu).slice(11, 16)) + '</b>' + (r.posAwal ? ' di <b>' + esc(r.posAwal) + '</b>' : '') + ' (' + esc(r.metode) + '). Presensi cukup <b>1× per hari</b> — tidak perlu dicatat ulang.' + absenTelat(r)); return; }
+    if (r.dup) { beep(false); absenShow('dup', 'Sudah hadir hari ini', r.peserta, 'Tercatat pukul <b>' + esc(String(r.waktu).slice(11, 16)) + '</b>' + (r.posAwal ? ' di <b>' + esc(r.posAwal) + '</b>' : '') + ' (' + esc(r.metode) + '). Presensi cukup <b>1× per hari</b> — tidak perlu dicatat ulang.' + absenTelat(r), r.waktu); return; }
     beep(true);
-    absenShow(r.tl ? 'late' : 'ok', (r.tl ? 'HADIR · TERLAMBAT — ' : 'HADIR — tercatat ') + String(r.waktu).slice(11, 16), r.peserta, absenTelat(r) + '<div class="mt-2">Berlaku untuk seluruh kegiatan hari ini (CBT, Al-Qur\'an, wawancara).</div>');
+    absenShow(r.tl ? 'late' : 'ok', r.tl ? 'HADIR · TERLAMBAT' : 'HADIR — kehadiran tercatat', r.peserta, absenTelat(r) + '<div class="mt-2">Berlaku untuk seluruh kegiatan hari ini (CBT, Al-Qur\'an, wawancara).</div>', r.waktu);
     var x = S.absen.roster.filter(function (y) { return y.np === r.peserta.np; })[0];
     if (x) x.hadir = { t: r.waktu, m: 'QR', p: ses.petugas, tl: r.tl || 0 };
     absenStats();
@@ -1206,6 +1232,20 @@ function psLoad(token, lihat) {
 }
 function psFirstTab(st) { var s = st.status; if (s.final) return 'dok'; if (s.rh !== 'Selesai') return 'rh'; if (s.angket !== 'Selesai') return 'angket'; if (s.ortu !== 'Selesai') return 'ortu'; if (s.pakta !== 'Selesai') return 'pakta'; return 'dok'; }
 function stBadge(s) { return s === 'Selesai' ? '<span class="chip bg-emerald-100 text-emerald-700"><i data-lucide="check"></i> Selesai</span>' : s === 'Draft' ? '<span class="chip bg-amber-100 text-amber-800">Draft</span>' : '<span class="chip bg-slate-100 text-slate-500">Belum</span>'; }
+/** Bila satu halaman berkas gagal ditampilkan (data di perangkat tidak lengkap / draf lama rusak), muat ulang berkas dari server lalu tampilkan lagi — tidak pernah diam saja. */
+var _psPulih = 0;
+function psPulihkan(e) {
+  try { console.warn('psTab', S.psTab, e); API.raw('v4LogKlien', { items: [{ portal: 'Siswa/Ortu', aksi: 'buka ' + S.psTab, user: (S.ps.profil || {}).np, pesan: 'Halaman berkas gagal tampil, dipulihkan otomatis: ' + String(e && e.message || e).slice(0, 300), ua: navigator.userAgent }] }, null, 15000).catch(function () {}); } catch (x) { /* abaikan */ }
+  var body = $('#ps-body'); if (body) body.innerHTML = '<div class="card text-center text-sm text-slate-500"><i data-lucide="loader-circle" class="animate-spin"></i> Memuat ulang berkas dari server…</div>';
+  icons();
+  if (_psPulih++ > 1) { // sudah dicoba: buang draf lama di perangkat untuk halaman ini
+    try { lsSet('draft_' + ({ rh: 'RH', angket: 'ANGKET_SISWA', ortu: 'ORTU' }[S.psTab] || 'X') + '_' + S.ps.profil.np, null); } catch (x) { /* abaikan */ }
+  }
+  if (_psPulih > 3) { if (body) body.innerHTML = '<div class="card text-sm">Halaman belum bisa dibuka. Tutup tab ini lalu buka kembali link portal, atau hubungi helpdesk panitia.</div>'; return; }
+  var tok = S.ps.token;
+  API.call('pesertaState', { token: tok }, null, { tries: 3 }).then(function (st) { st.token = tok; if (!st.foto && S.ps.foto) st.foto = S.ps.foto; S.ps = st; psMain(); setTimeout(function () { _psPulih = 0; }, 4000); })
+    .catch(function (x) { if (body) body.innerHTML = '<div class="card text-sm text-rose-700">' + esc(x.message) + ' <button class="btn btn-sec ml-2" onclick="psMain()">Coba lagi</button></div>'; });
+}
 function psMain() {
   setTimeout(function () { psQChip(); psQFlush(); }, 0);
   var st = S.ps, P = st.profil, s = st.status, lock = s.final;
@@ -1235,7 +1275,10 @@ function psMain() {
   if (st.ro || st.tester) icons();
   $('#ps-out').onclick = function () { if (S.ps && S.ps.ro) { S.lihat = null; S.ps = null; try { window.close(); } catch (e) { /* abaikan */ } mount('<div class="card mx-auto max-w-md text-center">Pratinjau ditutup. Silakan tutup tab ini.</div>', { title: 'Pratinjau Beranda Siswa' }); return; } lsSet('ps', null); S.ps = null; renderPeserta(); };
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { S.psTab = b.dataset.tab; psMain(); window.scrollTo({ top: 0, behavior: 'smooth' }); }; });
-  ({ rh: psRH, angket: psAngketSiswa, ortu: psOrtu, pakta: psPakta, dok: psDok })[S.psTab]();
+  try {
+    if (!S.ps.angket) throw new Error('angket belum dimuat');
+    ({ rh: psRH, angket: psAngketSiswa, ortu: psOrtu, pakta: psPakta, dok: psDok })[S.psTab]();
+  } catch (eT) { psPulihkan(eT); }
 }
 /* ---- panduan untuk orang tua & siswa ---- */
 function guide(title, items, opt) {
@@ -1561,7 +1604,7 @@ function psAngketSiswa() {
       'Orang tua boleh mendampingi, tetapi <b>jangan menuliskan jawaban untuk ananda</b>. Pewawancara akan mencocokkan jawaban tertulis dengan jawaban lisan.',
       'Pertanyaan bertanda <b class="text-rose-600">*</b> wajib dijawab. Tekan <b>Simpan Draft</b> bila belum selesai, dan <b>Simpan &amp; Tandai Selesai</b> bila sudah lengkap.'
     ], { closed: st.status.angket === 'Selesai' })) +
-    angketHtml(st.angket.SISWA, ans, ro, 'S') + formFooter('an', ro) + '</div>';
+    angketHtml((st.angket || {}).SISWA, ans, ro, 'S') + formFooter('an', ro) + '</div>';
   icons(); if (ro) return;
   var root = $('#f-an');
   root.addEventListener('change', function () { root.dispatchEvent(new Event('input')); });
@@ -1572,7 +1615,8 @@ function psAngketSiswa() {
 var PEND = ['SD', 'SMP', 'SMA/SMK', 'D3', 'S1', 'S2', 'S3', 'Lainnya'], GAJI = ['< Rp2 juta', 'Rp2–5 juta', 'Rp5–10 juta', 'Rp10–20 juta', '> Rp20 juta', 'Tidak berpenghasilan'];
 function psOrtu() {
   var st = S.ps, ro = st.status.final, np = st.profil.np, P = st.profil;
-  var dr = lsGet('draft_ORTU_' + np, null) || { dataOrtu: st.dataOrtu || {}, angketOrtu: st.angketOrtu || {} };
+  var dr = lsGet('draft_ORTU_' + np, null); if (!dr || typeof dr !== 'object') dr = { dataOrtu: st.dataOrtu || {}, angketOrtu: st.angketOrtu || {} };
+  if (!dr.dataOrtu || typeof dr.dataOrtu !== 'object') dr.dataOrtu = st.dataOrtu || {}; if (!dr.angketOrtu || typeof dr.angketOrtu !== 'object') dr.angketOrtu = st.angketOrtu || {};
   var d = dr.dataOrtu || {}, ay = d.ayah || {}, ib = d.ibu || {}, wa = d.wali || {};
   if (!d.alamat) d.alamat = P.alamat; if (!d.hp) d.hp = P.hp;
   // isi otomatis dari Profil Orang Tua di RH (diisi siswa)
@@ -1595,7 +1639,7 @@ function psOrtu() {
     ], { closed: st.status.ortu === 'Selesai' })) +
     '<div class="mt-3 grid gap-3 lg:grid-cols-2">' + blk('ayah', 'Ayah Kandung', ay) + blk('ibu', 'Ibu Kandung', ib) + '</div><div class="mt-3">' + blk('wali', 'Wali (bila ada)', wa, true) + '</div>' +
     '<div class="mt-3 grid gap-3 sm:grid-cols-3">' + fInp('alamat', 'Alamat orang tua', d.alamat, { req: 1, ro: ro, type: 'textarea', cls: 'sm:col-span-3', tc: 1 }) + fInp('hp', 'No. HP/WA utama', d.hp, { req: 1, ro: ro, im: 'tel' }) + fInp('email', 'Email', d.email, { ro: ro, type: 'email' }) + '</div>' +
-    '<div class="mt-6 text-base font-bold">Angket Wawancara Tertulis Orang Tua</div>' + angketHtml(st.angket.ORTU, dr.angketOrtu, ro, 'O') + formFooter('or', ro) + '</div>';
+    '<div class="mt-6 text-base font-bold">Angket Wawancara Tertulis Orang Tua</div>' + angketHtml((st.angket || {}).ORTU, dr.angketOrtu, ro, 'O') + formFooter('or', ro) + '</div>';
   icons(); if (ro) return;
   var root = $('#f-or');
   var get = function () { return { dataOrtu: readPaths(root), angketOrtu: readAngket(root) }; };
@@ -2246,19 +2290,34 @@ function renderCbt() {
   $('#cb-go').onclick = function () {
     var btn = this; busy(btn, true);
     var id = $('#cb-id').value.trim();
-    API.call('cbtLogin', { noDaftar: id, tglLahir: $('#cb-dob').value.trim(), tokenSesi: $('#cb-tok').value.trim() }).then(function (r) { lsSet('cbt', r); cbtIntro(r); })
+    API.call('cbtLogin', { noDaftar: id, tglLahir: $('#cb-dob').value.trim(), tokenSesi: $('#cb-tok').value.trim() }).then(function (r) { S.cbtFoto = r.foto || ''; var simpan = Object.assign({}, r); delete simpan.foto; lsSet('cbt', simpan); cbtIntro(r); })
       .catch(function (e) { busy(btn, false); $('#cb-err').innerHTML = errBox(e); icons(); });
   };
 }
+/** Verifikasi data peserta + FOTO sebelum tes dimulai: peserta mencocokkan identitasnya, pengawas mencocokkan wajah. */
+function cbtVerifHtml(ses) {
+  var P = ses.profil, f = ses.foto || S.cbtFoto || '';
+  var tl = [P.tl, P.tgl ? fmtTgl(P.tgl) : ''].filter(Boolean).join(', ');
+  var rows = [['Nama lengkap', P.nama], ['No. Peserta', P.np], ['No. Pendaftaran', P.nd && P.nd !== P.np ? P.nd : ''], ['NISN', P.nisn], ['Tempat, tanggal lahir', tl], ['Jenis kelamin', P.lp === 'P' ? 'Perempuan' : P.lp === 'L' ? 'Laki-laki' : ''], ['Asal sekolah', P.asal], ['Gelombang', P.gel], ['Jadwal / ruang', [P.jadwal, P.ruang ? 'Ruang ' + P.ruang : ''].filter(Boolean).join(' · ')]].filter(function (r) { return r[1]; });
+  return '<div class="rounded-2xl bg-white p-4 ring-1 ring-sky-200" id="cb-verif"><div class="flex items-center gap-2 text-sm font-bold text-sky-800"><i data-lucide="scan-face"></i> Verifikasi Data Peserta</div>' +
+    '<div class="mt-3 flex flex-col gap-4 sm:flex-row"><div class="mx-auto h-[160px] w-[120px] shrink-0 overflow-hidden rounded-2xl bg-slate-200 ring-4 ring-sky-100 shadow sm:mx-0" id="cb-foto">' +
+    (f ? '<img src="' + f + '" alt="Foto peserta" class="h-full w-full object-cover">' : '<div class="flex h-full flex-col items-center justify-center gap-1 text-slate-400"><i data-lucide="loader-circle" class="animate-spin !h-7 !w-7"></i><span class="text-[10px]">memuat foto…</span></div>') + '</div>' +
+    '<table class="w-full text-sm"><tbody>' + rows.map(function (r, k) { return '<tr class="' + (k ? 'border-t border-slate-100' : '') + '"><td class="w-[42%] py-1.5 pr-2 text-slate-500">' + esc(r[0]) + '</td><td class="py-1.5 font-semibold' + (k === 0 ? ' text-base' : '') + '">' + esc(r[1]) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    '<label class="mt-3 flex cursor-pointer items-start gap-2 rounded-xl bg-sky-50 p-3 text-sm ring-1 ring-sky-200"><input type="checkbox" id="cb-cocok" class="mt-0.5 h-5 w-5 accent-sky-700"><span><b>Data dan foto di atas benar, ini saya.</b> Bila ada yang salah, jangan mulai — angkat tangan dan lapor ke pengawas.</span></label></div>';
+}
 function cbtIntro(ses) {
   var P = ses.profil;
-  mount('<div class="mx-auto max-w-2xl card"><div class="text-xs font-bold uppercase tracking-wide text-sky-700">Konfirmasi Peserta</div><div class="mt-1 text-xl font-black">' + esc(P.nama) + '</div><div class="text-sm text-slate-600">' + esc(P.np) + ' · ' + esc(P.asal) + ' · ' + esc(P.gel) + '</div>' +
+  mount(cbtVerifHtml(ses).replace(/^/, '<div class="mx-auto max-w-2xl space-y-3">') + '<div class="card">' + ('<div><div class="text-xs font-bold uppercase tracking-wide text-sky-700">Ketentuan Ujian</div>' +
     '<div class="mt-4 grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-sky-50 p-3"><div class="text-2xl font-black text-sky-700">' + ses.jumlahSoal + '</div><div class="text-xs text-slate-500">soal</div></div><div class="rounded-xl bg-sky-50 p-3"><div class="text-2xl font-black text-sky-700">' + ses.durasi + '</div><div class="text-xs text-slate-500">menit</div></div><div class="rounded-xl bg-sky-50 p-3"><div class="text-2xl font-black text-sky-700">' + ses.mapel.length + '</div><div class="text-xs text-slate-500">mapel</div></div></div>' +
     '<div class="mt-3 flex flex-wrap gap-1.5">' + ses.mapel.map(function (m) { return '<span class="chip bg-slate-100 text-slate-700">' + esc(m) + '</span>'; }).join('') + '</div>' +
     '<ul class="mt-4 space-y-1.5 text-sm text-slate-700"><li>• Waktu dihitung server sejak tombol <b>Mulai</b> ditekan; refresh / koneksi putus tidak menghentikan waktu.</li><li>• Jawaban tersimpan otomatis di perangkat dan dikirim berkala ke server.</li><li>• Ujian berjalan layar penuh. <b>Keluar layar penuh atau pindah tab/aplikasi dicatat sebagai pelanggaran</b>.</li><li>• Saat waktu habis, jawaban dikirim otomatis.</li></ul>' +
-    '<div class="mt-5 flex gap-2"><button class="btn btn-ghost" id="cb-back"><i data-lucide="log-out"></i> Bukan saya</button><button class="btn btn-pri flex-1 !bg-sky-700 !py-3 text-base hover:!bg-sky-800" id="cb-start"><i data-lucide="play"></i> ' + (ses.sudahMulai ? 'Lanjutkan Ujian' : 'Mulai Ujian') + '</button></div><div id="cb-err2" class="mt-3"></div></div>', { title: 'Tes Akademik (CBT)' });
-  $('#cb-back').onclick = function () { lsSet('cbt', null); renderCbt(); };
+    '<div class="mt-5 flex gap-2"><button class="btn btn-ghost" id="cb-back"><i data-lucide="log-out"></i> Bukan saya</button><button class="btn btn-pri flex-1 !bg-sky-700 !py-3 text-base hover:!bg-sky-800" id="cb-start"><i data-lucide="play"></i> ' + (ses.sudahMulai ? 'Lanjutkan Ujian' : 'Mulai Ujian') + '</button></div><div id="cb-err2" class="mt-3"></div></div>') + '</div></div>', { title: 'Tes Akademik (CBT)' });
+  $('#cb-back').onclick = function () { lsSet('cbt', null); S.cbtFoto = ''; renderCbt(); };
+  var sb = $('#cb-start'); sb.disabled = true; sb.classList.add('opacity-50');
+  $('#cb-cocok').onchange = function () { sb.disabled = !this.checked; sb.classList.toggle('opacity-50', !this.checked); };
+  if (!(ses.foto || S.cbtFoto)) API.raw('cbtFoto', { token: ses.token }, null, 20000).then(function (r) { var bx = $('#cb-foto'); if (!bx) return; if (r && r.foto) { S.cbtFoto = r.foto; bx.innerHTML = '<img src="' + r.foto + '" alt="Foto peserta" class="h-full w-full object-cover fade-in">'; } else { bx.innerHTML = '<div class="flex h-full flex-col items-center justify-center gap-1 p-2 text-center text-slate-400"><i data-lucide="user" class="!h-7 !w-7"></i><span class="text-[10px]">foto belum diunggah — tunjukkan kartu ke pengawas</span></div>'; icons(); } }).catch(function () { var bx = $('#cb-foto'); if (bx) bx.innerHTML = '<div class="flex h-full items-center justify-center text-[10px] text-slate-400">foto gagal dimuat</div>'; });
   $('#cb-start').onclick = function () {
+    if (!$('#cb-cocok').checked) { toast('Centang dulu verifikasi data peserta.', 'warn'); return; }
     var btn = this; busy(btn, true, 'Menyiapkan soal');
     try { var de = document.documentElement; (de.requestFullscreen || de.webkitRequestFullscreen || function () {}).call(de); } catch (e) { /* abaikan */ }
     Promise.all([API.call('cbtStart', { token: ses.token }, null, { tries: 5 }), loadKatex()]).then(function (res) { cbtExam(ses, res[0]); })
@@ -2422,6 +2481,15 @@ function cbtDone(r) {
     $('#app').innerHTML = '<div class="flex min-h-screen items-center justify-center text-sm text-slate-500"><div class="text-center"><img src="' + LOGO.spmb + '" alt="SPMB" class="mx-auto mb-3 h-24 w-24 animate-pulse">Memuat portal…</div></div>';
     var route = function (info) {
       S.info = info; terapkanLatar(info.latar);
+      // halaman portal tersimpan di cache browser lebih lama dari server → muat versi terbaru sekali (anti "tombol tidak bisa diklik")
+      try {
+        var mm = function (v) { var a = String(v || '0.0').split('.'); return (+a[0] || 0) * 1000 + (+a[1] || 0); };
+        if (info.version && mm(info.version) > mm(APP_V) && !sessionStorage.getItem('spmb_up_' + info.version)) {
+          sessionStorage.setItem('spmb_up_' + info.version, '1');
+          var u = location.href.replace(/([?&])_v=[^&#]*/, '$1').replace(/[?&]$/, ''); location.replace(u + (u.indexOf('?') >= 0 ? '&' : '?') + '_v=' + Date.now());
+          return;
+        }
+      } catch (eV) { /* abaikan */ }
       if (prm.lihat && /^[\w-]{16,80}$/.test(String(prm.lihat))) { S.lihat = String(prm.lihat); if (!prm.portal && !window.SPMB_PORTAL) prm.portal = 'peserta'; }
       var p = String(prm.portal || '').toLowerCase();
       if (p === 'panitia') { navTop(panitiaUrl()); return; }

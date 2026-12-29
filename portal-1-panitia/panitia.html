@@ -296,6 +296,8 @@ table.dt td .nm{font-weight:600;color:var(--ink)}
 .pop{position:absolute;z-index:60;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:10px;max-height:360px;overflow:auto;min-width:240px}
 .pop label{display:flex;gap:8px;padding:4px 2px;font-size:13px;cursor:pointer}
 .chart-svg text{font-family:inherit}
+.chart-svg{max-width:100%;overflow:visible}
+.card-b canvas{max-width:100%}
 
 /* ---------- Responsive ---------- */
 @media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -420,7 +422,7 @@ body::before{content:"";position:fixed;inset:calc(var(--latar-blur,0px) * -3);z-
 /* =====================================================================
    SPMB SMAIT AL-ITTIHAD — FRONTEND
    ===================================================================== */
-var FRONT_VERSION = '4.15.0';
+var FRONT_VERSION = '4.16.0';
 /** Versi server & tampilan dianggap cocok bila versi utamanya sama (mis. 4.6.x) — perbaikan kecil di server saja tidak memblokir login. */
 function verUtama(v) { return String(v || '').split('.').slice(0, 2).join('.'); }
 function verCocok(a, b) { return !!a && verUtama(a) === verUtama(b); }
@@ -2344,7 +2346,7 @@ function dailyChart(daily) {
   var W = Math.max(data.length * 46, 760), Hh = 170, pad = 24;
   var max = Math.max.apply(null, data.map(function (d) { return d.n; }).concat([1]));
   var bw = Math.max(8, Math.min(42, (W - pad) / data.length - 10));
-  var svg = '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + (Hh + 34) + '" width="100%" style="min-width:' + Math.min(W, 640) + 'px;max-height:280px;display:block" role="img" aria-label="Pendaftar per hari">';
+  var svg = '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + (Hh + 34) + '" width="100%" style="max-height:260px;height:auto;display:block" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Pendaftar per hari">';
   data.forEach(function (d, i) {
     var h = (d.n / max) * (Hh - 20), x = pad / 2 + i * ((W - pad) / data.length) + 3, y = Hh - h;
     svg += '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="3" fill="#14724a"><title>' + fmtDate(d.d) + ': ' + d.n + ' pendaftar</title></rect>';
@@ -5482,7 +5484,7 @@ if (typeof verifyBase === 'function') { var _verifyBase4 = verifyBase; verifyBas
    ===================================================================== */
 var _charts = [];
 function killCharts() { _charts.forEach(function (c) { try { c.destroy(); } catch (e) { /* abaikan */ } }); _charts = []; }
-function mkChart(el, cfg) { if (!el || typeof Chart === 'undefined') return; if (typeof v4ChartSiap === 'function') v4ChartSiap(); cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 12, font: { size: 11 } } } } }, cfg.options || {}); _charts.push(new Chart(el, cfg)); }
+function mkChart(el, cfg) { if (!el || typeof Chart === 'undefined') return; if (typeof v4ChartSiap === 'function') v4ChartSiap(); cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } } } }, cfg.options || {}); if (typeof v4RapikanCfg === 'function') v4RapikanCfg(cfg); _charts.push(new Chart(el, cfg)); }
 var CC = { g: '#0f5132', g2: '#198754', g3: '#75b798', gold: '#c99a2e', red: '#c0392b', blue: '#2f6fd6', sky: '#5aa9e6', gray: '#adb5bd', violet: '#7c3aed' };
 VIEWS.exec = function (c) {
   killCharts();
@@ -5513,34 +5515,34 @@ VIEWS.exec = function (c) {
     kp('Lulus / Daftar Ulang Lunas', fmtNum(k.lulus) + ' / ' + fmtNum(k.duLunas), tg.siswa ? 'Target kuota ' + tg.siswa + ' · sisa ' + (st.kuota.sisa === null ? '—' : st.kuota.sisa) : 'Target kuota belum diatur', 'award', k.duLunas >= tg.siswa && tg.siswa ? '' : 'red') + '</div>' +
     v4ExecAnalisis(st) +
     '<div class="sec-title mt12">Panel 1 — Rekap Statistik Seluruh Perkembangan</div>' +
-    '<div class="grid g2"><div class="card"><div class="card-h"><h3>Funnel Konversi SPMB</h3></div><div class="card-b"><div style="height:290px"><canvas id="ch-funnel"></canvas></div>' + v4Kap(v4FunnelKap(st.funnel, tg)) + '</div></div>' +
+    '<div class="grid g2"><div class="card"><div class="card-h"><h3>Funnel Konversi SPMB</h3></div><div class="card-b">' + v4FunnelInfografis(st.funnel, tg) + v4Kap(v4FunnelKap(st.funnel, tg)) + '</div></div>' +
     '<div class="card"><div class="card-h"><h3>Tren Pendaftar & Pembayaran per Minggu</h3><span class="grow"></span><span class="small muted">minggu Senin–Minggu</span></div><div class="card-b">' +
-    '<div class="small" style="font-weight:700;color:#33423b">① Pendaftar & pelunasan baru tiap minggu</div><div style="height:200px"><canvas id="ch-tren"></canvas></div>' +
-    '<div class="small mt8" style="font-weight:700;color:#33423b">② Total berjalan (kumulatif) sampai minggu tersebut</div><div style="height:170px"><canvas id="ch-trenk"></canvas></div>' + v4Kap(v4TrenKap(st.tren)) + '</div></div></div>' +
+    '<div class="small" style="font-weight:700;color:#33423b">① Pendaftar & pelunasan baru tiap minggu</div><div style="height:170px"><canvas id="ch-tren"></canvas></div>' +
+    '<div class="small mt8" style="font-weight:700;color:#33423b">② Total berjalan (kumulatif) sampai minggu tersebut</div><div style="height:145px"><canvas id="ch-trenk"></canvas></div>' + v4Kap(v4TrenKap(st.tren)) + '</div></div></div>' +
     '<div class="card mt12"><div class="card-h"><h3>Pendaftar Portal per Hari</h3><span class="grow"></span><span class="small muted">TANGGAL DAFTAR · internal/eksternal · kumulatif</span></div><div class="card-b">' + v4DailyChart() + '</div></div>' +
     v4BandingCard() +
-    '<div class="grid g3 mt12"><div class="card"><div class="card-h"><h3>Asal Sekolah</h3></div><div class="card-b"><div style="height:250px"><canvas id="ch-asal"></canvas></div>' + v4Kap('Dari ' + fmtNum(k.pendaftar) + ' pendaftar portal; internal = SMPIT Al-Ittihad & MTs Al-Ittihadiyah.') + '</div></div>' +
-    '<div class="card"><div class="card-h"><h3>Jalur Pendaftaran</h3></div><div class="card-b"><div style="height:250px"><canvas id="ch-jalur"></canvas></div>' + v4Kap('Angka di atas batang: jumlah pendaftar (persentase dari seluruh pendaftar).') + '</div></div>' +
-    '<div class="card"><div class="card-h"><h3>Rasio L/P</h3></div><div class="card-b"><div style="height:250px"><canvas id="ch-lp"></canvas></div>' + v4Kap('Laki-laki ' + (st.lp.L || 0) + ' · perempuan ' + (st.lp.P || 0) + (st.lp['?'] ? ' · belum diisi ' + st.lp['?'] : '') + '.') + '</div></div></div>' +
-    '<div class="grid g2 mt12"><div class="card"><div class="card-h"><h3>Per Gelombang: Peserta & Hasil</h3></div><div class="card-b"><div style="height:250px"><canvas id="ch-gel"></canvas></div>' + v4Kap(st.perGel.map(function (g) { return '<b>' + esc(g.gel) + '</b>: ' + g.peserta + ' peserta · lulus ' + g.lulus + ' · cadangan ' + g.cadangan + ' · tidak lulus ' + g.tidak; }).join('<br>') || 'Belum ada peserta gelombang.') + '</div></div>' +
+    '<div class="grid g3 mt12"><div class="card"><div class="card-h"><h3>Asal Sekolah</h3></div><div class="card-b"><div style="height:200px"><canvas id="ch-asal"></canvas></div>' + v4Kap('Dari ' + fmtNum(k.pendaftar) + ' pendaftar portal; internal = SMPIT Al-Ittihad & MTs Al-Ittihadiyah.') + '</div></div>' +
+    '<div class="card"><div class="card-h"><h3>Jalur Pendaftaran</h3></div><div class="card-b"><div style="height:200px"><canvas id="ch-jalur"></canvas></div>' + v4Kap('Angka di atas batang: jumlah pendaftar (persentase dari seluruh pendaftar).') + '</div></div>' +
+    '<div class="card"><div class="card-h"><h3>Rasio L/P</h3></div><div class="card-b"><div style="height:200px"><canvas id="ch-lp"></canvas></div>' + v4Kap('Laki-laki ' + (st.lp.L || 0) + ' · perempuan ' + (st.lp.P || 0) + (st.lp['?'] ? ' · belum diisi ' + st.lp['?'] : '') + '.') + '</div></div></div>' +
+    '<div class="grid g2 mt12"><div class="card"><div class="card-h"><h3>Per Gelombang: Peserta & Hasil</h3></div><div class="card-b"><div style="height:200px"><canvas id="ch-gel"></canvas></div>' + v4Kap(st.perGel.map(function (g) { return '<b>' + esc(g.gel) + '</b>: ' + g.peserta + ' peserta · lulus ' + g.lulus + ' · cadangan ' + g.cadangan + ' · tidak lulus ' + g.tidak; }).join('<br>') || 'Belum ada peserta gelombang.') + '</div></div>' +
     '<div class="card"><div class="card-h"><h3>Kesiapan Berkas Peserta (' + n + ' peserta)</h3></div><div class="card-b"><div class="bars">' +
     prog('Riwayat Hidup', B.rh, n) + prog('Angket Siswa', B.angket, n) + prog('Data & Angket Ortu', B.ortu, n) + prog('Pakta Integritas', B.pakta, n) + prog('Kartu Ujian Terbit', B.kartu, n, 'var(--gold)') + '</div></div></div></div>' +
-    '<div class="grid g2 mt12"><div class="card"><div class="card-h"><h3>Kehadiran per Hari (1× per hari)</h3></div><div class="card-b"><div style="height:250px"><canvas id="ch-pres"></canvas></div>' + v4Kap(v4PresKap(st.presensi)) + '</div></div>' +
+    '<div class="grid g2 mt12"><div class="card"><div class="card-h"><h3>Kehadiran per Hari (1× per hari)</h3></div><div class="card-b"><div style="height:200px"><canvas id="ch-pres"></canvas></div>' + v4Kap(v4PresKap(st.presensi)) + '</div></div>' +
     '<div class="card"><div class="card-h"><h3>Progres Penilaian Tes</h3></div><div class="card-b"><table class="mini-tbl"><thead><tr><th>Komponen</th><th class="n">Dinilai</th><th class="n">Rata-rata</th></tr></thead><tbody>' +
     '<tr><td>CBT Akademik' + (T2.cbtBerlangsung ? ' <span class="badge b-blue">' + T2.cbtBerlangsung + ' sedang ujian</span>' : '') + '</td><td class="n">' + T2.cbt.n + '/' + n + '</td><td class="n">' + avgTxt(T2.cbt) + '</td></tr>' +
     '<tr><td>Al-Qur\'an & Ibadah</td><td class="n">' + T2.agama.n + '/' + n + '</td><td class="n">' + avgTxt(T2.agama) + '</td></tr>' +
     '<tr><td>Wawancara Siswa</td><td class="n">' + T2.wawSiswa.n + '/' + n + '</td><td class="n">' + avgTxt(T2.wawSiswa) + '</td></tr>' +
     '<tr><td>Wawancara Orang Tua</td><td class="n">' + T2.wawOrtu.n + '/' + n + '</td><td class="n">' + avgTxt(T2.wawOrtu) + '</td></tr>' +
     '<tr><td><b>Nilai Akhir (berbobot)</b></td><td class="n">' + T2.nilaiAkhir.n + '</td><td class="n"><b>' + avgTxt(T2.nilaiAkhir) + '</b></td></tr></tbody></table>' +
-    '<div style="height:150px" class="mt12"><canvas id="ch-dist"></canvas></div></div></div></div>' +
+    '<div style="height:130px" class="mt12"><canvas id="ch-dist"></canvas></div></div></div></div>' +
     v4PilihanHtml(st.pilihan) +
     '<div class="sec-title mt12">Ringkasan Keuangan & Kuota</div><div class="grid g4">' +
     kp('Uang Pendaftaran Lunas', fmtMoney(K2.lunasNominal), K2.lunasJumlah + ' pendaftar', 'wallet') +
     kp('Belum Bayar Pendaftaran', fmtMoney(K2.belumNominal), K2.belumJumlah + ' pendaftar', 'alert', 'red') +
     kp('Daftar Ulang Dibayar', fmtMoney(K2.duDibayar), 'dari tagihan ' + fmtMoney(K2.duTagihan), 'check', 'gold') +
     kp('Waiting List / Sisa Kuota', st.kuota.waiting + ' / ' + (st.kuota.sisa === null ? '—' : st.kuota.sisa), 'cadangan & lanjut gelombang', 'target', 'blue') + '</div>' +
-    '<div class="grid g2 mt12"><div class="card"><div class="card-h"><h3>Status Pembayaran Daftar Ulang</h3></div><div class="card-b"><div style="height:220px"><canvas id="ch-du"></canvas></div></div></div>' +
-    '<div class="card"><div class="card-h"><h3>Rekomendasi Pewawancara</h3></div><div class="card-b"><div style="height:220px"><canvas id="ch-rek"></canvas></div></div></div></div>' +
+    '<div class="grid g2 mt12"><div class="card"><div class="card-h"><h3>Status Pembayaran Daftar Ulang</h3></div><div class="card-b"><div style="height:185px"><canvas id="ch-du"></canvas></div></div></div>' +
+    '<div class="card"><div class="card-h"><h3>Rekomendasi Pewawancara</h3></div><div class="card-b"><div style="height:185px"><canvas id="ch-rek"></canvas></div></div></div></div>' +
     '<div class="sec-title mt12">Panel 2 & 3 — Update Data Portal & Ekspor Laporan Eksekutif</div><div class="card"><div class="card-b row">' +
     (isExec() ? '<button class="btn" data-go2="execportal">' + ic('edit') + 'Update Data Pendaftar Portal</button>' : '<button class="btn" data-go2="portal">' + ic('users') + 'Data Pendaftar Portal</button>') +
     '<button class="btn" data-go2="laporanwa">' + ic('wa') + 'Salin Laporan WhatsApp Perkembangan</button>' +
@@ -5560,7 +5562,7 @@ VIEWS.exec = function (c) {
     if (S.page !== 'exec') return;
     v4ChartSiap();
     var f = st.funnel;
-    mkChart($('#ch-funnel'), { type: 'bar', data: { labels: f.map(function (x) { return x.k; }), datasets: [{ label: 'Jumlah', v4fmt: function (v, i) { return i && f[i - 1].v ? v + ' (' + Math.round(v / f[i - 1].v * 100) + '%)' : String(v); }, data: f.map(function (x) { return x.v; }), backgroundColor: [CC.gray, CC.sky, CC.blue, CC.gold, CC.g3, CC.g2, CC.g] }] },
+    if ($('#ch-funnel') && $('#ch-funnel').tagName === 'CANVAS') mkChart($('#ch-funnel'), { type: 'bar', data: { labels: f.map(function (x) { return x.k; }), datasets: [{ label: 'Jumlah', v4fmt: function (v, i) { return i && f[i - 1].v ? v + ' (' + Math.round(v / f[i - 1].v * 100) + '%)' : String(v); }, data: f.map(function (x) { return x.v; }), backgroundColor: [CC.gray, CC.sky, CC.blue, CC.gold, CC.g3, CC.g2, CC.g] }] },
       options: { indexAxis: 'y', layout: { padding: { right: 44 } }, plugins: { v4nilai: {}, legend: { display: false }, tooltip: { callbacks: { afterLabel: function (ctx) { var i = ctx.dataIndex; return i ? 'Konversi dari tahap sebelumnya: ' + (f[i - 1].v ? Math.round(f[i].v / f[i - 1].v * 100) : 0) + '%' : ''; } } } }, scales: { x: { beginAtZero: true, suggestedMax: Math.max(tg.siswa || 0, f[0].v) } } },
       plugins: [{ id: 'target', afterDatasetsDraw: function (ch) { if (!tg.siswa) return; var x = ch.scales.x.getPixelForValue(tg.siswa), a = ch.chartArea, cx = ch.ctx; cx.save(); cx.strokeStyle = CC.gold; cx.setLineDash([5, 4]); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x, a.top); cx.lineTo(x, a.bottom); cx.stroke(); cx.fillStyle = CC.gold; cx.font = 'bold 11px sans-serif'; cx.fillText('Target ' + tg.siswa, x + 4, a.top + 10); cx.restore(); } }] });
     var trL = st.tren.map(function (t) { return v4MingguLabel(t.minggu); }), trT = { callbacks: { title: function (it) { return 'Minggu ' + v4MingguLabel(st.tren[it[0].dataIndex].minggu, true); } } };
@@ -6668,9 +6670,9 @@ function v4PilihanHtml(P) {
       '<div class="card kpi"><div class="lab">SMAIT pilihan ke-2 atau lebih</div><div class="val">' + (nu - n1) + '</div><div class="small muted">perlu diyakinkan / risiko mundur</div></div>' +
       '<div class="card kpi"><div class="lab">Ada tujuan sekolah lain</div><div class="val">' + ((P.lain || {}).Ada || 0) + ' <span class="small muted">/ ' + tot(P.lain) + '</span></div></div>' +
       '<div class="card kpi"><div class="lab">Sekolah lain disebut</div><div class="val">' + (P.sekolah || []).length + '</div><div class="small muted">' + esc(((P.sekolah || [])[0] || ['-'])[0]) + ' terbanyak</div></div></div>' +
-      '<div class="grid g3 mt12"><div class="card"><div class="card-h"><h3>SMAIT Al-Ittihad Pilihan ke-</h3></div><div class="card-b"><div style="height:230px"><canvas id="ch-pil-urut"></canvas></div></div></div>' +
-      '<div class="card"><div class="card-h"><h3>Yang Memilih SMAIT</h3></div><div class="card-b"><div style="height:230px"><canvas id="ch-pil-siapa"></canvas></div></div></div>' +
-      '<div class="card"><div class="card-h"><h3>Sekolah Pilihan Lain (Top ' + (P.sekolah || []).length + ')</h3></div><div class="card-b"><div style="height:230px"><canvas id="ch-pil-sek"></canvas></div></div></div></div>'
+      '<div class="grid g3 mt12"><div class="card"><div class="card-h"><h3>SMAIT Al-Ittihad Pilihan ke-</h3></div><div class="card-b"><div style="height:190px"><canvas id="ch-pil-urut"></canvas></div></div></div>' +
+      '<div class="card"><div class="card-h"><h3>Yang Memilih SMAIT</h3></div><div class="card-b"><div style="height:190px"><canvas id="ch-pil-siapa"></canvas></div></div></div>' +
+      '<div class="card"><div class="card-h"><h3>Sekolah Pilihan Lain (Top ' + (P.sekolah || []).length + ')</h3></div><div class="card-b"><div style="height:190px"><canvas id="ch-pil-sek"></canvas></div></div></div></div>'
     : '<div class="card"><div class="card-b small muted">Belum ada jawaban survey pilihan sekolah. Data terisi otomatis dari Angket Orang Tua di Portal Siswa (pertanyaan "SMAIT pilihan ke berapa", "yang memilih", dan "sekolah lain").</div></div>');
 }
 function v4PilihanCharts(P, donut) {
@@ -6798,7 +6800,7 @@ VIEWS.v4pantau = function (c) {
   var day = function (r) { return r.w >= D.batas24; };
   var cnt = function (k) { return D.rows.filter(function (r) { return r.k === k && day(r); }).length; };
   var rtt = D.rtt, rc = rtt < 3000 ? '#067647' : rtt < 6000 ? '#b54708' : '#b42318';
-  var trigNeed = [['onEditSinkronPeserta', 'Sinkron saat Google Sheet diedit'], ['sinkronPesertaOtomatis', 'Sinkron berkala 10 menit'], ['v4ProsesAntreanNilai', 'Antrean nilai wawancara (1 menit)']];
+  var trigNeed = [['onEditSinkronPeserta', 'Sinkron saat Google Sheet diedit'], ['onChangeSinkronPeserta', 'Sinkron saat baris ditempel/disisipkan/form masuk'], ['pantauPerubahanPortal', 'Pantau perubahan Pendaftar Portal (1 menit)'], ['sinkronPesertaOtomatis', 'Sinkron berkala 10 menit'], ['v4ProsesAntreanNilai', 'Antrean nilai wawancara (1 menit)']];
   var chk = function (okv, label, info) { return '<div class="row" style="gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #f1f5f9"><span style="color:' + (okv ? '#067647' : '#b42318') + ';font-weight:700;width:18px">' + (okv ? '✓' : '✗') + '</span><div class="grow"><div><b>' + label + '</b></div>' + (info ? '<div class="small muted">' + info + '</div>' : '') + '</div></div>'; };
   var rows = D.rows.filter(function (r) { return (st.k === 'Semua' || r.k === st.k) && (st.p === 'Semua' || r.p === st.p); });
   rows = v4Search(rows, st.q, ['m', 'a', 'u', 'p', 'd']);
@@ -8170,7 +8172,7 @@ function v4DailyChart(opt) {
   var c0 = D[0].cum - D[0].n, cMax = Math.max(1, D[n - 1].cum), cMin = Math.max(0, c0);
   var y = function (v) { return T + ch - v / top * ch; }, yc = function (v) { return T + ch - (v - cMin) / Math.max(1, cMax - cMin) * ch * 0.92; };
   var bw = Math.max(6, Math.min(30, colW * 0.62)), xs = function (i) { return L + i * colW + colW / 2; };
-  var s = '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" style="display:block;width:100%;min-width:' + Math.min(W, 760) + 'px;height:auto;font-family:inherit" role="img" aria-label="Grafik pendaftar portal per hari">';
+  var s = '<svg class="chart-svg chart-wide" viewBox="0 0 ' + W + ' ' + H + '" style="--mw:' + Math.max(640, Math.min(1100, Math.round(W * 0.62))) + 'px;display:block;width:100%;max-height:300px;height:auto;font-family:inherit" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Grafik pendaftar portal per hari">';
   for (var g = 0; g <= top; g += step) s += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + y(g) + '" y2="' + y(g) + '" stroke="' + (g ? '#edf1ee' : '#cfd8d3') + '"/><text x="' + (L - 8) + '" y="' + (y(g) + 3.5) + '" font-size="10" text-anchor="end" fill="#7a8780">' + g + '</text>';
   s += '<text x="12" y="' + (T + ch / 2) + '" font-size="10" fill="#7a8780" transform="rotate(-90 12 ' + (T + ch / 2) + ')" text-anchor="middle">pendaftar / hari</text>';
   s += '<text x="' + (W - 10) + '" y="' + (T + ch / 2) + '" font-size="10" fill="#2f6fd6" transform="rotate(90 ' + (W - 10) + ' ' + (T + ch / 2) + ')" text-anchor="middle">kumulatif</text>';
@@ -8199,7 +8201,7 @@ function v4DailyChart(opt) {
   var tb = '<details class="mt8"><summary class="small" style="cursor:pointer;color:var(--pri);font-weight:600">Lihat tabel per tanggal (' + n + ' hari)</summary><div class="tbl-wrap mt8" style="max-height:320px"><table class="mini-tbl"><thead><tr><th>Tanggal</th><th class="n">Internal</th><th class="n">Eksternal</th><th class="n">Belum diisi</th><th class="n">Jumlah</th><th class="n">Lunas</th><th class="n">Kumulatif</th></tr></thead><tbody>' +
     D.slice().reverse().map(function (x) { return '<tr' + (x.n ? '' : ' style="color:#9aa5a0"') + '><td>' + esc(v4TglHari(x.d)) + '</td><td class="n">' + x.i + '</td><td class="n">' + x.e + '</td><td class="n">' + x.k + '</td><td class="n"><b>' + x.n + '</b></td><td class="n">' + x.l + '</td><td class="n">' + x.cum + '</td></tr>'; }).join('') + '</tbody></table></div></details>';
   var note = '<div class="small muted mt8">Periode ' + esc(v4TglHari(D[0].d)) + ' – ' + esc(v4TglHari(D[n - 1].d)) + '. Hari tanpa pendaftar tetap ditampilkan (0). Arahkan kursor ke batang untuk rincian.' + (DD.tanpaTgl ? ' <b>' + DD.tanpaTgl + '</b> pendaftar belum punya TANGGAL DAFTAR sehingga tidak masuk grafik.' : '') + '</div>';
-  return '<div data-daily>' + head + '<div style="overflow-x:auto;padding-bottom:4px" data-dscroll>' + s + '</div>' + note + tb + '</div>';
+  return '<div data-daily>' + head + '<div class="chart-wide-wrap" style="overflow-x:auto;padding-bottom:4px" data-dscroll>' + s + '</div>' + note + tb + '</div>';
 }
 function dailyChart() { return v4DailyChart(); } // menggantikan grafik lama di Dashboard
 document.addEventListener('click', function (e) {
@@ -8246,8 +8248,9 @@ var V4_NILAI_PLUGIN = { id: 'v4nilai', afterDatasetsDraw: function (ch, args, o)
         cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#fff'; cx.fillText(t, hor ? (el.x + el.base) / 2 : el.x, hor ? el.y : (el.y + el.base) / 2); return;
       }
       cx.fillStyle = '#33423b';
-      if (hor) { cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.fillText(t, el.x + 5, el.y); }
-      else { cx.textAlign = 'center'; cx.textBaseline = 'bottom'; cx.fillText(t, el.x, el.y - 3); }
+      var tw = cx.measureText(t).width;
+      if (hor) { cx.textBaseline = 'middle'; if (el.x + 5 + tw > ch.width - 2 && Math.abs(el.x - el.base) > tw + 10) { cx.textAlign = 'right'; cx.fillStyle = '#fff'; cx.fillText(t, el.x - 5, el.y); } else { cx.textAlign = 'left'; cx.fillText(t, Math.min(el.x + 5, ch.width - tw - 2), el.y); } }
+      else { cx.textAlign = 'center'; cx.textBaseline = 'bottom'; cx.fillText(t, Math.max(tw / 2 + 2, Math.min(el.x, ch.width - tw / 2 - 2)), Math.max(12, el.y - 3)); }
     });
   });
   cx.restore();
@@ -8263,7 +8266,33 @@ function v4DonutOpt(total, lab) {
     legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 }, generateLabels: function (ch) { var d = ch.data.datasets[0], tot = d.data.reduce(function (a, b) { return a + b; }, 0); return ch.data.labels.map(function (l, i) { return { text: l + ' — ' + d.data[i] + ' (' + v4Koma(tot ? d.data[i] / tot * 100 : 0) + '%)', fillStyle: d.backgroundColor[i], strokeStyle: '#fff', index: i, hidden: !ch.getDataVisibility(i) }; }); } } },
     tooltip: { callbacks: { label: function (c) { var tot = c.dataset.data.reduce(function (a, b) { return a + b; }, 0); return ' ' + c.label + ': ' + c.parsed + ' (' + v4Koma(tot ? c.parsed / tot * 100 : 0) + '%)'; } } } } };
 }
-function v4ChartSiap() { if (window.__v4plug || typeof Chart === 'undefined') return; Chart.register(V4_NILAI_PLUGIN, V4_TENGAH_PLUGIN); Chart.defaults.layout.padding = { top: 18, right: 16, left: 4, bottom: 0 }; Chart.defaults.animation = false; window.__v4plug = 1; }
+function v4ChartSiap() {
+  if (window.__v4plug || typeof Chart === 'undefined') return;
+  Chart.register(V4_NILAI_PLUGIN, V4_TENGAH_PLUGIN);
+  // v4.16 gaya infografis: ringkas, huruf kecil rapi, batang membulat & tidak terlalu tebal, label tidak pernah terpotong
+  Chart.defaults.layout.padding = { top: 22, right: 26, left: 6, bottom: 2 }; Chart.defaults.animation = false;
+  Chart.defaults.font.size = 11; Chart.defaults.color = '#4b5a53';
+  Chart.defaults.plugins.legend.position = 'bottom'; Chart.defaults.plugins.legend.labels.boxWidth = 10; Chart.defaults.plugins.legend.labels.boxHeight = 10; Chart.defaults.plugins.legend.labels.padding = 10; Chart.defaults.plugins.legend.labels.usePointStyle = true;
+  Chart.defaults.elements.bar.borderRadius = 5; Chart.defaults.datasets.bar.maxBarThickness = 34; Chart.defaults.datasets.bar.categoryPercentage = 0.72;
+  Chart.defaults.elements.line.borderWidth = 2.2; Chart.defaults.elements.point.radius = 2.5;
+  Chart.defaults.scale.grid.color = '#eef2ef'; Chart.defaults.scale.ticks.padding = 4;
+  window.__v4plug = 1;
+}
+/** Label kategori panjang dipendekkan (mis. nama sekolah) agar sumbu tidak terpotong; tooltip tetap menampilkan nama lengkap. */
+function v4Pendek(t, n) { t = String(t == null ? '' : t); n = n || 22; return t.length > n ? t.slice(0, n - 1) + '…' : t; }
+function v4RapikanCfg(cfg) {
+  var tp = cfg.type, o = cfg.options || (cfg.options = {}), sc = o.scales || (o.scales = {});
+  if (tp === 'doughnut' || tp === 'pie') { o.layout = o.layout || {}; o.layout.padding = o.layout.padding || 18; if (tp === 'doughnut' && o.cutout == null) o.cutout = '62%'; return cfg; }
+  if (tp !== 'bar' && tp !== 'line') return cfg;
+  var hor = o.indexAxis === 'y', val = hor ? 'x' : 'y', cat = hor ? 'y' : 'x', stacked = !!((sc.x && sc.x.stacked) || (sc.y && sc.y.stacked));
+  sc[val] = sc[val] || {}; if (sc[val].max == null && sc[val].grace == null && !stacked) sc[val].grace = hor ? '22%' : '14%';
+  if (sc[val].beginAtZero == null) sc[val].beginAtZero = true;
+  sc[cat] = sc[cat] || {}; sc[cat].ticks = sc[cat].ticks || {};
+  if (!sc[cat].ticks.callback && sc[cat].type !== 'time') { var lim = hor ? 20 : 14; sc[cat].ticks.callback = function (v) { var l = this.getLabelForValue ? this.getLabelForValue(v) : v; return Array.isArray(l) ? l : v4Pendek(l, lim); }; }
+  if (!hor && sc[cat].ticks.maxRotation == null) { sc[cat].ticks.maxRotation = 0; sc[cat].ticks.autoSkip = true; sc[cat].ticks.autoSkipPadding = 6; }
+  sc[cat].grid = sc[cat].grid || {}; if (sc[cat].grid.display == null) sc[cat].grid.display = false;
+  return cfg;
+}
 function v4MingguLabel(w, panjang) { var a = v4Dt(w), b = new Date(a); b.setDate(a.getDate() + 6); return panjang ? a.getDate() + ' ' + BULAN_L[a.getMonth()] + ' – ' + b.getDate() + ' ' + BULAN_L[b.getMonth()] + ' ' + b.getFullYear() : a.getDate() + (a.getMonth() === b.getMonth() ? '' : ' ' + BULAN_S[a.getMonth()]) + '–' + b.getDate() + ' ' + BULAN_S[b.getMonth()]; }
 function v4Kap(t) { return '<div class="small muted mt8" style="line-height:1.45">' + t + '</div>'; }
 /** Analisis otomatis Executive Dashboard: konversi, laju, proyeksi target, kesiapan, perhatian. */
@@ -8578,7 +8607,7 @@ function v4BandingHtml() {
   var maxV = Math.max.apply(null, [5, cNow].concat(L1.pts.map(function (p) { return p.n; }), L2 ? L2.pts.map(function (p) { return p.n; }) : [], refs.map(function (r) { return r[0]; })));
   var stp = maxV <= 20 ? 5 : maxV <= 60 ? 10 : maxV <= 150 ? 25 : maxV <= 300 ? 50 : 100, top = Math.ceil(maxV * 1.08 / stp) * stp;
   var X = function (d) { return Lm + v4SelisihHari(xs0, d) / span * cw; }, Y = function (v) { return T + ch - v / top * ch; };
-  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="display:block;width:100%;min-width:' + Math.min(W, 820) + 'px;height:auto;font-family:inherit" role="img" aria-label="Tren perbandingan dengan tahun sebelumnya">';
+  var s = '<svg class="chart-wide" viewBox="0 0 ' + W + ' ' + H + '" style="--mw:' + Math.max(640, Math.min(1100, Math.round(W * 0.62))) + 'px;display:block;width:100%;max-height:320px;height:auto;font-family:inherit" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Tren perbandingan dengan tahun sebelumnya">';
   for (var g = 0; g <= top; g += stp) s += '<line x1="' + Lm + '" x2="' + (W - Rm) + '" y1="' + Y(g) + '" y2="' + Y(g) + '" stroke="' + (g ? '#edf1ee' : '#cfd8d3') + '"/><text x="' + (Lm - 8) + '" y="' + (Y(g) + 3.5) + '" font-size="10" text-anchor="end" fill="#7a8780">' + g + '</text>';
   s += '<text x="12" y="' + (T + ch / 2) + '" font-size="10" fill="#7a8780" transform="rotate(-90 12 ' + (T + ch / 2) + ')" text-anchor="middle">' + lab + ' (kumulatif)</text>';
   refs.forEach(function (r) { s += '<line x1="' + Lm + '" x2="' + (W - Rm) + '" y1="' + Y(r[0]) + '" y2="' + Y(r[0]) + '" stroke="' + r[2] + '" stroke-dasharray="2 4" stroke-width="1.3"/><text x="' + (W - Rm + 6) + '" y="' + (Y(r[0]) + 3.5) + '" font-size="10" fill="' + r[2] + '" font-weight="700">' + r[0] + ' · ' + esc(r[1]) + '</text>'; });
@@ -8611,7 +8640,7 @@ function v4BandingHtml() {
       return '<tr' + (d > now ? ' style="color:#9aa5a0"' : '') + '><td>ke-' + (i + 1) + '</td><td>' + esc(v4TglHari(d, true)) + '</td><td class="n"><b>' + (a == null ? 'belum' : a) + '</b></td><td class="small">' + (p1 ? esc(v4TglHari(p1.asli, true)) : '—') + '</td><td class="n">' + (p1 ? p1.n : '—') + '</td><td class="n" style="color:' + x1.c + ';font-weight:700">' + (a == null ? '—' : x1.t) + '</td>' + (L2 ? '<td class="n">' + (p2 ? p2.n : '—') + '</td><td class="n" style="color:' + x2.c + ';font-weight:700">' + (a == null ? '—' : x2.t) + '</td>' : '') + '</tr>';
     }).join('') + '</tbody></table></div>';
   var akhirTxt = B.lalu.map(function (L) { return 'TA ' + L.ta + ': ' + (L.akhir != null ? 'total akhir ' + L.akhir : 'data terakhir ' + L.pts[L.pts.length - 1].n + ' (' + v4TglPendek(L.pts[L.pts.length - 1].asli, true) + ')') + (L.target != null ? ', target ' + L.target : '') + (L.kuota != null ? ', kuota ' + L.kuota : ''); }).join(' · ');
-  return '<div data-banding>' + h + leg + '<div style="overflow-x:auto" data-dscroll>' + s + '</div>' + v4Kap('Sumber acuan: sheet "Progres" & "TARGET" Excel SPMB tahun lalu, unit ' + esc(B.unit) + '. ' + esc(akhirTxt) + '. Nilai TA lalu di antara dua titik mingguan dihitung garis lurus (interpolasi).') + tb + '</div>';
+  return '<div data-banding>' + h + leg + '<div class="chart-wide-wrap" style="overflow-x:auto" data-dscroll>' + s + '</div>' + v4Kap('Sumber acuan: sheet "Progres" & "TARGET" Excel SPMB tahun lalu, unit ' + esc(B.unit) + '. ' + esc(akhirTxt) + '. Nilai TA lalu di antara dua titik mingguan dihitung garis lurus (interpolasi).') + tb + '</div>';
 }
 document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-bmet],[data-acuan]'); if (!b) return;
@@ -9075,7 +9104,7 @@ var DBK_C = { lalu: '#c99a2e', laluT: '#9a6f12', kini: '#0f5132', int: '#0f5132'
 function v4SvgTahap(rows, taL) {
   var W = 1000, Lw = 220, Rw = 150, rh = 46, T = 34, H = T + rows.length * rh + 10, bw = W - Lw - Rw - 70;
   var max = Math.max.apply(null, [1].concat(rows.map(function (r) { return Math.max(r.a || 0, r.b || 0); })));
-  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="display:block;width:100%;min-width:760px;height:auto;font-family:inherit" role="img" aria-label="Perbandingan tahapan SPMB">';
+  var s = '<svg class="chart-wide" viewBox="0 0 ' + W + ' ' + H + '" style="--mw:' + Math.max(640, Math.min(1100, Math.round(W * 0.62))) + 'px;display:block;width:100%;max-height:300px;height:auto;font-family:inherit" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Perbandingan tahapan SPMB">';
   s += '<rect x="' + Lw + '" y="8" width="12" height="12" rx="2" fill="' + DBK_C.lalu + '"/><text x="' + (Lw + 18) + '" y="18" font-size="11.5" fill="' + DBK_C.ink + '">TA ' + esc(taL) + ' (total akhir)</text><rect x="' + (Lw + 210) + '" y="8" width="12" height="12" rx="2" fill="' + DBK_C.kini + '"/><text x="' + (Lw + 228) + '" y="18" font-size="11.5" fill="' + DBK_C.ink + '">TA ' + esc(S.ta) + ' (saat ini)</text><text x="' + (W - 6) + '" y="18" font-size="11.5" text-anchor="end" fill="' + DBK_C.mut + '">selisih TA ini − TA lalu</text>';
   rows.forEach(function (r, i) {
     var y = T + i * rh, wa = (r.a || 0) / max * bw, wb2 = (r.b || 0) / max * bw;
@@ -9089,7 +9118,7 @@ function v4SvgTahap(rows, taL) {
 }
 function v4SvgIntExt(rows) {
   var W = 1000, Lw = 230, Rw = 20, rh = 34, T = 30, H = T + rows.length * rh + 8, bw = W - Lw - Rw;
-  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="display:block;width:100%;min-width:720px;height:auto;font-family:inherit" role="img" aria-label="Internal vs eksternal">';
+  var s = '<svg class="chart-wide" viewBox="0 0 ' + W + ' ' + H + '" style="--mw:' + Math.max(640, Math.min(1100, Math.round(W * 0.62))) + 'px;display:block;width:100%;max-height:300px;height:auto;font-family:inherit" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Internal vs eksternal">';
   s += '<rect x="' + Lw + '" y="8" width="12" height="12" rx="2" fill="' + DBK_C.int + '"/><text x="' + (Lw + 18) + '" y="18" font-size="11.5" fill="' + DBK_C.ink + '">Internal (SMPIT Al-Ittihad & MTs Al-Ittihadiyah)</text><rect x="' + (Lw + 330) + '" y="8" width="12" height="12" rx="2" fill="' + DBK_C.ext + '"/><text x="' + (Lw + 348) + '" y="18" font-size="11.5" fill="' + DBK_C.ink + '">Eksternal (sekolah lain)</text>';
   rows.forEach(function (r, i) {
     var y = T + i * rh, tot = (r.i || 0) + (r.e || 0), wi = tot ? r.i / tot * bw : 0;
@@ -9112,7 +9141,7 @@ function v4SvgKum(A, K, sel, now) {
   var PL = pts(A.H, A.geser, x1), PK = pts(K.H, 0, now < x1 ? now : x1);
   var max = Math.max.apply(null, [5].concat(PL.map(function (p) { return p.n; }), PK.map(function (p) { return p.n; }))), stp = max <= 20 ? 5 : max <= 60 ? 10 : max <= 150 ? 25 : 50, top = Math.ceil(max * 1.1 / stp) * stp;
   var X = function (d) { return L + v4SelisihHari(x0, d) / span * cw; }, Y = function (v) { return T + ch - v / top * ch; };
-  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="display:block;width:100%;min-width:760px;height:auto;font-family:inherit" role="img" aria-label="Kumulatif per hari">';
+  var s = '<svg class="chart-wide" viewBox="0 0 ' + W + ' ' + H + '" style="--mw:' + Math.max(640, Math.min(1100, Math.round(W * 0.62))) + 'px;display:block;width:100%;max-height:300px;height:auto;font-family:inherit" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Kumulatif per hari">';
   for (var g = 0; g <= top; g += stp) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(g) + '" y2="' + Y(g) + '" stroke="' + (g ? DBK_C.grid : '#cfd8d3') + '"/><text x="' + (L - 7) + '" y="' + (Y(g) + 3.5) + '" font-size="10" text-anchor="end" fill="' + DBK_C.mut + '">' + g + '</text>';
   s += '<text x="12" y="' + (T + ch / 2) + '" font-size="10" fill="' + DBK_C.mut + '" transform="rotate(-90 12 ' + (T + ch / 2) + ')" text-anchor="middle">' + lab + ' (kumulatif)</text>';
   var wk = []; for (var d = x0; d <= x1; d = v4GeserHari(d, 1)) if (v4Dt(d).getDay() === 1) wk.push(d);
@@ -9140,7 +9169,7 @@ function v4SvgMingguan(A, K, now) {
   var n = rows.length, W = 1000, L = 40, R = 14, T = 26, B = 52, H = 300, cw = W - L - R, ch = H - T - B, gw = cw / n, bw = Math.min(22, gw * 0.36);
   var max = Math.max.apply(null, [3].concat(rows.map(function (r) { return Math.max(r.a, r.b || 0); }))), stp = max <= 10 ? 2 : max <= 30 ? 5 : max <= 80 ? 10 : 20, top = Math.ceil(max * 1.15 / stp) * stp;
   var Y = function (v) { return T + ch - v / top * ch; };
-  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="display:block;width:100%;min-width:760px;height:auto;font-family:inherit" role="img" aria-label="Pendaftar baru per minggu">';
+  var s = '<svg class="chart-wide" viewBox="0 0 ' + W + ' ' + H + '" style="--mw:' + Math.max(640, Math.min(1100, Math.round(W * 0.62))) + 'px;display:block;width:100%;max-height:300px;height:auto;font-family:inherit" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Pendaftar baru per minggu">';
   s += '<rect x="' + L + '" y="6" width="12" height="12" rx="2" fill="' + DBK_C.lalu + '"/><text x="' + (L + 17) + '" y="16" font-size="11" fill="' + DBK_C.ink + '">TA ' + esc(A.ta) + ' (minggu yang sama)</text><rect x="' + (L + 220) + '" y="6" width="12" height="12" rx="2" fill="' + DBK_C.kini + '"/><text x="' + (L + 237) + '" y="16" font-size="11" fill="' + DBK_C.ink + '">TA ' + esc(S.ta) + '</text>';
   for (var g = 0; g <= top; g += stp) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(g) + '" y2="' + Y(g) + '" stroke="' + (g ? DBK_C.grid : '#cfd8d3') + '"/><text x="' + (L - 6) + '" y="' + (Y(g) + 3.5) + '" font-size="9.5" text-anchor="end" fill="' + DBK_C.mut + '">' + g + '</text>';
   rows.forEach(function (r, i) {
@@ -9169,19 +9198,19 @@ function v4DbBandingHtml() {
     chip('Sudah bayar · tanggal setara', fmtNum(K.M.bayar) + ' <span style="font-size:13px;color:#9a6f12">vs ' + kSet.bayar + '</span>', '<b style="color:' + d4.c + '">' + d4.t + '</b>', d4.c) + '</div>';
   // 1. tahapan
   var rows = DBK_TAHAP.map(function (t) { var a = g(t[0]), b = K.M[t[0]]; return { label: t[1], sub: t[2], a: a, b: b, pa: t[0] !== 'pendaftar' && t[0] !== 'booking' && a != null ? v4Pct(a, g('pendaftar')) : '', pb: t[0] !== 'pendaftar' && t[0] !== 'booking' && b != null ? v4Pct(b, K.M.pendaftar) : '' }; });
-  h += '<div class="small" style="font-weight:800;color:#33423b;margin:6px 0 4px">① Tahapan SPMB — jumlah (persentase dari pendaftar)</div><div style="overflow-x:auto">' + v4SvgTahap(rows, A.ta) + '</div>';
+  h += '<div class="small" style="font-weight:800;color:#33423b;margin:6px 0 4px">① Tahapan SPMB — jumlah (persentase dari pendaftar)</div><div class="chart-wide-wrap" style="overflow-x:auto">' + v4SvgTahap(rows, A.ta) + '</div>';
   // 2. internal vs eksternal
   var ie = [
     { label: 'Pendaftar · TA ' + A.ta, i: g('pendaftar_int'), e: g('pendaftar_ext') }, { label: 'Pendaftar · TA ' + S.ta, i: K.M.pendaftar_int, e: K.M.pendaftar_ext, kini: 1 },
     { label: 'Sudah bayar · TA ' + A.ta, i: g('bayar_int'), e: g('bayar_ext'), sep: 1 }, { label: 'Sudah bayar · TA ' + S.ta, i: K.M.bayar_int, e: K.M.bayar_ext, kini: 1 },
     { label: 'Lulus · TA ' + A.ta, i: g('lulus_int'), e: g('lulus_ext'), sep: 1 }, { label: 'Lulus · TA ' + S.ta, i: K.M.lulus_int, e: K.M.lulus_ext, kini: 1 },
     { label: 'Siswa fix · TA ' + A.ta, i: g('fix_int'), e: g('fix_ext'), sep: 1 }, { label: 'Siswa fix · TA ' + S.ta, i: K.M.fix_int, e: K.M.fix_ext, kini: 1 }];
-  h += '<div class="small" style="font-weight:800;color:#33423b;margin:16px 0 4px">② Internal vs eksternal di setiap tahap — jumlah · persentase</div><div style="overflow-x:auto">' + v4SvgIntExt(ie) + '</div>';
+  h += '<div class="small" style="font-weight:800;color:#33423b;margin:16px 0 4px">② Internal vs eksternal di setiap tahap — jumlah · persentase</div><div class="chart-wide-wrap" style="overflow-x:auto">' + v4SvgIntExt(ie) + '</div>';
   // 3. kumulatif per hari
-  h += '<div class="row" style="flex-wrap:wrap;gap:6px;margin:16px 0 4px"><span class="small" style="font-weight:800;color:#33423b">③ Pendaftar per hari (kumulatif) pada tanggal setara</span><span class="grow"></span>' + [['total', 'Semua'], ['INT', 'Internal'], ['EXT', 'Eksternal'], ['bayar', 'Sudah bayar']].map(function (x) { return '<button class="btn btn-sm' + (sel === x[0] ? ' btn-pri' : '') + '" data-dbsel="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div style="overflow-x:auto">' + v4SvgKum(A, K, sel, now) + '</div>' +
+  h += '<div class="row" style="flex-wrap:wrap;gap:6px;margin:16px 0 4px"><span class="small" style="font-weight:800;color:#33423b">③ Pendaftar per hari (kumulatif) pada tanggal setara</span><span class="grow"></span>' + [['total', 'Semua'], ['INT', 'Internal'], ['EXT', 'Eksternal'], ['bayar', 'Sudah bayar']].map(function (x) { return '<button class="btn btn-sm' + (sel === x[0] ? ' btn-pri' : '') + '" data-dbsel="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="chart-wide-wrap" style="overflow-x:auto">' + v4SvgKum(A, K, sel, now) + '</div>' +
     v4Kap('Garis emas = TA ' + esc(A.ta) + ' digeser 52 minggu (hari yang sama); angka dalam kurung di sumbu = tanggal asli TA lalu. Angka di titik = total sampai Senin tersebut.');
   // 4. per minggu
-  h += '<div class="small" style="font-weight:800;color:#33423b;margin:16px 0 4px">④ Pendaftar baru per minggu</div><div style="overflow-x:auto">' + v4SvgMingguan(A, K, now) + '</div>';
+  h += '<div class="small" style="font-weight:800;color:#33423b;margin:16px 0 4px">④ Pendaftar baru per minggu</div><div class="chart-wide-wrap" style="overflow-x:auto">' + v4SvgMingguan(A, K, now) + '</div>';
   // 5. rasio & prospek
   var r = function (a, b) { return a != null && b ? a / b : null; }, f = function (x) { return x == null ? '—' : String(Math.round(x * 1000) / 10).replace('.', ',') + '%'; };
   var RS = [
@@ -9652,6 +9681,27 @@ function pmPasang(c) {
     pmPasang(c);
   };
 })();
+
+/* v4.16: Funnel konversi sebagai infografis (tangga menyempit, angka & persen selalu terlihat, tidak pernah terpotong) */
+function v4FunnelInfografis(f, tg) {
+  if (!f || !f.length) return '<div class="empty">Belum ada data.</div>';
+  var maks = Math.max(1, f[0].v, (tg && tg.siswa) || 0), warna = ['#94a3b8', '#38bdf8', '#2f6fd6', '#c99a2e', '#4f9d74', '#2e7d57', '#0f5132'];
+  return '<div class="v4-funnel" id="ch-funnel" style="display:flex;flex-direction:column;gap:6px">' + f.map(function (x, i) {
+    var w = Math.max(14, Math.round(x.v / maks * 100)), kv = i && f[i - 1].v ? Math.round(x.v / f[i - 1].v * 100) : null, pAll = f[0].v ? Math.round(x.v / f[0].v * 100) : 0;
+    return '<div style="display:grid;grid-template-columns:minmax(96px,30%) 1fr auto;align-items:center;gap:8px">' +
+      '<div class="small" style="font-weight:700;color:#33423b;line-height:1.2">' + esc(x.k) + '</div>' +
+      '<div style="position:relative;height:26px;background:#f1f5f3;border-radius:8px;overflow:hidden"><div style="height:100%;width:' + w + '%;background:' + warna[i % warna.length] + ';border-radius:8px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:#fff;font-weight:800;font-size:12.5px;min-width:34px">' + fmtNum(x.v) + '</div>' +
+      (tg && tg.siswa && i === f.length - 1 ? '' : '') + '</div>' +
+      '<div class="small" style="min-width:64px;text-align:right;line-height:1.15">' + (kv === null ? '<b>100%</b>' : '<b style="color:' + (kv >= 70 ? '#198754' : kv >= 40 ? '#b7892c' : '#c0392b') + '">' + kv + '%</b>') + '<div class="muted" style="font-size:10px">' + (i ? 'dari tahap sebelumnya' : 'awal') + '</div></div></div>';
+  }).join('') + (tg && tg.siswa ? '<div class="small muted" style="margin-top:2px">🎯 Target siswa diterima: <b>' + fmtNum(tg.siswa) + '</b> · tercapai <b>' + Math.round((f[f.length - 1].v || 0) / tg.siswa * 100) + '%</b></div>' : '') + '</div>';
+}
+
+/* v4.16: grafik lebar — di layar lebar pas selebar kartu; di HP tetap terbaca (bisa digeser) dengan petunjuk */
+(function () { try { if (document.getElementById('v4-chart-css')) return; var st = document.createElement('style'); st.id = 'v4-chart-css';
+  st.textContent = '.chart-wide-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}' +
+    '@media (max-width:760px){svg.chart-wide{min-width:var(--mw,640px);max-height:none!important}.chart-wide-wrap{position:relative}.chart-wide-wrap::before{content:"\\21C6  geser grafik ke samping";display:block;position:sticky;left:0;font-size:11px;color:#7a8780;margin:0 0 4px}}' +
+    '.card-b>div>canvas,.card-b canvas{max-width:100%}';
+  document.head.appendChild(st); } catch (e) { /* abaikan */ } })();
 
 /* =====================================================================
    BOOT (parameter ?cek=KODE membuka halaman verifikasi publik)

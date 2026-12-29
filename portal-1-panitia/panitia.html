@@ -420,7 +420,7 @@ body::before{content:"";position:fixed;inset:calc(var(--latar-blur,0px) * -3);z-
 /* =====================================================================
    SPMB SMAIT AL-ITTIHAD — FRONTEND
    ===================================================================== */
-var FRONT_VERSION = '4.12.0';
+var FRONT_VERSION = '4.13.0';
 /** Versi server & tampilan dianggap cocok bila versi utamanya sama (mis. 4.6.x) — perbaikan kecil di server saja tidak memblokir login. */
 function verUtama(v) { return String(v || '').split('.').slice(0, 2).join('.'); }
 function verCocok(a, b) { return !!a && verUtama(a) === verUtama(b); }
@@ -5750,7 +5750,7 @@ VIEWS.v4berkas = function (c) {
     '<div class="card mt12"><div class="tb"><div class="search">' + ic('search') + '<input data-q placeholder="Cari peserta" value="' + esc(st.q) + '"></div>' + v4GelSel(S.v4berkas.rows, st.gel) + '<select class="inp inp-sm" data-f style="max-width:170px">' + ['Semua', 'Belum lengkap', 'Siap finalisasi', 'Kartu terbit'].map(function (x) { return '<option' + (x === st.f ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select><span class="small muted grow">' + rows.length + ' peserta · kartu terbit ' + all.filter(function (r) { return r.final; }).length + '</span></div>' +
     '<div class="tbl-wrap" style="max-height:64vh"><table class="dt"><thead><tr><th class="nosort">No. Peserta</th><th class="nosort">Nama</th><th class="nosort">Gel.</th><th class="nosort">RH</th><th class="nosort">Foto</th><th class="nosort">Angket</th><th class="nosort">Ortu</th><th class="nosort">Pakta</th><th class="nosort">Kartu</th><th class="nosort act"></th></tr></thead><tbody>' +
     rows.map(function (r) { return '<tr><td>' + esc(r.np) + '</td><td><b>' + esc(r.nama) + '</b><div class="small muted">' + esc(r.asal) + '</div></td><td class="small">' + esc(r.gel) + '</td><td>' + v4Badge(r.rh) + '</td><td>' + (r.foto ? '<span class="badge b-ok">Ada</span>' : '<span class="badge b-gray">-</span>') + '</td><td>' + v4Badge(r.angket) + '</td><td>' + v4Badge(r.ortu) + '</td><td>' + v4Badge(r.pakta) + '</td><td>' + (r.final ? '<span class="badge b-gold">' + ic('lock') + 'FINAL</span><div class="small muted">' + esc(String(r.kartu).slice(0, 16)) + '</div>' : '<span class="badge b-gray">Belum</span>') + '</td>' +
-      '<td class="act"><button class="btn btn-ghost btn-sm" data-dt="' + esc(r.np) + '" title="Lihat isian">' + ic('eye') + '</button>' + v4BtnMundur(r.np) + (r.final && isWriter() ? '<button class="btn btn-sm" data-ul="' + esc(r.np) + '">' + ic('unlock') + 'Buka Kunci</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+      '<td class="act"><button class="btn btn-ghost btn-sm" data-dt="' + esc(r.np) + '" title="Lihat isian">' + ic('eye') + '</button>' + (isHelpdesk() ? '<button class="btn btn-ghost btn-sm" data-lps="' + esc(r.np) + '" title="Lihat Portal Siswa (mode lihat, tidak bisa mengubah)">' + ic('monitor') + '</button>' : '') + v4BtnMundur(r.np) + (r.final && isWriter() ? '<button class="btn btn-sm" data-ul="' + esc(r.np) + '">' + ic('unlock') + 'Buka Kunci</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
   var rr = function () { VIEWS.v4berkas(c); };
   $('[data-q]', c).oninput = debounce(function () { st.q = this.value; rr(); var i = $('[data-q]', c); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250);
   $('[data-gel]', c).onchange = function () { st.gel = this.value; rr(); };
@@ -5768,6 +5768,7 @@ VIEWS.v4berkas = function (c) {
       });
     }
     if (b.dataset.dt) berkasDetail(b.dataset.dt);
+    if (b.dataset.lps) v4LihatSiswa(b.dataset.lps);
   };
 };
 function berkasDetail(np) {
@@ -5777,7 +5778,9 @@ function berkasDetail(np) {
     var ans = function (qs, a) { return (qs || []).map(function (q, i) { var v = a[q.id]; v = Array.isArray(v) ? v.join(', ') : (v || ''); return '<div class="mt8"><div class="small muted">' + (i + 1) + '. ' + esc(q.q) + '</div><div>' + (v ? esc(v) : '<span class="muted">—</span>') + '</div></div>'; }).join(''); };
     var rh = d.rh || {}, b = rh.biodata || {};
     modal({ title: d.profil.nama + ' — ' + d.profil.np, size: 'lg', body: '<div class="row" style="align-items:flex-start">' + (d.foto ? '<img src="' + d.foto + '" style="width:90px;height:120px;object-fit:cover;border-radius:8px">' : '') + '<div class="grow small"><b>' + esc(b.nama || d.profil.nama) + '</b><br>' + esc((b.tempatLahir || '') + ', ' + (b.tglLahir || '')) + '<br>' + esc(b.alamat || '') + '<br>HP ' + esc(b.hp || '') + '<br>Cita-cita: ' + esc((rh.minat || {}).citaCita || '-') + '</div></div>' +
+      ((isAdmin() || isHelpdesk()) ? '<div class="row mt8"><button class="btn btn-sm" data-lps2="' + esc(d.profil.np) + '">' + ic('monitor') + 'Lihat Portal Siswa (mode lihat)</button></div>' : '') +
       '<div class="tabs mt12"><button class="on" data-t="s">Angket Siswa</button><button data-t="o">Angket Orang Tua</button></div><div data-p="s">' + ans(d.angket.SISWA, d.angketSiswa) + '</div><div data-p="o" class="hidden">' + ans(d.angket.ORTU, d.angketOrtu) + '</div>' }).el.onclick = function (e) {
+      var lp = e.target.closest('[data-lps2]'); if (lp) { v4LihatSiswa(lp.dataset.lps2); return; }
       var t = e.target.closest('[data-t]'); if (!t) return;
       $$('[data-t]', this).forEach(function (x) { x.classList.toggle('on', x === t); });
       $$('[data-p]', this).forEach(function (x) { x.classList.toggle('hidden', x.dataset.p !== t.dataset.t); });
@@ -6164,7 +6167,7 @@ userForm = function (u) {
     body: '<div class="err-box hidden" data-err></div>' +
       '<label class="lbl">Username</label><input class="inp" data-u="username" value="' + esc(u ? u.username : '') + '"' + (isNew ? '' : ' disabled') + ' placeholder="huruf kecil, tanpa spasi">' +
       '<label class="lbl mt12">Nama lengkap</label><input class="inp" data-u="nama" value="' + esc(u ? u.nama : '') + '">' +
-      '<label class="lbl mt12">Peran</label><select class="inp" data-u="role">' + ['ADMIN', 'OPERATOR', 'KETUA', 'TES', 'PIMPINAN', 'VIEWER'].map(function (r) { return '<option value="' + r + '"' + ((u ? u.role : 'OPERATOR') === r ? ' selected' : '') + '>' + r + ' — ' + ROLE_DESC[r] + '</option>'; }).join('') + '</select>' +
+      '<label class="lbl mt12">Peran</label><select class="inp" data-u="role">' + ['ADMIN', 'OPERATOR', 'KETUA', 'TES', 'HELPDESK', 'PIMPINAN', 'VIEWER'].map(function (r) { return '<option value="' + r + '"' + ((u ? u.role : 'OPERATOR') === r ? ' selected' : '') + '>' + r + ' — ' + ROLE_DESC[r] + '</option>'; }).join('') + '</select>' +
       '<div data-jbw class="hidden"><label class="lbl mt12">Jabatan</label><select class="inp" data-u="jabatan"></select></div>' +
       '<label class="lbl mt12">' + (isNew ? 'Password awal (min. 6 karakter)' : 'Reset password (kosongkan bila tidak diubah)') + '</label><input class="inp" type="text" data-u="password" autocomplete="new-password">' +
       '<label class="chk mt12"><input type="checkbox" data-u="mustChange" checked> Wajib ganti password saat login</label>' +
@@ -9328,6 +9331,173 @@ function docxKop() {
     } catch (e) { console.warn('pengaturan cetak Excel', e); }
     return asli(wb, name);
   };
+})();
+
+
+/* ===================== v4.13: AKUN HELPDESK (lihat saja) ===================== */
+function isHelpdesk() { return !!(S.user && S.user.role === 'HELPDESK'); }
+(function () {
+  var asli = navAllowed;
+  navAllowed = function (n) {
+    if (!isHelpdesk()) return asli(n);
+    if (n.g) { var i = NAV.indexOf(n) + 1; while (i < NAV.length && !NAV[i].g) { if (navAllowed(NAV[i])) return true; i++; } return false; }
+    if (n.id === 'users' || n.id === 'bk' || n.id === 'v4followup' || n.execOnly) return false; // akun & BK rahasia tetap tertutup
+    if (n.t) { var ts = Array.isArray(n.t) ? n.t : [n.t]; if (!ts.some(function (t) { return avail(t); })) return false; }
+    return true;
+  };
+  // pita "hanya melihat" di setiap halaman
+  var asliRender = render;
+  render = function () {
+    asliRender.apply(this, arguments);
+    var old = document.getElementById('hd-bar');
+    if (!isHelpdesk()) { if (old) old.remove(); return; }
+    if (!old) document.body.insertAdjacentHTML('beforeend', '<div id="hd-bar" style="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9000;background:#1e3a8a;color:#fff;border-radius:999px;padding:7px 14px;font-size:12.5px;box-shadow:0 8px 24px rgba(0,0,0,.25)">' + ic('eye') + ' <b>Akun Helpdesk</b> — hanya melihat. Mengubah, memperbarui & mengatur data tidak tersedia.</div>');
+  };
+  // tombol ubah disembunyikan; bila tetap diklik, server menolak dengan pesan jelas
+  var asliApi = api, HD_BACA = /^(bootstrap|logout|loadAll|loadTable|changePassword|listArsip|listSnapshots|getLogs|v4Latar|v4Acuan|getExecutiveStats|v4AdminInfo|v4CbtMonitor|v4BerkasList|v4BerkasDetail|v4WaPanduanList|v4JadwalData|v4DataSiswa|v4PewList|v4AngketList|v4BankList|v4PresensiRekap|v4AgamaList|v4Rekap|v4SlideData|v4MundurList|v4Pendataan|v4WawData|v4WawDetail|v4TesterList|v4Pantau|v4LihatSiswa|ping)$/;
+  api = function (action) {
+    if (isHelpdesk() && !HD_BACA.test(action)) { try { loading(false); } catch (e) { /* abaikan */ } toast('Akun Helpdesk hanya untuk melihat — perubahan data tidak tersedia.', 'err'); return Promise.reject(new Error('Akun Helpdesk hanya untuk melihat.')); }
+    return asliApi.apply(this, arguments);
+  };
+})();
+/* ===================== v4.13: CHAT WA FOLLOW UP PERKEMBANGAN SPMB (khusus admin) ===================== */
+var FU_TOPIK = [
+  ['berkas', 'Pengisian berkas', 'folder'], ['survey', 'Survey siswa & orang tua', 'chart'], ['gel1', 'Gelombang 1', 'users'],
+  ['gel2', 'Gelombang 2', 'users'], ['du', 'Daftar ulang', 'wallet'], ['mundur', 'Pengunduran diri', 'exit']
+];
+function fuSekolah() { return (S.config && S.config.settings && S.config.settings.schoolName) || 'SMAIT Al-Ittihad Pekanbaru'; }
+function fuTgl() { var d = new Date(); return d.getDate() + ' ' + BULAN_L[d.getMonth()] + ' ' + d.getFullYear(); }
+function fuPct(a, b) { return b ? String(Math.round(a / b * 1000) / 10).replace('.', ',') + '%' : '0%'; }
+function fuHp(nd, nama) {
+  var P = typeof vrows === 'function' ? vrows('PORTAL') : [], r = P.filter(function (o) { return String(o['NO. PENDAFTARAN'] || '') === String(nd || ''); })[0];
+  if (!r && nama) r = P.filter(function (o) { return nk(o['NAMA LENGKAP']) === nk(nama); })[0];
+  var h = String((r && (r['NO HP ORANG TUA'] || r['NO HP'] || r['NO. HP'])) || '').replace(/\D/g, '');
+  if (/^0/.test(h)) h = '62' + h.slice(1); else if (/^8/.test(h)) h = '62' + h;
+  return { hp: h, ortu: (r && (r['NAMA ORANG TUA/WALI'] || '')) || '' };
+}
+function nk(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function fuGelList() { var g = {}; ((S.v4berkas && S.v4berkas.rows) || []).forEach(function (r) { if (r.gel) g[r.gel] = 1; }); vrows('SELEKSI').forEach(function (r) { if (r.GELOMBANG) g[r.GELOMBANG] = 1; }); return Object.keys(g).sort(); }
+function fuGelCari(no) { var re = new RegExp('(^|\\D)' + no + '(\\D|$)'); return fuGelList().filter(function (g) { return re.test(g) && !/ONE DAY|ODOS/i.test(g); })[0] || ''; }
+function fuKurang(r) { var k = []; if (r.rh !== 'Selesai') k.push('Riwayat Hidup'); if (r.angket !== 'Selesai') k.push('Angket Siswa'); if (r.ortu !== 'Selesai') k.push('Data & Angket Ortu'); if (r.pakta !== 'Selesai') k.push('Pakta Integritas'); if (!k.length && !r.final) k.push('Finalisasi'); return k; }
+function fuPembuka() { return "Assalamu'alaikum warahmatullahi wabarakatuh."; }
+function fuPenutup() { return ['', 'Jazakumullahu khairan atas perhatian dan kerja samanya.', "Wassalamu'alaikum warahmatullahi wabarakatuh.", '', '_Panitia SPMB ' + fuSekolah() + '_'].join('\n'); }
+/** Menyusun pesan follow up: { panitia: teks laporan grup panitia, ortu: teks grup orang tua, japri: [{nama, hp, teks}] } */
+function fuSusun(topik, o) {
+  o = o || {}; var B = (S.v4berkas && S.v4berkas.rows) || [], sek = fuSekolah(), L, J = [], tgl = fuTgl(), link = o.link || (typeof v4PortalUrl === 'function' ? v4PortalUrl('peserta') : '') || '(link portal)';
+  var batas = o.batas ? dtTglPanjang(o.batas) : '';
+  if (topik === 'berkas') {
+    var rows = B.filter(function (r) { return !o.gel || r.gel === o.gel; }), fin = rows.filter(function (r) { return r.final; }), blm = rows.filter(function (r) { return !r.final; });
+    var nol = blm.filter(function (r) { return fuKurang(r).length >= 4; });
+    L = ['*📋 FOLLOW UP PENGISIAN BERKAS PORTAL*', '*SPMB ' + sek + ' · TA ' + S.ta + '*' + (o.gel ? '\n_' + o.gel + '_' : ''), '_Per ' + tgl + '_', '',
+      '• Peserta LUNAS: *' + rows.length + '*', '• Berkas final & kartu terbit: *' + fin.length + '* (' + fuPct(fin.length, rows.length) + ')', '• Belum final: *' + blm.length + '*', '• Belum mengisi sama sekali: *' + nol.length + '*', ''];
+    ['Riwayat Hidup', 'Angket Siswa', 'Data & Angket Ortu', 'Pakta Integritas'].forEach(function (k) { var n = blm.filter(function (r) { return fuKurang(r).indexOf(k) >= 0; }).length; if (n) L.push('  - ' + k + ' belum selesai: ' + n); });
+    if (blm.length) { L.push(''); L.push('*Daftar yang perlu di-follow up:*'); blm.forEach(function (r, i) { L.push((i + 1) + '. ' + r.nama + ' (' + (r.nd || r.np) + ') — ' + fuKurang(r).join(', ')); }); }
+    var panitia = L.join('\n') + '\n\nMohon Ustadz/Ustadzah helpdesk membantu menghubungi orang tua di atas. 🙏';
+    var ortu = [ '*📢 PENGINGAT PENGISIAN PORTAL SISWA & ORANG TUA*', '*SPMB ' + sek + ' · TA ' + S.ta + '*', '', fuPembuka(), 'Bapak/Ibu orang tua calon siswa yang kami hormati, alhamdulillah *' + fin.length + ' dari ' + rows.length + '* calon siswa' + (o.gel ? ' ' + o.gel : '') + ' sudah menyelesaikan berkas dan menerima Kartu Ujian.',
+      '', 'Bagi yang belum, mohon segera melengkapi 4 berkas di portal' + (batas ? ' paling lambat *' + batas + '*' : '') + ':', '1. Riwayat Hidup & pasfoto', '2. Angket Tertulis Siswa', '3. Data & Angket Orang Tua', '4. Pakta Integritas', 'lalu tekan *Finalisasi* agar Kartu Ujian terbit.',
+      '', '🔗 Link portal: ' + link, '🔑 Masuk dengan No. Pendaftaran + tanggal lahir ananda.' ].join('\n') + '\n' + fuPenutup();
+    blm.forEach(function (r) { var h = fuHp(r.nd, r.nama); J.push({ nama: r.nama, nd: r.nd || r.np, hp: h.hp, ket: fuKurang(r).join(', '), teks: fuPembuka() + '\nBapak/Ibu ' + (h.ortu || 'orang tua') + ', kami Panitia SPMB ' + sek + '. Berkas ananda *' + r.nama + '* (No. Pendaftaran ' + (r.nd || r.np) + ') di Portal Siswa & Orang Tua belum lengkap: *' + fuKurang(r).join(', ') + '*.\n\nMohon dilengkapi' + (batas ? ' paling lambat ' + batas : ' secepatnya') + ' lalu tekan Finalisasi agar Kartu Ujian terbit.\n🔗 ' + link + '\n🔑 Masuk dengan No. Pendaftaran + tanggal lahir ananda.\n\nBila ada kendala, silakan balas pesan ini. Jazakumullahu khairan.' }); });
+    return { panitia: panitia, ortu: ortu, japri: J };
+  }
+  if (topik === 'survey') {
+    var rs = B.filter(function (r) { return !o.gel || r.gel === o.gel; }), as = rs.filter(function (r) { return r.angket === 'Selesai'; }), ao = rs.filter(function (r) { return r.ortu === 'Selesai'; });
+    var SV = vrows('SURVEY'), rek = {}, kom = {}, duk = {}; SV.forEach(function (r) { var k = r['REKOMENDASI SURVEY'] || 'Belum diisi'; rek[k] = (rek[k] || 0) + 1; if (r['KOMITMEN PEMBIAYAAN']) kom[r['KOMITMEN PEMBIAYAAN']] = (kom[r['KOMITMEN PEMBIAYAAN']] || 0) + 1; if (r['DUKUNGAN PROGRAM SEKOLAH']) duk[r['DUKUNGAN PROGRAM SEKOLAH']] = (duk[r['DUKUNGAN PROGRAM SEKOLAH']] || 0) + 1; });
+    var tulis = function (m) { return Object.keys(m).map(function (k) { return k + ' ' + m[k] + ' (' + fuPct(m[k], SV.length) + ')'; }).join(' · ') || '-'; };
+    L = ['*📊 FOLLOW UP HASIL SURVEY SISWA & ORANG TUA*', '*SPMB ' + sek + ' · TA ' + S.ta + '*' + (o.gel ? '\n_' + o.gel + '_' : ''), '_Per ' + tgl + '_', '',
+      '*Angket di portal*', '• Angket siswa selesai: *' + as.length + ' / ' + rs.length + '* (' + fuPct(as.length, rs.length) + ')', '• Data & angket orang tua selesai: *' + ao.length + ' / ' + rs.length + '* (' + fuPct(ao.length, rs.length) + ')', '',
+      '*Survey / wawancara orang tua (' + SV.length + ' data)*', '• Rekomendasi: ' + tulis(rek), '• Komitmen pembiayaan: ' + tulis(kom), '• Dukungan program sekolah: ' + tulis(duk)];
+    var tdk = SV.filter(function (r) { return /Tidak/.test(r['REKOMENDASI SURVEY'] || '') || /Belum Sanggup/.test(r['KOMITMEN PEMBIAYAAN'] || ''); });
+    if (tdk.length) { L.push(''); L.push('*Perlu dibahas di rapat panitia:*'); tdk.forEach(function (r, i) { L.push((i + 1) + '. ' + (r['NAMA LENGKAP'] || '-') + ' — ' + [r['REKOMENDASI SURVEY'], r['KOMITMEN PEMBIAYAAN']].filter(Boolean).join(', ')); }); }
+    var blmA = rs.filter(function (r) { return r.angket !== 'Selesai' || r.ortu !== 'Selesai'; });
+    if (blmA.length) { L.push(''); L.push('*Belum mengisi angket:*'); blmA.forEach(function (r, i) { L.push((i + 1) + '. ' + r.nama + ' — ' + [r.angket !== 'Selesai' ? 'angket siswa' : '', r.ortu !== 'Selesai' ? 'angket ortu' : ''].filter(String).join(' & ')); }); }
+    var ortu2 = ['*📢 PENGINGAT ANGKET SISWA & ORANG TUA*', '*SPMB ' + sek + ' · TA ' + S.ta + '*', '', fuPembuka(), 'Bapak/Ibu, terima kasih kepada *' + ao.length + '* orang tua yang sudah mengisi Data & Angket Orang Tua. Jawaban angket dipakai pewawancara saat tes wawancara, sehingga perlu diisi sebelum hari tes.',
+      '', 'Bagi yang belum, mohon mengisi *Angket Tertulis Siswa* (oleh ananda sendiri) dan *Data & Angket Orang Tua* (oleh ayah/ibu/wali) di portal' + (batas ? ' paling lambat *' + batas + '*' : '') + '.', '🔗 ' + link].join('\n') + '\n' + fuPenutup();
+    blmA.forEach(function (r) { var h = fuHp(r.nd, r.nama), apa = [r.angket !== 'Selesai' ? 'Angket Tertulis Siswa' : '', r.ortu !== 'Selesai' ? 'Data & Angket Orang Tua' : ''].filter(String).join(' dan '); J.push({ nama: r.nama, nd: r.nd || r.np, hp: h.hp, ket: apa, teks: fuPembuka() + '\nBapak/Ibu, kami Panitia SPMB ' + sek + '. Mohon kesediaannya mengisi *' + apa + '* untuk ananda *' + r.nama + '* di Portal Siswa & Orang Tua sebelum hari tes.\n🔗 ' + link + '\nJazakumullahu khairan.' }); });
+    return { panitia: L.join('\n'), ortu: ortu2, japri: J };
+  }
+  if (topik === 'gel1' || topik === 'gel2') {
+    var g = o.gelPilih || fuGelCari(topik === 'gel1' ? 1 : 2), rg = B.filter(function (r) { return r.gel === g; }), fn = rg.filter(function (r) { return r.final; });
+    var KL = vrows('KELULUSAN').filter(function (r) { return String(r.GELOMBANG || '') === g || (g && nk(r.GELOMBANG) === nk(g)); }), st = {}; KL.forEach(function (r) { var k = r['STATUS KELULUSAN'] || 'Belum diputuskan'; st[k] = (st[k] || 0) + 1; });
+    var DU = vrows('DAFTARULANG').filter(function (r) { return String(r.GELOMBANG || '') === g; }), duL = DU.filter(function (r) { return /LUNAS|LEBIH/.test(r['STATUS PEMBAYARAN'] || ''); }).length;
+    var MD = ((S.v4mundur && S.v4mundur.rows) || []).filter(function (r) { return r.status === 'MUNDUR' && r.gel === g; }).length;
+    if (!g) return { panitia: 'Gelombang ' + (topik === 'gel1' ? '1' : '2') + ' belum ada datanya di Peserta Gelombang.', ortu: '', japri: [] };
+    L = ['*📌 FOLLOW UP DATA ' + String(g).toUpperCase() + '*', '*SPMB ' + sek + ' · TA ' + S.ta + '*', '_Per ' + tgl + '_', '',
+      '• Peserta (LUNAS): *' + rg.length + '*', '• Berkas final / kartu terbit: *' + fn.length + '* (' + fuPct(fn.length, rg.length) + ')', '• Belum final: *' + (rg.length - fn.length) + '*'];
+    if (KL.length) { L.push(''); L.push('*Hasil kelulusan (' + KL.length + ')*'); Object.keys(st).forEach(function (k) { L.push('• ' + k + ': *' + st[k] + '* (' + fuPct(st[k], KL.length) + ')'); }); }
+    if (DU.length) { L.push(''); L.push('*Daftar ulang:* ' + duL + ' lunas dari ' + DU.length + ' (' + fuPct(duL, DU.length) + ')'); }
+    if (MD) L.push('*Mengundurkan diri:* ' + MD + ' orang');
+    var blmG = rg.filter(function (r) { return !r.final; });
+    if (blmG.length) { L.push(''); L.push('*Belum final:*'); blmG.forEach(function (r, i) { L.push((i + 1) + '. ' + r.nama + ' — ' + fuKurang(r).join(', ')); }); }
+    var tahap = KL.length ? 'hasil' : 'berkas';
+    var ortu3 = ['*📢 INFORMASI ' + String(g).toUpperCase() + '*', '*SPMB ' + sek + ' · TA ' + S.ta + '*', '', fuPembuka(), 'Bapak/Ibu orang tua calon siswa ' + g + ' yang kami hormati,'].concat(tahap === 'hasil' ?
+      ['', 'Alhamdulillah, hasil seleksi ' + g + ' sudah ditetapkan. Bapak/Ibu dapat melihat hasilnya di Portal Siswa & Orang Tua (masuk dengan No. Pendaftaran + tanggal lahir ananda).', 'Bagi ananda yang dinyatakan *Lulus*, mohon segera melakukan *daftar ulang & pembayaran*' + (batas ? ' paling lambat *' + batas + '*' : '') + ' sesuai rincian yang dikirim panitia.', '🔗 ' + link] :
+      ['', 'Alhamdulillah *' + fn.length + ' dari ' + rg.length + '* calon siswa sudah final dan menerima Kartu Ujian.' + (o.tes ? ' Tes ' + g + ' dilaksanakan *' + o.tes + '*.' : ''), 'Bagi yang belum, mohon segera melengkapi berkas di portal lalu tekan Finalisasi' + (batas ? ' paling lambat *' + batas + '*' : '') + '. Pada hari tes, bawa Kartu Ujian, Riwayat Hidup yang ditandatangani ananda, dan Pakta Integritas bermaterai Rp10.000.', '🔗 ' + link]).join('\n') + '\n' + fuPenutup();
+    blmG.forEach(function (r) { var h = fuHp(r.nd, r.nama); J.push({ nama: r.nama, nd: r.nd || r.np, hp: h.hp, ket: fuKurang(r).join(', '), teks: fuPembuka() + '\nBapak/Ibu, kami Panitia SPMB ' + sek + '. Berkas ' + g + ' ananda *' + r.nama + '* belum final (' + fuKurang(r).join(', ') + '). Mohon dilengkapi' + (batas ? ' paling lambat ' + batas : '') + ' agar Kartu Ujian terbit.\n🔗 ' + link + '\nJazakumullahu khairan.' }); });
+    return { panitia: L.join('\n'), ortu: ortu3, japri: J };
+  }
+  if (topik === 'du') {
+    var D = vrows('DAFTARULANG').filter(function (r) { return !o.gel || r.GELOMBANG === o.gel; }), num = function (v) { return Number(String(v || '0').replace(/[^\d-]/g, '')) || 0; };
+    var cnt = {}; D.forEach(function (r) { var k = r['STATUS PEMBAYARAN'] || 'BELUM BAYAR'; cnt[k] = (cnt[k] || 0) + 1; });
+    var tot = D.reduce(function (a, r) { return a + num(r['TOTAL TAGIHAN']); }, 0), byr = D.reduce(function (a, r) { return a + num(r['SUDAH DIBAYAR']); }, 0), sisa = D.filter(function (r) { return num(r['SISA TAGIHAN']) > 0; });
+    var rp = function (n) { return 'Rp' + Number(n || 0).toLocaleString('id-ID'); };
+    L = ['*💳 FOLLOW UP DAFTAR ULANG & PEMBAYARAN*', '*SPMB ' + sek + ' · TA ' + S.ta + '*' + (o.gel ? '\n_' + o.gel + '_' : ''), '_Per ' + tgl + '_', '', '• Calon siswa daftar ulang: *' + D.length + '*'];
+    ['LUNAS', 'LEBIH BAYAR', 'CICIL', 'BELUM BAYAR'].forEach(function (k) { if (cnt[k]) L.push('• ' + k.charAt(0) + k.slice(1).toLowerCase() + ': *' + cnt[k] + '* (' + fuPct(cnt[k], D.length) + ')'); });
+    L.push('• Total tagihan: ' + rp(tot) + ' · terbayar ' + rp(byr) + ' (' + fuPct(byr, tot) + ')');
+    if (sisa.length) { L.push(''); L.push('*Masih ada sisa tagihan:*'); sisa.forEach(function (r, i) { L.push((i + 1) + '. ' + r['NAMA LENGKAP'] + ' — sisa ' + rp(num(r['SISA TAGIHAN'])) + ' (' + (r['STATUS PEMBAYARAN'] || 'BELUM BAYAR') + ')'); }); }
+    var ortu4 = ['*📢 PENGINGAT DAFTAR ULANG*', '*SPMB ' + sek + ' · TA ' + S.ta + '*', '', fuPembuka(), 'Bapak/Ibu orang tua calon siswa yang dinyatakan lulus, alhamdulillah *' + ((cnt.LUNAS || 0) + (cnt['LEBIH BAYAR'] || 0)) + '* calon siswa sudah menyelesaikan daftar ulang.',
+      '', 'Bagi yang belum lunas, mohon menyelesaikan pembayaran daftar ulang' + (batas ? ' paling lambat *' + batas + '*' : '') + '. Konfirmasi pembayaran dapat dikirim ke panitia beserta bukti transfer.', 'Calon siswa yang belum menyelesaikan daftar ulang sampai batas waktu dapat digantikan oleh peserta waiting list.'].join('\n') + '\n' + fuPenutup();
+    sisa.forEach(function (r) { var h = fuHp(r['NO. PENDAFTARAN'], r['NAMA LENGKAP']); J.push({ nama: r['NAMA LENGKAP'], nd: r['NO. PENDAFTARAN'], hp: h.hp, ket: 'sisa ' + rp(num(r['SISA TAGIHAN'])), teks: fuPembuka() + '\nBapak/Ibu, kami Panitia SPMB ' + sek + '. Berikut rincian daftar ulang ananda *' + r['NAMA LENGKAP'] + '*:\n• Total tagihan: ' + rp(num(r['TOTAL TAGIHAN'])) + '\n• Sudah dibayar: ' + rp(num(r['SUDAH DIBAYAR'])) + '\n• *Sisa: ' + rp(num(r['SISA TAGIHAN'])) + '*\n\nMohon diselesaikan' + (batas ? ' paling lambat ' + batas : ' secepatnya') + ' dan kirim bukti transfer ke nomor ini. Jazakumullahu khairan.' }); });
+    return { panitia: L.join('\n'), ortu: ortu4, japri: J };
+  }
+  if (topik === 'mundur') {
+    var M = ((S.v4mundur && S.v4mundur.rows) || []).filter(function (r) { return r.status === 'MUNDUR' && (!o.gel || r.gel === o.gel); }), per = function (k) { var m = {}; M.forEach(function (r) { m[r[k] || '-'] = (m[r[k] || '-'] || 0) + 1; }); return m; };
+    var tulisM = function (m) { return Object.keys(m).map(function (k) { return k + ' ' + m[k]; }).join(' · ') || '-'; };
+    L = ['*🚪 FOLLOW UP PENGUNDURAN DIRI*', '*SPMB ' + sek + ' · TA ' + S.ta + '*' + (o.gel ? '\n_' + o.gel + '_' : ''), '_Per ' + tgl + '_', '', '• Total mengundurkan diri: *' + M.length + '*', '• Per tahap: ' + tulisM(per('tahap')), '• Per gelombang: ' + tulisM(per('gel')), '• Alasan: ' + tulisM(per('kategori'))];
+    if (M.length) { L.push(''); L.push('*Rincian:*'); M.forEach(function (r, i) { L.push((i + 1) + '. ' + r.nama + ' (' + (r.asal || '-') + ', ' + (r.gel || '-') + ') — ' + (r.kategori || '-') + (r.alasan ? ': ' + r.alasan : '') + ' · ' + String(r.tgl || '').slice(0, 10)); }); L.push(''); L.push('Kursi yang kosong dapat diisi peserta *waiting list* sesuai urutan nilai.'); }
+    M.forEach(function (r) { var h = fuHp(r.nd, r.nama); J.push({ nama: r.nama, nd: r.nd || r.np, hp: h.hp, ket: r.kategori || '', teks: fuPembuka() + '\nBapak/Ibu, kami Panitia SPMB ' + sek + '. Kami telah menerima dan mencatat pengunduran diri ananda *' + r.nama + '* (No. Pendaftaran ' + (r.nd || r.np) + ').\n\nUntuk arsip sekolah, mohon mengantarkan *surat pengunduran diri* yang ditandatangani orang tua/wali ke sekretariat SPMB.\n\nTerima kasih atas kepercayaan Bapak/Ibu kepada ' + sek + '. Semoga ananda sukses di sekolah pilihannya. Jazakumullahu khairan.' }); });
+    return { panitia: L.join('\n'), ortu: '', japri: J };
+  }
+  return { panitia: '', ortu: '', japri: [] };
+}
+VIEWS.v4followup = function (c) {
+  if (!isAdmin() || isHelpdesk()) { c.innerHTML = '<div class="empty">Halaman ini khusus admin.</div>'; return; }
+  var st = S.ui.fu || (S.ui.fu = { t: 'berkas', gel: '', batas: '', tes: '', link: '', mode: 'panitia' });
+  var gl = fuGelList(), R = fuSusun(st.t, { gel: st.gel, batas: st.batas, tes: st.tes, link: st.link, gelPilih: (st.t === 'gel1' || st.t === 'gel2') ? st.gel : '' });
+  var modes = [['panitia', 'Laporan grup panitia'], ['ortu', 'Pesan grup orang tua'], ['japri', 'Japri per orang tua (' + R.japri.length + ')']].filter(function (m) { return m[0] !== 'ortu' || R.ortu; });
+  if (!modes.some(function (m) { return m[0] === st.mode; })) st.mode = 'panitia';
+  var teks = st.mode === 'panitia' ? R.panitia : st.mode === 'ortu' ? R.ortu : '';
+  c.innerHTML = '<div class="page-head"><div class="grow"><p>Pesan WhatsApp <b>siap pakai</b> untuk menindaklanjuti setiap perkembangan SPMB. Angka & nama diambil langsung dari data terbaru; pesan boleh diedit sebelum disalin. Khusus admin.</p></div></div>' +
+    '<div class="card" data-fu><div class="card-b">' +
+    '<div class="row" style="flex-wrap:wrap;gap:6px">' + FU_TOPIK.map(function (t) { return '<button class="btn' + (st.t === t[0] ? ' btn-pri' : '') + '" data-fut="' + t[0] + '">' + ic(t[2]) + esc(t[1]) + '</button>'; }).join('') + '</div>' +
+    '<div class="form-grid mt12"><div><label class="lbl">Gelombang</label><select class="inp" data-fuo="gel"><option value="">' + ((st.t === 'gel1' || st.t === 'gel2') ? 'Otomatis (' + esc(fuGelCari(st.t === 'gel1' ? 1 : 2) || '-') + ')' : 'Semua gelombang') + '</option>' + gl.map(function (g) { return '<option' + (g === st.gel ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('') + '</select></div>' +
+    '<div><label class="lbl">Batas waktu (opsional)</label><input class="inp" type="date" data-fuo="batas" value="' + esc(st.batas) + '"></div>' +
+    '<div><label class="lbl">Jadwal tes (opsional)</label><input class="inp" data-fuo="tes" value="' + esc(st.tes) + '" placeholder="Sabtu, 10 Januari 2027 · 07.30 WIB"></div>' +
+    '<div><label class="lbl">Link portal (opsional)</label><input class="inp" data-fuo="link" value="' + esc(st.link) + '" placeholder="otomatis dari pengaturan hosting"></div></div>' +
+    '<div class="tabs mt12">' + modes.map(function (m) { return '<button class="' + (st.mode === m[0] ? 'on' : '') + '" data-fum="' + m[0] + '">' + esc(m[1]) + '</button>'; }).join('') + '</div>' +
+    (st.mode !== 'japri' ? '<div class="row mt8"><span class="small muted grow" data-fun>' + teks.length + ' karakter</span><button class="btn btn-pri" data-fucopy>' + ic('copy') + 'Salin pesan</button><button class="btn" data-fuopen>' + ic('wa') + 'Buka WhatsApp</button></div><textarea class="inp wa-pre mt8" rows="20" data-futxt>' + esc(teks) + '</textarea>' :
+      (R.japri.length ? '<div class="small muted mt8">Klik <b>Kirim WA</b> untuk membuka chat orang tua dengan pesan yang sudah terisi (nomor dari kolom NO HP ORANG TUA di Database Pendaftar Portal).</div><div class="tbl-wrap mt8" style="max-height:62vh"><table class="dt"><thead><tr><th class="nosort">No</th><th class="nosort">Calon siswa</th><th class="nosort">Keterangan</th><th class="nosort">No. HP</th><th class="nosort act">Aksi</th></tr></thead><tbody>' +
+        R.japri.map(function (j, i) { return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(j.nama) + '</b><div class="small muted">' + esc(j.nd || '') + '</div></td><td class="small">' + esc(j.ket || '') + '</td><td class="small">' + (j.hp ? esc(j.hp) : '<span class="badge b-amber">HP kosong</span>') + '</td><td class="act" style="white-space:nowrap"><button class="btn btn-sm" data-fujc="' + i + '">' + ic('copy') + 'Salin</button> <button class="btn btn-sm btn-pri" data-fujw="' + i + '"' + (j.hp ? '' : ' disabled') + '>' + ic('wa') + 'Kirim WA</button></td></tr>'; }).join('') + '</tbody></table></div>' :
+        '<div class="empty mt12">Tidak ada orang tua yang perlu dihubungi pada topik ini. ✓</div>')) +
+    '</div></div>';
+  var card = $('[data-fu]', c), ta = $('[data-futxt]', card);
+  if (ta) ta.oninput = function () { $('[data-fun]', card).textContent = ta.value.length + ' karakter (diedit)'; };
+  $$('[data-fuo]', card).forEach(function (el) { el.onchange = function () { st[el.dataset.fuo] = el.value.trim(); VIEWS.v4followup(c); }; });
+  card.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.fut) { st.t = b.dataset.fut; if (st.t === 'gel1' || st.t === 'gel2') st.gel = ''; VIEWS.v4followup(c); }
+    if (b.dataset.fum) { st.mode = b.dataset.fum; VIEWS.v4followup(c); }
+    if (b.hasAttribute('data-fucopy')) { copyText(ta.value); toast('Pesan disalin — tempel di WhatsApp.', 'ok'); }
+    if (b.hasAttribute('data-fuopen')) openUrl('https://wa.me/?text=' + encodeURIComponent(ta.value));
+    if (b.dataset.fujc != null) { copyText(R.japri[+b.dataset.fujc].teks); toast('Pesan untuk ' + R.japri[+b.dataset.fujc].nama + ' disalin.', 'ok'); }
+    if (b.dataset.fujw != null) { var j = R.japri[+b.dataset.fujw]; openUrl('https://wa.me/' + j.hp + '?text=' + encodeURIComponent(j.teks)); }
+  });
+};
+(function () {
+  TITLES.v4followup = 'Chat WA Follow Up Perkembangan SPMB';
+  var i = NAV.map(function (n) { return n.id; }).indexOf('laporanwa');
+  if (NAV.map(function (n) { return n.id; }).indexOf('v4followup') < 0) NAV.splice(i < 0 ? NAV.length : i + 1, 0, { id: 'v4followup', label: 'WA Follow Up SPMB', icon: 'wa', fu: true });
+  var asli = navAllowed;
+  navAllowed = function (n) { if (n.fu) return isAdmin() && !isHelpdesk() && !isExec(); return asli(n); };
 })();
 
 /* =====================================================================

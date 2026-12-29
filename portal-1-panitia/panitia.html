@@ -420,7 +420,7 @@ body::before{content:"";position:fixed;inset:calc(var(--latar-blur,0px) * -3);z-
 /* =====================================================================
    SPMB SMAIT AL-ITTIHAD — FRONTEND
    ===================================================================== */
-var FRONT_VERSION = '4.13.0';
+var FRONT_VERSION = '4.15.0';
 /** Versi server & tampilan dianggap cocok bila versi utamanya sama (mis. 4.6.x) — perbaikan kecil di server saja tidak memblokir login. */
 function verUtama(v) { return String(v || '').split('.').slice(0, 2).join('.'); }
 function verCocok(a, b) { return !!a && verUtama(a) === verUtama(b); }
@@ -9498,6 +9498,159 @@ VIEWS.v4followup = function (c) {
   if (NAV.map(function (n) { return n.id; }).indexOf('v4followup') < 0) NAV.splice(i < 0 ? NAV.length : i + 1, 0, { id: 'v4followup', label: 'WA Follow Up SPMB', icon: 'wa', fu: true });
   var asli = navAllowed;
   navAllowed = function (n) { if (n.fu) return isAdmin() && !isHelpdesk() && !isExec(); return asli(n); };
+})();
+
+
+/* ===================== v4.14: KANDIDAT BEASISWA ===================== */
+var BS_STATUS_CHIP = { KANDIDAT: ['Kandidat', 'b-blue'], DITETAPKAN: ['Ditetapkan', 'b-green'], 'TIDAK DITERIMA': ['Tidak diterima', 'b-red'] };
+function bsMuat() { return api('v4BeasiswaList', {}).then(function (r) { S.v4bs = r; S.v4bs.ta = S.ta; return r; }); }
+function bsPersen(p) { return String(Math.round(Number(p) * 100) / 100).replace('.', ',') + '%'; }
+VIEWS.v4beasiswa = function (c) {
+  if (!S.v4bs || S.v4bs.ta !== S.ta) {
+    c.innerHTML = '<div class="card"><div class="empty"><div class="spin" style="margin:0 auto 8px"></div>Memuat kandidat beasiswa & hasil seleksi…</div></div>';
+    bsMuat().then(function () { if (S.page === 'v4beasiswa') VIEWS.v4beasiswa(c); }).catch(fail); return;
+  }
+  var D = S.v4bs, st = S.ui.bs || (S.ui.bs = { q: '', cari: '', pilih: {}, f: 'Semua' }), bolehTandai = isWriter() && !isHelpdesk(), bolehTetap = isAdmin() && !isHelpdesk();
+  var rows = D.rows.filter(function (r) { return (st.f === 'Semua' || r.status === st.f) && (!st.q || (r.nama + ' ' + r.nd + ' ' + r.asal).toLowerCase().indexOf(st.q.toLowerCase()) >= 0); });
+  var n = function (s) { return D.rows.filter(function (r) { return r.status === s; }).length; }, tet = D.rows.filter(function (r) { return r.status === 'DITETAPKAN'; });
+  var totPot = tet.reduce(function (a, r) { return a + (r.du ? r.du.potongan : 0); }, 0), rata = tet.length ? tet.reduce(function (a, r) { return a + Number(r.persen || 0); }, 0) / tet.length : 0;
+  var nil = function (v) { return v === '' || v == null ? '<span class="muted">–</span>' : '<b>' + esc(String(v).replace('.', ',')) + '</b>'; };
+  var hasil = st.cari.trim().length >= 2 ? D.pilihan.filter(function (p) { return (p.nama + ' ' + p.nd + ' ' + p.asal).toLowerCase().indexOf(st.cari.toLowerCase()) >= 0; }).slice(0, 30) : [];
+  var npil = Object.keys(st.pilih).length;
+  c.innerHTML = '<div class="page-head"><div class="grow"><p>Peserta yang <b>ditandai sebagai kandidat beasiswa</b> wajib mengikuti <b>seluruh seleksi</b> (Tes Akademik, Al-Qur\'an & Ibadah, Wawancara siswa & orang tua) apa pun aturan gelombangnya. Hasilnya menjadi bahan pertimbangan; beasiswa yang <b>ditetapkan</b> (100%, 50%, atau persentase lain) otomatis menjadi <b>Potongan Khusus di Daftar Ulang</b>. Pendaftaran awal tetap sama.</p></div>' +
+    '<button class="btn" data-bsx>' + ic('sheet') + 'Excel</button><button class="btn" data-bsr>' + ic('refresh') + 'Muat ulang</button></div>' +
+    '<div class="grid g4" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">' + [['Kandidat', D.rows.length, 'semua yang ditandai', 'users', ''], ['Dalam pertimbangan', n('KANDIDAT'), 'belum ditetapkan', 'list', 'blue'], ['Ditetapkan', tet.length, tet.length ? 'rata-rata ' + bsPersen(rata) : 'belum ada', 'award', 'gold'], ['Tidak diterima', n('TIDAK DITERIMA'), 'hasil pertimbangan', 'x', ''], ['Total potongan daftar ulang', rp(totPot), 'dari beasiswa ditetapkan', 'wallet', 'blue']].map(function (k) { return '<div class="card kpi ' + k[4] + '"><div class="tag">' + ic(k[3]) + '</div><div class="lab">' + k[0] + '</div><div class="val num" style="font-size:' + (String(k[1]).length > 8 ? '19px' : '26px') + '">' + k[1] + '</div><div class="sub">' + k[2] + '</div></div>'; }).join('') + '</div>' +
+    (bolehTandai ? '<div class="card mt12"><div class="card-h"><h3>' + ic('plus') + ' Tandai kandidat beasiswa</h3><span class="grow"></span><span class="small muted">' + D.pilihan.length + ' peserta LUNAS tersedia</span></div><div class="card-b">' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><input class="inp" data-bscari placeholder="Ketik nama / No. Pendaftaran / asal sekolah (min. 2 huruf)…" value="' + esc(st.cari) + '" style="flex:1;min-width:260px"><input class="inp" data-bscat placeholder="Catatan (mis. prestasi olimpiade / keluarga kurang mampu)" style="flex:1;min-width:220px"><button class="btn btn-pri" data-bstandai' + (npil ? '' : ' disabled') + '>' + ic('check') + 'Tandai sebagai kandidat (' + npil + ')</button></div>' +
+      (hasil.length ? '<div class="tbl-wrap mt8" style="max-height:260px"><table class="dt"><tbody>' + hasil.map(function (p) { return '<tr><td style="width:34px"><input type="checkbox" data-bspil="' + esc(p.np) + '"' + (st.pilih[p.np] ? ' checked' : '') + '></td><td><b>' + esc(p.nama) + '</b> <span class="small muted">' + esc(p.nd || p.np) + '</span></td><td class="small">' + esc(p.asal || '') + (p.internal ? ' <span class="badge b-blue">Internal</span>' : '') + '</td><td class="small">' + esc(p.gel || '') + '</td></tr>'; }).join('') + '</tbody></table></div>' : (st.cari.trim().length >= 2 ? '<div class="small muted mt8">Tidak ada peserta LUNAS yang cocok (atau sudah menjadi kandidat).</div>' : '')) +
+      (npil ? '<div class="small mt8">Dipilih: ' + Object.keys(st.pilih).map(function (k) { return '<span class="badge b-green">' + esc(st.pilih[k]) + '</span>'; }).join(' ') + '</div>' : '') + '</div></div>' : '') +
+    (bolehTetap ? '<div class="card mt12"><div class="card-h"><h3>' + ic('gear') + ' Komponen biaya yang ditanggung beasiswa</h3></div><div class="card-b"><div class="row" style="gap:14px;flex-wrap:wrap">' + D.semuaKomp.map(function (k) { return '<label class="row" style="gap:6px"><input type="checkbox" data-bskomp="' + k + '"' + (D.komponen.indexOf(k) >= 0 ? ' checked' : '') + '>' + ({ UP: 'Uang Pangkal (UP)', SPP: 'SPP', SERAGAM: 'Seragam', BUKU: 'Buku' })[k] + '</label>'; }).join('') + '<button class="btn btn-sm" data-bskompsave>' + ic('check') + 'Simpan & hitung ulang daftar ulang</button></div><div class="small muted mt8">Contoh: beasiswa 50% dengan semua komponen = setengah dari tagihan yang harus dibayar (setelah diskon lain). Bila hanya UP dicentang, potongan hanya dari bagian UP.</div></div></div>' : '') +
+    '<div class="card mt12"><div class="card-h"><h3>' + ic('users') + ' Kandidat & hasil seleksi</h3><span class="grow"></span><select class="inp inp-sm" data-bsf style="width:auto">' + ['Semua', 'KANDIDAT', 'DITETAPKAN', 'TIDAK DITERIMA'].map(function (f) { return '<option' + (st.f === f ? ' selected' : '') + ' value="' + f + '">' + (f === 'Semua' ? 'Semua status' : BS_STATUS_CHIP[f][0]) + '</option>'; }).join('') + '</select><input class="inp inp-sm" data-bsq placeholder="Cari…" value="' + esc(st.q) + '" style="width:180px"></div>' +
+    (rows.length ? '<div class="tbl-wrap"><table class="dt"><thead><tr><th class="nosort">No</th><th class="nosort">Calon siswa</th><th class="nosort">Hadir</th><th class="nosort">Akademik</th><th class="nosort">Al-Qur\'an & Ibadah</th><th class="nosort">Wawancara</th><th class="nosort">Nilai akhir</th><th class="nosort">Kelulusan</th><th class="nosort">Survey ortu</th><th class="nosort">Beasiswa</th><th class="nosort">Daftar ulang</th><th class="nosort act">Aksi</th></tr></thead><tbody>' +
+      rows.map(function (r, i) {
+        var ch = BS_STATUS_CHIP[r.status] || [r.status, 'b-gray'];
+        return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(r.nama) + '</b>' + (r.mundur ? ' <span class="badge b-red">Mundur</span>' : '') + '<div class="small muted">' + esc(r.nd || r.np) + ' · ' + esc(r.gel || '') + '</div><div class="small">' + esc(r.asal || '') + (r.internal ? ' <span class="badge b-blue">Internal</span>' : '') + '</div>' + (r.catatan ? '<div class="small muted">“' + esc(r.catatan) + '”</div>' : '') + '</td>' +
+          '<td>' + (r.hadir ? '<span class="badge b-green">Hadir</span>' : '<span class="badge b-gray">Belum</span>') + '</td><td>' + nil(r.cbt) + '</td><td>' + nil(r.agama) + '</td><td>' + nil(r.waw) + (r.rekWaw ? '<div class="small muted">' + esc(r.rekWaw) + '</div>' : '') + '</td><td>' + nil(r.akhir) + '</td>' +
+          '<td>' + (r.kelulusan ? '<span class="badge ' + (/LULUS/.test(r.kelulusan) && !/TIDAK/.test(r.kelulusan) ? 'b-green' : /TIDAK/.test(r.kelulusan) ? 'b-red' : 'b-amber') + '">' + esc(r.kelulusan) + '</span>' : '<span class="muted">–</span>') + '</td>' +
+          '<td class="small">' + esc(r.survey || '–') + (r.komitmen ? '<div class="muted">' + esc(r.komitmen) + '</div>' : '') + '</td>' +
+          '<td><span class="badge ' + ch[1] + '">' + esc(ch[0]) + '</span>' + (r.status === 'DITETAPKAN' ? '<div style="font-size:18px;font-weight:800;margin-top:2px">' + bsPersen(r.persen) + '</div>' : '') + (r.atTetap && r.status !== 'KANDIDAT' ? '<div class="small muted">' + esc(String(r.atTetap).slice(0, 10)) + ' · ' + esc(r.olehTetap || '') + '</div>' : '') + '</td>' +
+          '<td class="small">' + (r.du ? 'Potongan <b>' + rp(r.du.potongan) + '</b><br>Tagihan ' + rp(r.du.total) + '<br><span class="muted">' + esc(r.du.status) + '</span>' : '<span class="muted">belum daftar ulang</span>') + '</td>' +
+          '<td class="act" style="white-space:nowrap">' + (bolehTetap ? '<button class="btn btn-sm btn-pri" data-bstet="' + esc(r.np) + '">' + ic('award') + 'Tetapkan</button> ' : '') + (bolehTandai ? '<button class="btn btn-ghost btn-sm" data-bsbatal="' + esc(r.np) + '" title="Batalkan kandidat">' + ic('x') + '</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : '<div class="empty">' + (D.rows.length ? 'Tidak ada kandidat yang cocok dengan filter.' : 'Belum ada kandidat beasiswa. Tandai peserta lewat kotak di atas.') + '</div>') + '</div>';
+  var rr = function () { VIEWS.v4beasiswa(c); };
+  var muatUlang = function (r) { S.v4bs = r.data; S.v4bs.ta = S.ta; rr(); };
+  var ci = $('[data-bscari]', c); if (ci) { ci.oninput = function () { st.cari = ci.value; var pos = ci.selectionStart; rr(); var n2 = $('[data-bscari]', c); if (n2) { n2.focus(); try { n2.setSelectionRange(pos, pos); } catch (e) { /* abaikan */ } } }; }
+  var qi = $('[data-bsq]', c); if (qi) qi.onchange = function () { st.q = qi.value.trim(); rr(); };
+  var fi = $('[data-bsf]', c); if (fi) fi.onchange = function () { st.f = fi.value; rr(); };
+  c.onclick = function (e) {
+    var cb = e.target.closest('[data-bspil]'); if (cb) { var p = D.pilihan.filter(function (x) { return x.np === cb.dataset.bspil; })[0]; if (cb.checked) st.pilih[p.np] = p.nama; else delete st.pilih[p.np]; rr(); return; }
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-bsr')) { S.v4bs = null; rr(); }
+    if (b.hasAttribute('data-bstandai')) {
+      var nps = Object.keys(st.pilih); if (!nps.length) return;
+      loading(true, 'Menandai kandidat beasiswa…');
+      api('v4BeasiswaTandai', { nps: nps, catatan: ($('[data-bscat]', c) || {}).value || '' }).then(function (r) { loading(false); st.pilih = {}; st.cari = ''; toast(r.ditambah + ' peserta ditandai sebagai kandidat beasiswa — wajib mengikuti seluruh seleksi.', 'ok'); muatUlang(r); }).catch(fail);
+    }
+    if (b.dataset.bsbatal) {
+      var r0 = D.rows.filter(function (x) { return x.np === b.dataset.bsbatal; })[0];
+      var M = modal({ title: 'Batalkan kandidat beasiswa', body: '<p>Batalkan <b>' + esc(r0.nama) + '</b> sebagai kandidat beasiswa? Aturan tes gelombang kembali berlaku dan potongan beasiswa di daftar ulang (bila ada) dihapus.</p>', foot: '<button class="btn" data-x>Batal</button><button class="btn btn-danger" data-ok>Ya, batalkan</button>' });
+      M.el.onclick = function (ev) { var bb = ev.target.closest('button'); if (!bb) return; if (bb.hasAttribute('data-x')) M.close(); if (bb.hasAttribute('data-ok')) { M.close(); loading(true, 'Membatalkan…'); api('v4BeasiswaTandai', { nps: [r0.np], tandai: false }).then(function (r) { loading(false); toast('Kandidat dibatalkan.', 'ok'); muatUlang(r); }).catch(fail); } };
+    }
+    if (b.dataset.bstet) bsTetapkan(D.rows.filter(function (x) { return x.np === b.dataset.bstet; })[0], muatUlang);
+    if (b.hasAttribute('data-bskompsave')) {
+      var k = $$('[data-bskomp]', c).filter(function (x) { return x.checked; }).map(function (x) { return x.dataset.bskomp; });
+      loading(true, 'Menyimpan & menghitung ulang daftar ulang…'); api('v4BeasiswaAtur', { komponen: k }).then(function (r) { loading(false); toast('Komponen beasiswa disimpan · ' + r.duDiperbarui + ' baris daftar ulang dihitung ulang.', 'ok'); muatUlang(r); }).catch(fail);
+    }
+    if (b.hasAttribute('data-bsx')) {
+      xlRun(function (wb) {
+        xlSheet(wb, { name: 'Kandidat Beasiswa', title: 'KANDIDAT BEASISWA SPMB · TA ' + S.ta, cols: [{ h: 'NO', k: 'no', t: 'int', w: 6 }, { h: 'NO. PENDAFTARAN', k: 'nd', t: 'text', w: 16 }, { h: 'NAMA', k: 'nama', t: 'text', w: 30 }, { h: 'GELOMBANG', k: 'gel', t: 'text', w: 16 }, { h: 'ASAL SEKOLAH', k: 'asal', t: 'text', w: 26 }, { h: 'HADIR', k: 'hadir', t: 'text', w: 8 }, { h: 'NILAI AKADEMIK', k: 'cbt', t: 'text', w: 12 }, { h: "NILAI AL-QUR'AN & IBADAH", k: 'agama', t: 'text', w: 14 }, { h: 'NILAI WAWANCARA', k: 'waw', t: 'text', w: 12 }, { h: 'NILAI AKHIR', k: 'akhir', t: 'text', w: 10 }, { h: 'KELULUSAN', k: 'kelulusan', t: 'text', w: 14 }, { h: 'SURVEY ORTU', k: 'survey', t: 'text', w: 16 }, { h: 'STATUS BEASISWA', k: 'status', t: 'text', w: 16 }, { h: 'PERSEN', k: 'persen', t: 'text', w: 8 }, { h: 'POTONGAN DAFTAR ULANG', k: 'pot', t: 'money', w: 16 }, { h: 'CATATAN', k: 'catatan', t: 'text', w: 30 }],
+          rows: D.rows.map(function (r, i) { return { no: i + 1, nd: r.nd, nama: r.nama, gel: r.gel, asal: r.asal, hadir: r.hadir ? 'Ya' : 'Belum', cbt: r.cbt, agama: r.agama, waw: r.waw, akhir: r.akhir, kelulusan: r.kelulusan, survey: r.survey, status: (BS_STATUS_CHIP[r.status] || [r.status])[0], persen: r.persen ? bsPersen(r.persen) : '', pot: r.du ? r.du.potongan : '', catatan: r.catatan }; }) });
+        return 'Kandidat_Beasiswa_' + String(S.ta).replace('/', '-') + '.xlsx';
+      }, null, 'Excel kandidat beasiswa terunduh.');
+    }
+  };
+};
+function bsTetapkan(r, selesai) {
+  var cur = r.status === 'DITETAPKAN' ? Number(r.persen) : 100, preset = [100, 75, 50, 25];
+  var M = modal({ title: 'Penetapan beasiswa — ' + r.nama, body:
+    '<div class="small muted">' + esc(r.nd || r.np) + ' · ' + esc(r.gel || '') + ' · ' + esc(r.asal || '') + '</div>' +
+    '<div class="grid g4 mt8" style="gap:6px">' + [['Akademik', r.cbt], ["Al-Qur'an & Ibadah", r.agama], ['Wawancara', r.waw], ['Nilai akhir', r.akhir]].map(function (k) { return '<div class="card kpi" style="padding:8px 10px"><div class="lab">' + k[0] + '</div><div class="val num" style="font-size:20px">' + esc(k[1] === '' || k[1] == null ? '–' : String(k[1]).replace('.', ',')) + '</div></div>'; }).join('') + '</div>' +
+    '<div class="small mt8">Kelulusan: <b>' + esc(r.kelulusan || 'belum diputuskan') + '</b> · Survey ortu: <b>' + esc(r.survey || '–') + '</b>' + (r.komitmen ? ' (' + esc(r.komitmen) + ')' : '') + '</div>' +
+    '<label class="lbl mt12">Keputusan</label><div class="row" style="gap:6px;flex-wrap:wrap">' + [['DITETAPKAN', 'Tetapkan beasiswa'], ['TIDAK DITERIMA', 'Tidak diterima'], ['KANDIDAT', 'Masih dipertimbangkan']].map(function (s) { return '<label class="row" style="gap:6px;border:1px solid var(--line);border-radius:10px;padding:6px 10px"><input type="radio" name="bs-st" value="' + s[0] + '"' + ((r.status === 'KANDIDAT' ? 'DITETAPKAN' : r.status) === s[0] ? ' checked' : '') + '>' + s[1] + '</label>'; }).join('') + '</div>' +
+    '<div data-bspersen><label class="lbl mt12">Besar beasiswa</label><div class="row" style="gap:6px;flex-wrap:wrap">' + preset.map(function (p) { return '<button class="btn btn-sm' + (cur === p ? ' btn-pri' : '') + '" data-bsp="' + p + '">' + (p === 100 ? 'Penuh 100%' : p + '%') + '</button>'; }).join('') + '<span class="row" style="gap:4px">Lainnya <input class="inp inp-sm" type="number" min="1" max="100" step="0.5" data-bspin value="' + cur + '" style="width:90px">%</span></div>' +
+    '<div class="small muted mt8">Potongan dihitung otomatis di Daftar Ulang dari komponen yang ditanggung (' + esc(S.v4bs.komponen.join(', ')) + ').' + (r.du ? ' Tagihan saat ini ' + rp(r.du.total) + (r.du.potongan ? ' (sudah termasuk potongan ' + rp(r.du.potongan) + ')' : '') + '.' : ' Akan berlaku saat data daftar ulang dibuat.') + '</div></div>' +
+    '<label class="lbl mt12">Catatan keputusan (opsional)</label><input class="inp" data-bscat2 value="' + esc(r.catatan || '') + '" placeholder="mis. hasil rapat beasiswa 10 Februari">',
+    foot: '<button class="btn" data-x>Batal</button><button class="btn btn-pri" data-ok>' + ic('check') + 'Simpan keputusan</button>' });
+  var ubahSt = function () { var v = ($('[name="bs-st"]:checked', M.el) || {}).value; $('[data-bspersen]', M.el).style.display = v === 'DITETAPKAN' ? '' : 'none'; };
+  $$('[name="bs-st"]', M.el).forEach(function (x) { x.onchange = ubahSt; }); ubahSt();
+  M.el.onclick = function (ev) {
+    var bb = ev.target.closest('button'); if (!bb) return;
+    if (bb.dataset.bsp) { $('[data-bspin]', M.el).value = bb.dataset.bsp; $$('[data-bsp]', M.el).forEach(function (x) { x.classList.toggle('btn-pri', x === bb); }); }
+    if (bb.hasAttribute('data-x')) M.close();
+    if (bb.hasAttribute('data-ok')) {
+      var stt = ($('[name="bs-st"]:checked', M.el) || {}).value, ps = $('[data-bspin]', M.el).value;
+      M.close(); loading(true, 'Menyimpan keputusan & menghitung ulang daftar ulang…');
+      api('v4BeasiswaTetapkan', { np: r.np, status: stt, persen: ps, catatan: $('[data-bscat2]', M.el).value }).then(function (res) { loading(false); toast(stt === 'DITETAPKAN' ? 'Beasiswa ' + String(ps).replace('.', ',') + '% ditetapkan untuk ' + r.nama + (res.duDiperbarui ? ' · daftar ulang diperbarui.' : '.') : 'Keputusan disimpan.', 'ok'); selesai(res); }).catch(fail);
+    }
+  };
+}
+(function () {
+  TITLES.v4beasiswa = 'Kandidat Beasiswa';
+  var ids = NAV.map(function (n) { return n.id; }), i = ids.indexOf('kelulusan');
+  if (ids.indexOf('v4beasiswa') < 0) NAV.splice(i < 0 ? NAV.length : i + 1, 0, { id: 'v4beasiswa', label: 'Kandidat Beasiswa', icon: 'award', bs: true });
+  var asli = navAllowed;
+  navAllowed = function (n) { if (n.bs) return (isWriter() || isAdmin() || isHelpdesk()) && !isExec() && !(typeof isTes === 'function' && isTes()); return asli(n); };
+})();
+
+/* ===================== v4.14: PERBAIKAN BUG PINTAR + CATATAN PEMELIHARAAN (Pantau Kendala) ===================== */
+var PM_CHIP = { Perbaikan: 'b-green', Pembersihan: 'b-blue', Pembaruan: 'b-amber' };
+function pmCard(D, admin) {
+  var dg = D.diagnosa || { total: 0, jenis: [] };
+  return '<div class="card mb12" data-pm><div class="card-h"><h3>' + ic('shield') + ' Perbaikan bug oleh admin</h3><span class="grow"></span>' +
+    '<span class="badge ' + (dg.total ? 'b-red' : 'b-green') + '" style="font-size:13px">' + (dg.total ? dg.total + ' kendala aktif' : '0 kendala aktif ✓') + '</span></div><div class="card-b">' +
+    (dg.jenis.length ? '<div class="tbl-wrap"><table class="dt"><thead><tr><th class="nosort">Jenis</th><th class="nosort">Jumlah</th><th class="nosort">Contoh</th><th class="nosort">Tindakan otomatis</th>' + (admin ? '<th class="nosort act"></th>' : '') + '</tr></thead><tbody>' +
+      dg.jenis.map(function (j) { return '<tr><td><b>' + esc(j.label) + '</b></td><td><b>' + j.n + '</b></td><td class="small muted">' + esc(j.contoh) + '</td><td class="small">' + esc(j.rencana) + '</td>' + (admin ? '<td class="act"><button class="btn btn-sm" data-pmfix="' + esc(j.jenis) + '">' + ic('shield') + 'Perbaiki</button></td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>' :
+      '<div class="empty" style="padding:14px">Tidak ada kendala aktif. Sistem bersih.</div>') +
+    (admin ? '<div class="row mt12" style="gap:8px;flex-wrap:wrap"><button class="btn btn-pri" data-pmall>' + ic('shield') + (dg.total ? 'Perbaiki semua & jadikan 0 (' + dg.total + ')' : 'Jalankan pemeliharaan menyeluruh') + '</button><button class="btn" data-pmclean>' + ic('refresh') + 'Bersihkan cache</button><span class="small muted grow">Tidak ada data yang dihapus: log yang ditangani dipindah ke sheet <b>Log_Kendala_Arsip</b> (' + (D.arsip || 0) + ' baris tersimpan).</span></div>' : '') +
+    '<div data-pmout></div></div></div>' +
+    '<div class="card mb12"><div class="card-h"><h3>' + ic('list') + ' Catatan pemeliharaan</h3><span class="grow"></span><span class="small muted">Pembersihan · Pembaruan · Perbaikan</span></div>' +
+    (D.rows.length ? '<div class="tbl-wrap" style="max-height:320px"><table class="dt"><thead><tr><th class="nosort">Waktu</th><th class="nosort">Jenis</th><th class="nosort">Catatan</th><th class="nosort">Oleh</th><th class="nosort">Versi</th></tr></thead><tbody>' +
+      D.rows.map(function (r) { return '<tr><td class="small" style="white-space:nowrap">' + esc(r.w) + '</td><td><span class="badge ' + (PM_CHIP[r.j] || 'b-gray') + '">' + esc(r.j) + '</span></td><td><b>' + esc(r.t) + '</b>' + (r.d ? '<details class="small muted"><summary>rincian</summary><pre style="white-space:pre-wrap;margin:4px 0">' + esc(r.d) + '</pre></details>' : '') + '</td><td class="small">' + esc(r.u || '') + '</td><td class="small">v' + esc(r.v || '') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty">Belum ada catatan.</div>') + '</div>';
+}
+function pmPasang(c) {
+  var admin = isAdmin() && !isHelpdesk();
+  (S.v4pm && S.v4pm.ta === S.ta ? Promise.resolve(S.v4pm) : api('v4Pemeliharaan', {}).then(function (r) { r.ta = S.ta; S.v4pm = r; return r; })).then(function (D) {
+    if (S.page !== 'v4pantau') return;
+    var old = $('[data-pm-wrap]', c); if (old) old.remove();
+    // panel ditempatkan tepat di atas "Ringkasan masalah" (bagian laporan bug)
+    var rk = $$('.card h3', c).filter(function (h) { return /Ringkasan masalah/.test(h.textContent); })[0], anchor = rk ? rk.closest('.card') : null;
+    var w = document.createElement('div'); w.setAttribute('data-pm-wrap', ''); w.innerHTML = pmCard(D, admin);
+    if (anchor) anchor.parentNode.insertBefore(w, anchor); else c.appendChild(w);
+    w.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var jalan = function (payload, label) {
+        loading(true, label);
+        api(payload.bersih ? 'v4Bersihkan' : 'v4BugPerbaiki', payload).then(function (r) {
+          loading(false);
+          if (payload.bersih) toast('Cache dibersihkan · ' + r.peserta + ' peserta dibaca ulang.', 'ok');
+          else toast(r.ditangani + ' kendala ditangani · sisa ' + r.sisa + (r.sisa ? '' : ' ✓'), r.ok ? 'ok' : 'warn');
+          S.v4pt = null; S.v4pm = null; VIEWS.v4pantau(c);
+          if (!payload.bersih) setTimeout(function () { var o = $('[data-pmout]', c); if (o) o.innerHTML = '<div class="mt12 small"><b>Langkah yang dijalankan (' + Math.round(r.ms / 100) / 10 + ' dtk):</b><ul style="margin:4px 0 0 18px">' + r.langkah.map(function (l) { return '<li>' + (l.ok ? '✓' : '✗') + ' ' + esc(l.t) + (l.r ? ' — <span class="muted">' + esc(l.r) + '</span>' : '') + '</li>'; }).join('') + '</ul></div>'; }, 1500);
+        }).catch(fail);
+      };
+      if (b.dataset.pmfix) jalan({ jenis: [b.dataset.pmfix] }, 'Memperbaiki: ' + b.closest('tr').querySelector('b').textContent + '…');
+      if (b.hasAttribute('data-pmall')) jalan({ penuh: true }, 'Menjalankan perbaikan menyeluruh…');
+      if (b.hasAttribute('data-pmclean')) jalan({ bersih: true }, 'Membersihkan cache…');
+    };
+  }).catch(function () { /* panel opsional */ });
+}
+(function () {
+  var asli = VIEWS.v4pantau;
+  VIEWS.v4pantau = function (c) {
+    asli(c);
+    if (!S.v4pt || S.v4pt.ta !== S.ta) return; // masih memuat; dipanggil ulang setelah data siap
+    pmPasang(c);
+  };
 })();
 
 /* =====================================================================

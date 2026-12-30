@@ -123,7 +123,7 @@ body::before{content:"";position:fixed;inset:calc(var(--latar-blur,0px) * -3);z-
    Portal 2: Calon Siswa & Orang Tua · Portal 3: CBT Akademik
    Backend: Google Apps Script (doPost JSON API / google.script.run)
    ===================================================================== */
-var APP_V = '4.20.0';
+var APP_V = '4.21.0';
 (function () { try { var pref = localStorage.getItem('spmb_motion'), rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; if (pref === '1' || (pref !== '0' && !rm && !navigator.webdriver)) document.documentElement.classList.add('v4-motion'); } catch (e) { /* abaikan */ } })();
 var LOGO = window.SPMB_LOGO || { spmb: '', ykpi: '', fav: '' };
 /** Latar motif: tingkat blur (px) & kepekatan (%) diatur panitia di Kontrol Operasional; disimpan di perangkat agar langsung tampil. */
@@ -730,7 +730,7 @@ function psAgenda(P) {
   return '<div class="my-1 grid gap-0.5">' + A.map(function (a) { return '<div class="flex flex-wrap gap-x-1"><span class="font-semibold">' + esc(a.nama) + ':</span><span>' + esc(a.teks) + '</span></div>'; }).join('') + '</div>';
 }
 function psWawInfo(P) {
-  var w = P.waw || {}, f = function (x, lab) { return x ? '<div>' + lab + ': <b>' + esc(x.ruang || 'menyusul') + '</b>' + (x.mulai ? ' · pukul ' + esc(String(x.mulai).replace(':', '.')) : '') + '</div>' : ''; };
+  var w = P.waw || {}, f = function (x, lab) { return x ? '<div>' + lab + ': <b>' + esc(x.ruang || 'menyusul') + '</b>' + (x.mulai ? ' · pukul ' + esc(String(x.mulai).replace(':', '.')) : '') + (x.sesi ? ' · sesi ' + esc(String(x.sesi).split(' · ')[0].toLowerCase()) : '') + '</div>' : ''; };
   var h = f(w.s, 'Wawancara siswa') + f(w.o, 'Wawancara orang tua');
   return h || '<div class="text-slate-500">Ruang wawancara siswa & orang tua diumumkan setelah pembagian pewawancara.</div>';
 }

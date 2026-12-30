@@ -70,6 +70,19 @@ body::before{content:"";position:fixed;inset:calc(var(--latar-blur,0px) * -3);z-
   .noselect{-webkit-user-select:none;user-select:none}
   .q-text img{max-width:100%;height:auto}
   .fade-in{animation:fi .25s ease}@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+  /* v4.17 gerak halus portal (otomatis mati bila "kurangi gerakan" aktif) */
+  html.v4-motion main.v4-enter>*,html.v4-motion main.v4-enter .card{animation:v4up .55s cubic-bezier(.22,1,.36,1) both}
+  html.v4-motion main.v4-enter>*:nth-child(2),html.v4-motion main.v4-enter .card:nth-child(2){animation-delay:.06s}
+  html.v4-motion main.v4-enter>*:nth-child(3),html.v4-motion main.v4-enter .card:nth-child(3){animation-delay:.12s}
+  html.v4-motion main.v4-enter>*:nth-child(4),html.v4-motion main.v4-enter .card:nth-child(4){animation-delay:.18s}
+  html.v4-motion main.v4-enter>*:nth-child(n+5),html.v4-motion main.v4-enter .card:nth-child(n+5){animation-delay:.24s}
+  html.v4-motion .card{transition:transform .25s cubic-bezier(.22,1,.36,1),box-shadow .25s ease}
+  html.v4-motion button.card:hover{box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 14px 34px rgba(11,110,79,.14)}
+  html.v4-motion .btn-pri:hover{box-shadow:0 6px 18px rgba(11,110,79,.28)}
+  html.v4-motion .mac-item{transition:background .18s,transform .18s}html.v4-motion .mac-item:active{transform:scale(.98)}
+  html.v4-motion [role=progressbar]>*,html.v4-motion .prog-fill{transition:width .7s cubic-bezier(.22,1,.36,1)}
+  @keyframes v4up{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:none}}
+  @media print{html.v4-motion main.v4-enter *{animation:none!important}}
   #print-root{display:none}
   @media print{
     @page{size:A4;margin:12mm}
@@ -110,7 +123,8 @@ body::before{content:"";position:fixed;inset:calc(var(--latar-blur,0px) * -3);z-
    Portal 2: Calon Siswa & Orang Tua · Portal 3: CBT Akademik
    Backend: Google Apps Script (doPost JSON API / google.script.run)
    ===================================================================== */
-var APP_V = '4.16.0';
+var APP_V = '4.20.0';
+(function () { try { var pref = localStorage.getItem('spmb_motion'), rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; if (pref === '1' || (pref !== '0' && !rm && !navigator.webdriver)) document.documentElement.classList.add('v4-motion'); } catch (e) { /* abaikan */ } })();
 var LOGO = window.SPMB_LOGO || { spmb: '', ykpi: '', fav: '' };
 /** Latar motif: tingkat blur (px) & kepekatan (%) diatur panitia di Kontrol Operasional; disimpan di perangkat agar langsung tampil. */
 function terapkanLatar(l) {
@@ -333,6 +347,7 @@ function go(view, arg) {
   try { history.replaceState(null, '', location.pathname + (view === home ? '' : '?portal=' + view) + (params().api ? (view === home ? '?' : '&') + 'api=' + encodeURIComponent(params().api) : '')); } catch (e) { /* GAS iframe */ }
   window.scrollTo(0, 0);
   var R = { landing: renderLanding, portal1: renderPortal1, absensi: renderAbsensi, interviewer: renderInterviewer, peserta: renderPeserta, cbt: renderCbt };
+  S.__masuk = 2; // v4.17: animasi masuk halus untuk 2 kali mount pertama setelah pindah halaman (mis. layar muat → isi)
   (R[view] || renderLanding)(arg);
 }
 function shell(inner, opt) {
@@ -355,6 +370,7 @@ function mount(html, opt) {
   if (L && opt.back && !opt.onBack && (S.view === L || !opt.backTo || LOCK_VIEWS[L].indexOf(opt.backTo) < 0)) opt.back = false;
   if (L && !opt.sub) opt.sub = LOCK_TITLE[L] + (S.info && S.info.ta ? ' · TA ' + S.info.ta : '');
   $('#app').innerHTML = shell(html, opt);
+  if (S.__masuk > 0 && document.documentElement.classList.contains('v4-motion')) { S.__masuk--; var mn = $('#app main'); if (mn) mn.classList.add('v4-enter'); }
   var b = $('#nav-back'); if (b) b.onclick = opt.onBack || function () { go(opt.backTo || 'landing'); };
   icons();
 }
@@ -705,7 +721,18 @@ function absenManualByNo(no) {
 /** Portal siswa: tes yang diikuti Ananda sesuai pengaturan gelombang (internal Gel 1 tidak ikut tes akademik & agama). */
 function psTesList(P) {
   var t = P.tes || { akademik: true, agama: true };
-  return [['Tes Akademik (CBT)', t.akademik], ['Tes Al-Qur\'an & Ibadah', t.agama], ['Wawancara Siswa & Orang Tua', true]];
+  return [['Tes Akademik (CBT)', t.akademik], ['Psikotes', t.psikotes !== false], ['Tes Al-Qur\'an & Ibadah', t.agama], ['Wawancara Siswa & Orang Tua', true]];
+}
+/** v4.17: ruang wawancara mengikuti pewawancara (diacak panitia) — tampil setelah pembagian. */
+/** v4.18: agenda tes per kegiatan (CBT, Psikotes, Al-Qur'an & Ibadah, Wawancara) sesuai tes yang diikuti. */
+function psAgenda(P) {
+  var A = P.agenda || []; if (!A.length) return '';
+  return '<div class="my-1 grid gap-0.5">' + A.map(function (a) { return '<div class="flex flex-wrap gap-x-1"><span class="font-semibold">' + esc(a.nama) + ':</span><span>' + esc(a.teks) + '</span></div>'; }).join('') + '</div>';
+}
+function psWawInfo(P) {
+  var w = P.waw || {}, f = function (x, lab) { return x ? '<div>' + lab + ': <b>' + esc(x.ruang || 'menyusul') + '</b>' + (x.mulai ? ' · pukul ' + esc(String(x.mulai).replace(':', '.')) : '') + '</div>' : ''; };
+  var h = f(w.s, 'Wawancara siswa') + f(w.o, 'Wawancara orang tua');
+  return h || '<div class="text-slate-500">Ruang wawancara siswa & orang tua diumumkan setelah pembagian pewawancara.</div>';
 }
 function psTesInfo(P) {
   var t = P.tes; if (!t) return '';
@@ -1258,7 +1285,7 @@ function psMain() {
   var side = '<aside class="mac-side min-w-0 rounded-xl p-3 md:sticky md:top-[68px]">' +
     '<div class="flex items-center gap-3 px-1 pb-3"><div class="h-14 w-[42px] shrink-0 overflow-hidden rounded-lg bg-slate-200 ring-1 ring-black/5">' + (st.foto ? '<img src="' + st.foto + '" class="h-full w-full object-cover">' : '<div class="flex h-full items-center justify-center text-slate-400"><i data-lucide="user"></i></div>') + '</div>' +
     '<div class="min-w-0 flex-1"><div class="truncate text-[13.5px] font-bold">' + esc(P.nama) + '</div><div class="truncate text-[11.5px] text-slate-500">' + esc(P.np) + ' · ' + esc(P.gel) + '</div><div class="truncate text-[11.5px] text-slate-500">' + esc(P.asal) + '</div></div></div>' +
-    (P.jadwal ? '<div class="mx-1 mb-3 rounded-lg bg-white/80 p-2 text-[11.5px] ring-1 ring-black/5"><div class="font-semibold text-emerald-800"><i data-lucide="calendar-days"></i> Jadwal tes</div><div>' + esc(P.jadwal) + '</div>' + (P.ruang ? '<div>Ruang: <b>' + esc(P.ruang) + '</b></div>' : '') + '</div>' : '') +
+    (P.jadwal ? '<div class="mx-1 mb-3 rounded-lg bg-white/80 p-2 text-[11.5px] ring-1 ring-black/5"><div class="font-semibold text-emerald-800"><i data-lucide="calendar-days"></i> Jadwal tes</div><div>' + esc(P.jadwal) + '</div>' + psAgenda(P) + (P.ruang ? '<div>Ruang tes: <b>' + esc(P.ruang) + '</b> <span class="text-slate-500">(CBT, Psikotes, Al-Qur\'an & Ibadah)</span></div>' : '') + psWawInfo(P) + '</div>' : '') +
     psTesInfo(P) +
     '<div class="px-1"><div class="flex justify-between text-[11px] font-semibold text-slate-500"><span>Kelengkapan berkas</span><span>' + (lock ? 'FINAL' : done + '/4') + '</span></div><div class="mt-1 h-1.5 overflow-hidden rounded-full bg-black/10"><div class="h-full rounded-full bg-emerald-500 transition-all" style="width:' + (lock ? 100 : done * 25) + '%"></div></div></div>' +
     '<div class="mt-3 px-2 text-[11px] font-semibold text-slate-500">Berkas Seleksi</div>' +
@@ -1266,6 +1293,7 @@ function psMain() {
     steps.map(function (x, i) { return '<div class="min-w-[190px] md:min-w-0">' + item(x[0], x[1], (i + 1) + '. ' + x[2], esc(x[3]), stIc(x[3]), x[3] === 'Selesai' ? 'bg-emerald-100 text-emerald-700' : 'bg-white text-slate-500 ring-1 ring-black/5') + '</div>'; }).join('') +
     '</nav><div class="mt-3 px-2 text-[11px] font-semibold text-slate-500">Dokumen</div><nav class="mt-1 flex gap-1 overflow-x-auto md:flex-col md:overflow-visible"><div class="min-w-[190px] md:min-w-0">' +
     item('dok', lock ? 'id-card' : 'lock', 'Kartu & Dokumen', lock ? 'Kartu terbit · preview & unduh' : done + '/4 selesai', lock ? '<i data-lucide="badge-check" class="text-emerald-600"></i>' : '', lock ? 'bg-emerald-600 text-white' : 'bg-white text-slate-400 ring-1 ring-black/5') + '</div></nav>' +
+    (psBsTampil(st) ? '<div class="mt-3 px-2 text-[11px] font-semibold text-slate-500">Program</div><nav class="mt-1 flex gap-1 overflow-x-auto md:flex-col md:overflow-visible"><div class="min-w-[190px] md:min-w-0">' + item('bs', 'award', 'Beasiswa', st.beasiswa.rec ? esc(st.beasiswa.rec.tampil) : (st.beasiswa.buka ? 'Pengajuan dibuka' : 'Informasi'), !st.beasiswa.rec ? '' : st.beasiswa.rec.status === 'DIAJUKAN' ? '<i data-lucide="clock" class="text-amber-500"></i>' : st.beasiswa.rec.status === 'DITOLAK' ? '<i data-lucide="x-circle" class="text-rose-500"></i>' : '<i data-lucide="check-circle-2" class="text-emerald-600"></i>', st.beasiswa.rec ? 'bg-amber-100 text-amber-700' : 'bg-white text-amber-600 ring-1 ring-black/5') + '</div></nav>' : '') +
     '<button class="mac-item mt-3 text-rose-600" id="ps-out"><span class="ic bg-white ring-1 ring-black/5"><i data-lucide="log-out"></i></span><span>Keluar</span></button></aside>';
   mount('<div class="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[270px_minmax(0,1fr)]">' + side + '<section class="min-w-0">' +
     (lock ? '<div class="mb-3 rounded-xl bg-emerald-700 p-3 text-sm text-white shadow-sm"><i data-lucide="lock"></i> Berkas sudah <b>FINAL / LOCKED</b>. Formulir hanya dapat dibaca agar identik dengan data di layar pewawancara. Bila ada kesalahan, hubungi panitia untuk membuka kunci.</div>' : '') +
@@ -1277,7 +1305,8 @@ function psMain() {
   $$('[data-tab]').forEach(function (b) { b.onclick = function () { S.psTab = b.dataset.tab; psMain(); window.scrollTo({ top: 0, behavior: 'smooth' }); }; });
   try {
     if (!S.ps.angket) throw new Error('angket belum dimuat');
-    ({ rh: psRH, angket: psAngketSiswa, ortu: psOrtu, pakta: psPakta, dok: psDok })[S.psTab]();
+    if (S.psTab === 'bs' && !psBsTampil(st)) S.psTab = 'rh';
+    ({ rh: psRH, angket: psAngketSiswa, ortu: psOrtu, pakta: psPakta, dok: psDok, bs: psBeasiswa })[S.psTab]();
   } catch (eT) { psPulihkan(eT); }
 }
 /* ---- panduan untuk orang tua & siswa ---- */
@@ -1685,6 +1714,39 @@ function psPakta() {
     psSave('PAKTA', pkData(setuju), true, this, $('#pk-msg'));
   };
   if ($('#pk-ubah')) $('#pk-ubah').onclick = function () { psSave('PAKTA', pkData((st.info.pakta || []).map(function () { return true; })), true, this, $('#pk-msg')); };
+}
+/* ---- v4.20: Pengajuan beasiswa mandiri ---- */
+function psBsTampil(st) { var b = st && st.beasiswa; return !!(b && (b.buka || b.rec || b.ditutup)); }
+function psBeasiswa() {
+  var st = S.ps, B = st.beasiswa || {}, R = B.rec, ro = !!st.ro, bolehAjukan = B.buka && (!R || R.status === 'DITOLAK');
+  var warna = !R ? '' : R.status === 'DITOLAK' ? 'bg-rose-50 ring-rose-200 text-rose-900' : R.status === 'DIAJUKAN' ? 'bg-amber-50 ring-amber-200 text-amber-900' : 'bg-emerald-50 ring-emerald-200 text-emerald-900';
+  var h = '<div class="card"><h3 class="text-lg font-bold"><i data-lucide="award"></i> Pengajuan Beasiswa</h3><p class="mt-1 text-[13px] text-slate-600">' + esc(B.syarat || '') + '</p>' +
+    (B.batas ? '<p class="mt-1 text-[12px] text-slate-500">Batas pengajuan: <b>' + esc(fmtTgl(B.batas)) + '</b></p>' : '') + '</div>';
+  if (R) h += '<div class="card ring-1 ' + warna + '"><div class="text-[12px] font-semibold uppercase tracking-wide opacity-70">Status pengajuan</div><div class="mt-1 text-xl font-black">' + esc(R.tampil) + (R.hasil ? ' — ' + esc(R.hasil) : '') + '</div>' +
+    '<div class="mt-2 grid gap-1 text-[13px]">' + (R.jenis ? '<div>Jenis beasiswa: <b>' + esc(R.jenis) + '</b></div>' : '') + (R.diajukan ? '<div>Diajukan: ' + esc(String(R.diajukan).slice(0, 16)) + '</div>' : (R.sumber !== 'MANDIRI' ? '<div>Diusulkan oleh panitia SPMB.</div>' : '')) + (R.alasan ? '<div class="text-slate-600">Alasan: ' + esc(R.alasan) + '</div>' : '') + (R.prestasi ? '<div class="text-slate-600">Prestasi/bukti: ' + esc(R.prestasi) + '</div>' : '') + '</div>' +
+    (R.status === 'DITOLAK' && R.catatan ? '<div class="mt-2 rounded-lg bg-white/70 p-2 text-[13px]"><b>Catatan panitia:</b> ' + esc(R.catatan) + '</div>' : '') +
+    (R.status === 'KANDIDAT' || R.status === 'DITETAPKAN' || R.status === 'TIDAK DITERIMA' ? (B.wajibSemuaTes ? '<div class="mt-2 text-[13px]"><i data-lucide="info"></i> Ananda <b>wajib mengikuti seluruh rangkaian seleksi</b> (Tes Akademik, Psikotes, Tes Al-Qur\'an & Ibadah, Wawancara siswa & orang tua). Jadwal & ruang tes tampil di menu samping.</div>' : '') : '') +
+    (R.status === 'DIAJUKAN' && !ro ? '<button class="btn btn-sec mt-3" id="bs-batal"><i data-lucide="x-circle"></i> Batalkan pengajuan</button>' : '') + '</div>';
+  if (bolehAjukan) h += '<div class="card" id="f-bs"><h4 class="font-bold">' + (R ? 'Ajukan kembali' : 'Formulir pengajuan') + '</h4><div id="bs-msg" class="mt-2"></div>' +
+    '<label class="lbl mt-2">Jenis beasiswa</label><select class="inp" id="bs-jenis"' + (ro ? ' disabled' : '') + '><option value="">— pilih —</option>' + (B.jenis || []).map(function (j) { return '<option>' + esc(j) + '</option>'; }).join('') + '</select>' +
+    '<label class="lbl mt-3">Alasan pengajuan <span class="text-slate-400">(min. 20 karakter)</span></label><textarea class="inp" rows="4" id="bs-alasan" maxlength="1000" placeholder="Ceritakan alasan Ananda mengajukan beasiswa"' + (ro ? ' disabled' : '') + '></textarea>' +
+    '<label class="lbl mt-3">Prestasi / bukti pendukung <span class="text-slate-400">(opsional)</span></label><textarea class="inp" rows="3" id="bs-pres" maxlength="1000" placeholder="mis. Juara 1 OSN Matematika tingkat kota 2026; hafalan 10 juz; keterangan keluarga"' + (ro ? ' disabled' : '') + '></textarea>' +
+    '<label class="mt-3 flex items-start gap-2 text-[13px]"><input type="checkbox" id="bs-setuju" class="mt-1"' + (ro ? ' disabled' : '') + '> <span>Kami bersedia ' + (B.wajibSemuaTes ? 'mengikuti <b>seluruh rangkaian seleksi</b> dan ' : '') + 'menerima keputusan panitia. Data yang kami isi benar dan dapat dipertanggungjawabkan.</span></label>' +
+    (ro ? '' : '<button class="btn btn-pri mt-4" id="bs-kirim"><i data-lucide="send"></i> Kirim Pengajuan</button>') + '</div>';
+  else if (!R) h += '<div class="card text-sm text-slate-600"><i data-lucide="info"></i> ' + (B.ditutup ? 'Masa pengajuan beasiswa sudah berakhir.' : 'Pendaftaran beasiswa belum dibuka panitia.') + '</div>';
+  $('#ps-body').innerHTML = h; icons();
+  var kirim = function (payload, btn, txt) {
+    busy(btn, true, txt);
+    API.call('pesertaBeasiswa', Object.assign({ token: st.token }, payload), null, { tries: 2 }).then(function (r) { busy(btn, false); S.ps.beasiswa = r.beasiswa; toast(payload.aksi === 'batal' ? 'Pengajuan dibatalkan.' : 'Pengajuan beasiswa terkirim. Panitia akan memverifikasi.', 'ok'); psMain(); })
+      .catch(function (x) { busy(btn, false); var m = $('#bs-msg'); if (m) m.innerHTML = '<div class="rounded-lg bg-rose-50 p-2 text-[13px] text-rose-800">' + esc(x.message) + '</div>'; else toast(x.message, 'err'); });
+  };
+  if ($('#bs-kirim')) $('#bs-kirim').onclick = function () {
+    var j = $('#bs-jenis').value, a = $('#bs-alasan').value.trim(), m = $('#bs-msg');
+    var err = !j ? 'Pilih jenis beasiswa.' : a.length < 20 ? 'Tuliskan alasan minimal 20 karakter.' : !$('#bs-setuju').checked ? 'Centang pernyataan kesediaan.' : '';
+    if (err) { m.innerHTML = '<div class="rounded-lg bg-amber-50 p-2 text-[13px] text-amber-900">' + esc(err) + '</div>'; return; }
+    kirim({ aksi: 'ajukan', jenis: j, alasan: a, prestasi: $('#bs-pres').value.trim(), setuju: true }, this, 'Mengirim…');
+  };
+  if ($('#bs-batal')) $('#bs-batal').onclick = function () { if (confirm('Batalkan pengajuan beasiswa?')) kirim({ aksi: 'batal' }, this, 'Membatalkan…'); };
 }
 /** Berkas sudah final tetapi kolom Data Siswa (Format Pendataan) masih ada yang kosong → lengkapi di sini (kolom lain tetap terkunci). */
 function psLengkapiCard(st) {
@@ -2213,8 +2275,8 @@ function printKartu() {
           d.kotak(x + 3, by, fw, fh, { lw: .3 });
           if (foto) { var r0 = foto.w / foto.h, iw = fw, ih = fw / r0; if (ih < fh) { ih = fh; iw = fh * r0; } var cw0 = Math.min(iw, fw), ch0 = Math.min(ih, fh); d.gambar(foto, x + 3 + (fw - cw0) / 2, by + (fh - ch0) / 2, cw0, ch0); }
           else d.teks('Pasfoto 3x4', x + 3 + fw / 2, by + fh / 2, { size: 6, al: 'center' });
-          var tx = x + 3 + fw + 3, tvw = w - fw - 9 - 19, ty = by + 2.6, rowsK = [['Nama', P.nama], ['Asal sekolah', P.asal], ['Gelombang', P.gel], ['Jadwal tes', P.jadwal || 'Sesuai pengumuman'], ['Ruang', P.ruang || '-']];
-          if (P.tes && (!P.tes.akademik || !P.tes.agama)) rowsK.push(['Tes diikuti', psTesList(P).filter(function (x2) { return x2[1]; }).map(function (x2) { return x2[0].replace(/ \(CBT\)| Siswa & Orang Tua/, ''); }).join(', ')]);
+          var tx = x + 3 + fw + 3, tvw = w - fw - 9 - 19, ty = by + 2.6, rowsK = [['Nama', P.nama], ['Asal sekolah', P.asal], ['Gelombang', P.gel], ['Jadwal tes', P.jadwal || 'Sesuai pengumuman'], ['Ruang tes', P.ruang || '-']];
+          if (P.tes && (!P.tes.akademik || !P.tes.agama || P.tes.psikotes === false)) rowsK.push(['Tes diikuti', psTesList(P).filter(function (x2) { return x2[1]; }).map(function (x2) { return x2[0].replace(/ \(CBT\)| Siswa & Orang Tua/, ''); }).join(', ')]);
           rowsK.push(['Lokasi', info.lokasi || '-']);
           rowsK.forEach(function (r) { var L = d.pecah(r[1] || '-', tvw, 7, 'bold').slice(0, 2); d.teks(r[0], tx, ty, { size: 7 }); d.teks(':', tx + 17, ty, { size: 7 }); L.forEach(function (ln, k) { d.teks(ln, tx + 19, ty + k * 3, { size: 7, st: 'bold' }); }); ty += 3 * L.length + .5; });
           var fy = y + h - 15;

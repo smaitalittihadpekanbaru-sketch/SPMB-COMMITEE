@@ -422,7 +422,7 @@ body::before{content:"";position:fixed;inset:calc(var(--latar-blur,0px) * -3);z-
 /* =====================================================================
    SPMB SMAIT AL-ITTIHAD — FRONTEND
    ===================================================================== */
-var FRONT_VERSION = '4.16.0';
+var FRONT_VERSION = '4.20.0';
 /** Versi server & tampilan dianggap cocok bila versi utamanya sama (mis. 4.6.x) — perbaikan kecil di server saja tidak memblokir login. */
 function verUtama(v) { return String(v || '').split('.').slice(0, 2).join('.'); }
 function verCocok(a, b) { return !!a && verUtama(a) === verUtama(b); }
@@ -5484,14 +5484,14 @@ if (typeof verifyBase === 'function') { var _verifyBase4 = verifyBase; verifyBas
    ===================================================================== */
 var _charts = [];
 function killCharts() { _charts.forEach(function (c) { try { c.destroy(); } catch (e) { /* abaikan */ } }); _charts = []; }
-function mkChart(el, cfg) { if (!el || typeof Chart === 'undefined') return; if (typeof v4ChartSiap === 'function') v4ChartSiap(); cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } } } }, cfg.options || {}); if (typeof v4RapikanCfg === 'function') v4RapikanCfg(cfg); _charts.push(new Chart(el, cfg)); }
+function mkChart(el, cfg) { if (!el || typeof Chart === 'undefined') return; if (typeof v4ChartSiap === 'function') v4ChartSiap(); if (typeof v4VfMulai === 'function') return v4VfMulai(el, cfg); cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } } } }, cfg.options || {}); if (typeof v4RapikanCfg === 'function') v4RapikanCfg(cfg); _charts.push(new Chart(el, cfg)); }
 var CC = { g: '#0f5132', g2: '#198754', g3: '#75b798', gold: '#c99a2e', red: '#c0392b', blue: '#2f6fd6', sky: '#5aa9e6', gray: '#adb5bd', violet: '#7c3aed' };
 VIEWS.exec = function (c) {
   killCharts();
   var st = S.execStats;
   var jab = (S.user.jabatan || S.user.role);
   var hour = new Date().getHours(), salam = hour < 11 ? 'Selamat pagi' : hour < 15 ? 'Selamat siang' : hour < 18 ? 'Selamat sore' : 'Selamat malam';
-  var head = '<div class="card" style="padding:16px 18px;background:linear-gradient(135deg,#0f5132,#198754);color:#fff;border:0"><div class="row"><div class="grow"><div class="small" style="opacity:.85">' + salam + ', Ustadz/Ustadzah</div><div style="font-size:20px;font-weight:800">' + esc(S.user.nama) + '</div>' +
+  var head = '<div class="card v4-hero" style="padding:16px 18px;background:linear-gradient(135deg,#0f5132,#198754);color:#fff;border:0"><div class="row"><div class="grow"><div class="small" style="opacity:.85">' + salam + ', Ustadz/Ustadzah</div><div style="font-size:20px;font-weight:800">' + esc(S.user.nama) + '</div>' +
     '<div class="row mt8"><span class="badge" style="background:rgba(255,255,255,.18);color:#fff">' + ic('shield') + esc(jab) + '</span><span class="badge" style="background:rgba(255,255,255,.18);color:#fff">' + ic('cal') + 'TA ' + esc(S.ta) + '</span>' + (st ? '<span class="small" style="opacity:.8">Data per ' + esc(st.at) + (st.cached ? ' (cache)' : '') + '</span>' : '') + '</div></div>' +
     '<div class="row"><button class="btn" data-sync style="background:#fff;color:#0f5132;border:0">' + ic('refresh') + 'Update / Sinkron Data Portal</button></div></div></div>' + v4QuickLinks();
   if (!st) {
@@ -5515,7 +5515,7 @@ VIEWS.exec = function (c) {
     kp('Lulus / Daftar Ulang Lunas', fmtNum(k.lulus) + ' / ' + fmtNum(k.duLunas), tg.siswa ? 'Target kuota ' + tg.siswa + ' · sisa ' + (st.kuota.sisa === null ? '—' : st.kuota.sisa) : 'Target kuota belum diatur', 'award', k.duLunas >= tg.siswa && tg.siswa ? '' : 'red') + '</div>' +
     v4ExecAnalisis(st) +
     '<div class="sec-title mt12">Panel 1 — Rekap Statistik Seluruh Perkembangan</div>' +
-    '<div class="grid g2"><div class="card"><div class="card-h"><h3>Funnel Konversi SPMB</h3></div><div class="card-b">' + v4FunnelInfografis(st.funnel, tg) + v4Kap(v4FunnelKap(st.funnel, tg)) + '</div></div>' +
+    '<div class="grid g2"><div class="card"><div class="card-h"><h3>Funnel Konversi SPMB</h3></div><div class="card-b">' + v4VfBlok('funnel', ['funnel', 'tabel'], 'funnel', '', function (fm) { var F0 = st.funnel || []; return fm === 'tabel' ? v4VfTabelHtml(['Tahap', 'Jumlah', '% dari tahap sebelumnya', '% dari awal'], F0.map(function (x, i) { return [esc(x.k), '<b>' + fmtNum(x.v) + '</b>', i && F0[i - 1].v ? v4Koma(x.v / F0[i - 1].v * 100) + '%' : '—', F0[0].v ? v4Koma(x.v / F0[0].v * 100) + '%' : '—']; }), [1, 2, 3]) : v4FunnelInfografis(F0, tg); }) + v4Kap(v4FunnelKap(st.funnel, tg)) + '</div></div>' +
     '<div class="card"><div class="card-h"><h3>Tren Pendaftar & Pembayaran per Minggu</h3><span class="grow"></span><span class="small muted">minggu Senin–Minggu</span></div><div class="card-b">' +
     '<div class="small" style="font-weight:700;color:#33423b">① Pendaftar & pelunasan baru tiap minggu</div><div style="height:170px"><canvas id="ch-tren"></canvas></div>' +
     '<div class="small mt8" style="font-weight:700;color:#33423b">② Total berjalan (kumulatif) sampai minggu tersebut</div><div style="height:145px"><canvas id="ch-trenk"></canvas></div>' + v4Kap(v4TrenKap(st.tren)) + '</div></div></div>' +
@@ -6123,8 +6123,8 @@ function v4TesPane(cfg) {
   var sel = function (g, k) { return '<select class="inp inp-sm" data-tes="' + g.gno + '|' + k + '"><option value="SEMUA"' + (g[k] === 'SEMUA' ? ' selected' : '') + '>Semua (internal & eksternal)</option><option value="EKSTERNAL"' + (g[k] === 'EKSTERNAL' ? ' selected' : '') + '>Eksternal saja</option></select>'; };
   return '<div data-pane="tes"' + (on ? '' : ' class="hidden"') + '><div class="grid g2"><div class="card"><div class="card-h"><h3>Peserta Tes Akademik & Agama per Gelombang</h3></div><div class="card-b">' +
     '<p class="small">Tentukan siapa yang mengikuti <b>Tes Akademik (CBT)</b> dan <b>Tes Al-Qur\'an & Ibadah</b> di setiap gelombang. <b>Internal</b> = calon siswa dari SMPIT Al-Ittihad / MTs Al-Ittihadiyah (terbaca otomatis dari asal sekolah). Wawancara siswa & orang tua tetap diikuti semua.</p>' +
-    '<div class="tbl-wrap" style="max-height:none"><table class="dt"><thead><tr><th class="nosort">Gelombang</th><th class="nosort">Tes Akademik (CBT)</th><th class="nosort">Tes Al-Qur\'an & Ibadah</th></tr></thead><tbody>' +
-    G.map(function (g) { return '<tr><td><b>' + esc(g.nama) + '</b></td><td>' + sel(g, 'akademik') + '</td><td>' + sel(g, 'agama') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    '<div class="tbl-wrap" style="max-height:none"><table class="dt"><thead><tr><th class="nosort">Gelombang</th><th class="nosort">Tes Akademik (CBT)</th><th class="nosort">Psikotes</th><th class="nosort">Tes Al-Qur\'an & Ibadah</th></tr></thead><tbody>' +
+    G.map(function (g) { return '<tr><td><b>' + esc(g.nama) + '</b></td><td>' + sel(g, 'akademik') + '</td><td>' + sel(g, 'psikotes') + '</td><td>' + sel(g, 'agama') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
     '<div class="small muted mt8">Akibat bila diatur <b>Eksternal saja</b>: calon siswa internal gelombang itu tidak bisa login CBT (pesan jelas), tidak muncul di monitoring CBT & input nilai agama, dilewati saat bagi sesi otomatis, dan <b>nilai akhirnya dihitung dari komponen yang diikuti saja</b> (bobot dinormalisasi). Portal siswa & kartu ujian menampilkan tes yang diikuti.</div>' +
     '<button class="btn btn-pri mt12" data-savetes>' + ic('check') + 'Simpan Peserta Tes</button></div></div>' +
     '<div class="card"><div class="card-h"><h3>Presensi Harian & Keterlambatan</h3></div><div class="card-b">' +
@@ -6521,6 +6521,8 @@ VIEWS.v4jadwal = function (c) {
     api('v4JadwalData', { ta: S.ta }).then(function (r) { S.v4jd = r; if (S.page === 'v4jadwal') VIEWS.v4jadwal(c); }).catch(fail);
     return;
   }
+  var jdMode = (function () { try { return localStorage.getItem('spmb_jd_mode') || 'sederhana'; } catch (e) { return 'sederhana'; } })();
+  if (jdMode !== 'lanjut' && D.jg) return v4JadwalSederhana(c, D);
   var st = S.ui.v4jd || (S.ui.v4jd = { gel: D.gels[0] || '', q: '', f: 'Semua', sel: {}, page: 1 });
   var SS = {}; D.sesi.forEach(function (x) { SS[x.id] = x; });
   var sesi = D.sesi.filter(function (x) { return !st.gel || !x.gel || x.gel === st.gel; });
@@ -6535,7 +6537,7 @@ VIEWS.v4jadwal = function (c) {
   var sesiOpt = function (cur) { return '<option value="">— belum dijadwalkan —</option>' + sesi.map(function (x) { var pen = x.terisi >= x.kapasitas && x.id !== cur; return '<option value="' + esc(x.id) + '"' + (x.id === cur ? ' selected' : '') + (pen ? ' disabled' : '') + '>' + esc(x.nama + ' · ' + x.tanggal + ' ' + x.mulai + ' · ' + x.ruang + (x.jk ? ' (' + (x.jk === 'L' ? 'putra' : 'putri') + ')' : '') + ' [' + x.terisi + '/' + x.kapasitas + ']') + '</option>'; }).join(''); };
   var gelSel = '<select class="inp inp-sm" data-jgel style="max-width:200px"><option value="">Semua gelombang</option>' + D.gels.map(function (g) { return '<option' + (g === st.gel ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('') + '</select>';
   c.innerHTML = '<div class="page-head"><div class="grow"><p>Atur <b>sesi tes</b> (tanggal, jam, ruang, kapasitas, khusus putra/putri) lalu tempatkan peserta — otomatis atau manual. Jadwal & ruang langsung tampil di <b>Kartu Ujian</b> dan <b>Portal Siswa</b>, dan menjadi filter di <b>Rekap Hasil Tes</b>.</p></div>' + gelSel +
-    '<button class="btn" data-jref>' + ic('refresh') + 'Muat ulang</button><button class="btn" data-jxl>' + ic('sheet') + 'Excel Jadwal & Daftar Hadir</button></div>' +
+    '<button class="btn" data-jref>' + ic('refresh') + 'Muat ulang</button><button class="btn" data-dhpdf>' + ic('file') + 'Daftar Hadir (PDF)</button><button class="btn" data-jxl>' + ic('sheet') + 'Excel Jadwal & Daftar Hadir</button><button class="btn btn-ghost" data-jmode="sederhana">' + ic('cal') + 'Tampilan sederhana</button></div>' +
     '<div class="grid g4">' + [['Peserta LUNAS', ps.length], ['Sudah dijadwalkan', terj], ['Belum dijadwalkan', ps.length - terj], ['Sesi · kapasitas', sesi.length + ' · ' + kap]].map(function (x) { return '<div class="card kpi"><div class="lab">' + x[0] + '</div><div class="val">' + x[1] + '</div></div>'; }).join('') + '</div>' +
     '<div class="card mt12"><div class="card-h"><h3>Sesi Tes' + (st.gel ? ' — ' + esc(st.gel) : '') + '</h3>' + (ed ? '<div class="row"><button class="btn btn-sm" data-snew>' + ic('plus') + 'Tambah Sesi</button><button class="btn btn-sm" data-sgen>' + ic('cal') + 'Buat Sesi Cepat</button><button class="btn btn-sm btn-pri" data-jauto>' + ic('users') + 'Bagi Peserta Otomatis</button></div>' : '') + '</div>' +
     '<div class="tbl-wrap"><table class="dt"><thead><tr><th class="nosort">Sesi</th><th class="nosort">Tanggal & jam</th><th class="nosort">Ruang</th><th class="nosort">Kegiatan</th><th class="nosort">Pengawas</th><th class="nosort">Terisi</th><th class="nosort act"></th></tr></thead><tbody>' +
@@ -6563,6 +6565,8 @@ VIEWS.v4jadwal = function (c) {
   c.onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.hasAttribute('data-jref')) { S.v4jd = null; rr(); }
+    if (b.dataset.jmode) { try { localStorage.setItem('spmb_jd_mode', b.dataset.jmode); } catch (e2) { /* abaikan */ } rr(); return; }
+    if (b.hasAttribute('data-dhpdf')) { v4DaftarHadirDlg(D, st.gel || D.gels[0] || ''); return; }
     if (b.dataset.pg) { st.page += Number(b.dataset.pg); rr(); }
     if (b.hasAttribute('data-clr')) { st.sel = {}; rr(); }
     if (b.hasAttribute('data-move')) { var ns = Object.keys(st.sel).filter(function (k) { return st.sel[k]; }), to = $('[data-movesel]', c).value; loading(true, 'Memindahkan…'); api('v4JadwalSet', { ta: S.ta, nps: ns, idSesi: to }).then(function (r) { st.sel = {}; done(r, ns.length + ' peserta ' + (to ? 'dijadwalkan.' : 'dikosongkan jadwalnya.')); }).catch(fail); }
@@ -6580,6 +6584,201 @@ VIEWS.v4jadwal = function (c) {
     if (b.hasAttribute('data-jxl')) v4JadwalXl(D, st.gel);
   };
 };
+if (!IC.file) IC.file = '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>';
+if (!IC.download) IC.download = '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>';
+if (!IC.shuffle) IC.shuffle = '<path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/>';
+if (!IC.settings) IC.settings = IC.gear || '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>';
+/* ---------- v4.17 Penjadwalan Tes SEDERHANA: 1 jadwal per gelombang + ruang tes; wawancara = ruang pewawancara (diacak) ---------- */
+var V4_HARI_L = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', "Jum'at", 'Sabtu'];
+function v4TglHari(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); if (!m) return iso || ''; var d = new Date(+m[1], +m[2] - 1, +m[3]); return V4_HARI_L[d.getDay()] + ', ' + fmtDate(iso, true); }
+function v4JamTeks(a, b) { return a ? String(a).replace(':', '.') + (b ? '–' + String(b).replace(':', '.') : '') + ' WIB' : ''; }
+function v4WawSel(w, kosong) {
+  if (!w) return '<span class="small muted">' + (kosong || 'Diacak saat pembagian pewawancara') + '</span>';
+  return '<b>' + esc(w.ruang || 'Ruang belum diisi') + '</b><div class="small muted">' + esc(w.pw || '') + (w.mulai ? ' · ' + esc(String(w.mulai).replace(':', '.')) : '') + '</div>';
+}
+function v4JadwalSederhana(c, D) {
+  var ed = isWriter(), rr = function () { VIEWS.v4jadwal(c); };
+  var st = S.ui.v4js || (S.ui.v4js = { gel: '', q: '', f: 'Semua', sel: {}, page: 1 });
+  if (D.gels.indexOf(st.gel) < 0) st.gel = D.gels[0] || '';
+  var gel = st.gel, J = D.jg[gel] || null, SS = {};
+  D.sesi.forEach(function (x) { SS[x.id] = x; });
+  var ruang = D.sesi.filter(function (x) { return x.gel === gel || !x.gel; });
+  var milik = ruang.filter(function (x) { return x.gel === gel; }), waktu = {};
+  milik.forEach(function (x) { waktu[x.tanggal + '|' + x.mulai] = 1; });
+  var multi = Object.keys(waktu).length > 1;
+  var jad = J || (milik[0] ? { tanggal: milik[0].tanggal, mulai: milik[0].mulai, selesai: milik[0].selesai, catatan: '' } : null);
+  var ps = D.peserta.filter(function (r) { return r.gel === gel; });
+  var terj = ps.filter(function (r) { return r.sesi && SS[r.sesi]; }).length, kap = ruang.reduce(function (a, x) { return a + x.kapasitas; }, 0);
+  var wSudah = ps.filter(function (r) { return r.wj && (r.wj.s || r.wj.o); }).length;
+  var F = { 'Semua': function () { return true; }, 'Belum dapat ruang tes': function (r) { return !r.sesi; }, 'Sudah dapat ruang tes': function (r) { return !!r.sesi; }, 'Belum dapat pewawancara': function (r) { return !(r.wj && (r.wj.s || r.wj.o)); } };
+  ruang.forEach(function (x) { F['Ruang ' + x.ruang + (multi ? ' (' + x.mulai + ')' : '')] = function (r) { return r.sesi === x.id; }; });
+  if (!F[st.f]) st.f = 'Semua';
+  var rows = v4Search(ps.filter(F[st.f]), st.q, ['nama', 'nd', 'np', 'asal']);
+  var PER = 60, pages = Math.max(1, Math.ceil(rows.length / PER)); if (st.page > pages) st.page = pages;
+  var view = rows.slice((st.page - 1) * PER, st.page * PER), selN = Object.keys(st.sel).filter(function (k) { return st.sel[k]; }).length;
+  var rOpt = function (cur) { return '<option value="">— belum dapat ruang —</option>' + ruang.map(function (x) { var pen = x.terisi >= x.kapasitas && x.id !== cur; return '<option value="' + esc(x.id) + '"' + (x.id === cur ? ' selected' : '') + (pen ? ' disabled' : '') + '>' + esc(x.ruang + (multi ? ' · ' + x.mulai : '') + (x.jk ? ' (' + (x.jk === 'L' ? 'laki-laki' : 'perempuan') + ')' : '') + ' — ' + x.terisi + '/' + x.kapasitas + (pen ? ' penuh' : '')) + '</option>'; }).join(''); };
+  var gelSel = '<select class="inp inp-sm" data-sgel style="max-width:220px">' + D.gels.map(function (g) { return '<option' + (g === gel ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('') + '</select>';
+  var AGD = (jad && jad.agenda && jad.agenda.length) ? jad.agenda : null;
+  var tempat = { cbt: 'di ruang tes masing-masing', psikotes: 'di ruang tes yang sama', agama: 'di ruang tes yang sama', waw: 'di ruang pewawancara · diacak' };
+  var alur = AGD ? AGD.map(function (a) { return [a.k, a.nama, (a.tanggal !== jad.tanggal ? v4TglHari(a.tanggal) + ' · ' : '') + v4JamTeks(a.mulai, a.selesai) + ' · ' + tempat[a.k]]; }) :
+    [['cbt', 'CBT Akademik', 'di ruang tes masing-masing'], ['psikotes', 'Psikotes', 'di ruang tes yang sama · jam belum diatur'], ['agama', "Tes Al-Qur'an & Ibadah", 'di ruang tes yang sama'], ['waw', 'Wawancara Siswa & Orang Tua', 'di ruang pewawancara · diacak']];
+  var h = '<div class="page-head"><div class="grow"><p>Buat <b>jadwal sederhana</b> per gelombang (tanggal & jam), isi <b>ruang tes</b>, lalu bagi peserta ke ruang. Ruang tes dipakai untuk <b>CBT & Psikotes</b> lalu <b>Tes Al-Qur\'an & Ibadah</b> di ruang yang sama. Ruang <b>wawancara</b> mengikuti ruang tiap pewawancara dan diacak saat pembagian.</p></div>' + gelSel +
+    '<button class="btn" data-jref>' + ic('refresh') + 'Muat ulang</button><button class="btn btn-pri" data-dhpdf>' + ic('file') + 'Daftar Hadir Tertulis (PDF)</button><button class="btn" data-jxl>' + ic('sheet') + 'Excel Jadwal & Daftar Hadir</button><button class="btn btn-ghost" data-jmode="lanjut" title="Banyak sesi per hari, jam berbeda per ruang">' + ic('settings') + 'Tampilan lanjutan</button></div>';
+  h += '<div class="grid g4">' + [['Peserta LUNAS', ps.length, gel], ['Sudah dapat ruang tes', terj, ps.length ? Math.round(terj / ps.length * 100) + '%' : ''], ['Ruang tes · kapasitas', ruang.length + ' · ' + kap, kap < ps.length ? 'kurang ' + (ps.length - kap) + ' kursi' : 'cukup'], ['Sudah dapat pewawancara', wSudah, 'siswa / orang tua']].map(function (x) { return '<div class="card kpi"><div class="lab">' + x[0] + '</div><div class="val">' + x[1] + '</div>' + (x[2] ? '<div class="sub">' + esc(x[2]) + '</div>' : '') + '</div>'; }).join('') + '</div>';
+  // ① jadwal
+  h += '<div class="grid g2 mt12" style="align-items:start"><div class="card"><div class="card-h"><h3>' + ic('cal') + ' Jadwal Tes — ' + esc(gel || '-') + '</h3><span class="grow"></span>' + (ed ? '<button class="btn btn-sm btn-pri" data-jg>' + ic('edit') + (jad ? 'Ubah Jadwal' : 'Atur Jadwal') + '</button>' : '') + '</div><div class="card-b">' +
+    (jad ? '<div style="font-size:20px;font-weight:800;letter-spacing:-.2px">' + esc(v4TglHari(jad.tanggal)) + '</div><div class="muted" style="font-size:14px;margin-top:2px">' + esc(v4JamTeks(jad.mulai, jad.selesai)) + '</div>' + (jad.catatan ? '<div class="small mt8">' + esc(jad.catatan) + '</div>' : '') : '<div class="empty" style="padding:14px">Jadwal ' + esc(gel) + ' belum diatur.' + (ed ? '<div class="mt8"><button class="btn btn-sm btn-pri" data-jg>' + ic('cal') + 'Atur Jadwal</button></div>' : '') + '</div>') +
+    (multi ? '<div class="small mt8" style="color:#a15c00">Gelombang ini memakai beberapa sesi dengan jam berbeda (diatur di Tampilan lanjutan).</div>' : '') +
+    '<div class="mt12" style="display:grid;gap:8px">' + alur.map(function (a, i) { var wv = a[0] === 'waw'; return '<div style="display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:' + (wv ? '#f3f1fb' : a[0] === 'psikotes' ? '#fdf6e7' : '#eef6f1') + '"><span style="width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12px;color:#fff;background:' + (wv ? '#6d5bd0' : a[0] === 'psikotes' ? '#c99a2e' : '#1f8a5c') + '">' + (i + 1) + '</span><div><div style="font-weight:700">' + esc(a[1]) + '</div><div class="small muted">' + esc(a[2]) + '</div></div></div>'; }).join('') + '</div></div></div>';
+  // ② ruang tes
+  h += '<div class="card"><div class="card-h"><h3>' + ic('home') + ' Ruang Tes</h3><span class="small muted">CBT & Psikotes · Al-Qur\'an & Ibadah</span><span class="grow"></span>' + (ed ? '<button class="btn btn-sm btn-ghost" data-rimp title="Impor ruang & peserta dari Excel format PRESENSI ROOM">' + ic('up') + 'Impor</button><button class="btn btn-sm btn-ghost" data-rexp title="Unduh ruang & peserta dalam format PRESENSI ROOM">' + ic('sheet') + 'Format</button><button class="btn btn-sm" data-rnew>' + ic('plus') + 'Tambah Ruang</button>' : '') + '</div>' +
+    '<div class="tbl-wrap"><table class="dt"><thead><tr><th class="nosort">Ruang · pengawas</th><th class="nosort">Isi ruang</th><th class="nosort">Terisi</th><th class="nosort act"></th></tr></thead><tbody>' +
+    (ruang.length ? ruang.map(function (x) { var pct = x.kapasitas ? Math.min(100, Math.round(x.terisi / x.kapasitas * 100)) : 0; return '<tr><td><b>' + esc(x.ruang) + '</b>' + (!x.gel ? ' <span class="badge b-gray">semua gelombang</span>' : '') + '<div class="small muted">' + (x.pengawas ? esc(x.pengawas) : 'Pengawas belum diisi') + '</div>' + (multi ? '<div class="small muted">' + esc(x.teks) + '</div>' : '') + '</td><td>' + v4IsiRuangSel(x, ed) + '</td><td style="min-width:96px"><div class="small"><b>' + x.terisi + '</b> / ' + x.kapasitas + '</div><div class="progress" style="height:6px;margin-top:3px"><div style="width:' + pct + '%;background:' + (pct >= 100 ? '#c99a2e' : '#1f8a5c') + '"></div></div>' + (pct >= 100 ? '<div class="small" style="color:#8a6a12;font-weight:700">penuh</div>' : '') + '</td><td class="act">' + (ed ? '<button class="btn btn-sm btn-ghost" data-red="' + esc(x.id) + '" title="Ubah">' + ic('edit') + '</button><button class="btn btn-sm btn-ghost" data-rdel="' + esc(x.id) + '" title="Hapus">' + ic('trash') + '</button>' : '') + '</td></tr>'; }).join('') : '<tr><td colspan="4" class="empty">Belum ada ruang tes untuk ' + esc(gel) + '.' + (ed ? ' Klik <b>Tambah Ruang</b>.' : '') + '</td></tr>') + '</tbody></table></div>' +
+    (ed && ruang.length ? '<div class="card-b" style="padding-top:8px"><button class="btn btn-pri" data-rauto style="width:100%;justify-content:center">' + ic('users') + 'Bagi Peserta ke Ruang Otomatis</button></div>' : '') + '</div></div>';
+  // ③ ruang wawancara
+  h += '<div class="card mt12"><div class="card-h"><h3>' + ic('mic') + ' Ruang Wawancara (siswa & orang tua)</h3><span class="grow"></span><button class="btn btn-sm" data-towaw>' + ic('shuffle') + 'Acak Pewawancara</button></div><div class="card-b"><div class="small muted" style="margin-bottom:8px">Tidak perlu diatur per peserta. Setiap pewawancara punya ruang sendiri; saat pembagian <b>acak</b> di menu Wawancara → Penjadwalan, peserta (siswa maupun orang tua) otomatis mendapat ruang pewawancaranya. Mengubah ruang di sini langsung memindahkan seluruh jadwal pewawancara tersebut.</div>' +
+    (D.pew.length ? '<div class="tbl-wrap"><table class="dt"><thead><tr><th class="nosort">Pewawancara</th><th class="nosort">Peran</th><th class="nosort">Ruang wawancara</th><th class="nosort">Ditugaskan</th></tr></thead><tbody>' + D.pew.map(function (w) { return '<tr><td><b>' + esc(w.nama) + '</b></td><td><span class="badge b-gray">' + esc(w.role) + '</span></td><td>' + (ed ? '<input class="inp inp-sm" data-pwr="' + esc(w.id) + '" value="' + esc(w.ruang) + '" placeholder="mis. Ruang Kelas X-1" style="max-width:240px">' : (esc(w.ruang) || '<span class="muted">-</span>')) + '</td><td class="small">Siswa <b>' + w.nS + '</b> · Orang tua <b>' + w.nO + '</b></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="empty" style="padding:12px">Belum ada pewawancara aktif. Tambahkan di menu Wawancara → Pewawancara.</div>') + '</div></div>';
+  // ④ peserta
+  h += '<div class="card mt12"><div class="tb"><div class="search">' + ic('search') + '<input data-q placeholder="Cari peserta" value="' + esc(st.q) + '"></div><select class="inp inp-sm" data-f style="max-width:260px">' + Object.keys(F).map(function (k) { return '<option' + (k === st.f ? ' selected' : '') + '>' + esc(k) + '</option>'; }).join('') + '</select><span class="small muted grow">' + rows.length + ' peserta</span>' +
+    (ed && selN ? '<select class="inp inp-sm" data-movesel style="max-width:280px">' + rOpt('') + '</select><button class="btn btn-sm btn-pri" data-move>' + ic('check') + 'Pindahkan ' + selN + '</button><button class="btn btn-sm btn-ghost" data-clr>Batal pilih</button>' : '') + '</div>' +
+    '<div class="tbl-wrap" style="max-height:60vh"><table class="dt"><thead><tr>' + (ed ? '<th class="nosort" style="width:30px"><input type="checkbox" data-all></th>' : '') + '<th class="nosort">No. Peserta</th><th class="nosort">Nama</th><th class="nosort">L/P</th><th class="nosort">Ruang tes (CBT, Psikotes, Al-Qur\'an & Ibadah)</th><th class="nosort">Wawancara siswa</th><th class="nosort">Wawancara orang tua</th><th class="nosort">Hadir</th></tr></thead><tbody>' +
+    view.map(function (r) {
+      return '<tr>' + (ed ? '<td><input type="checkbox" data-sel="' + esc(r.np) + '"' + (st.sel[r.np] ? ' checked' : '') + '></td>' : '') + '<td>' + esc(r.nd || r.np) + '</td><td><b>' + esc(r.nama) + '</b><div class="small muted">' + esc(r.asal) + '</div></td><td>' + esc(r.lp || '') + '</td>' +
+        '<td>' + (ed ? '<select class="inp inp-sm" data-one="' + esc(r.np) + '" style="min-width:210px">' + rOpt(r.sesi) + '</select>' : (r.sesi && SS[r.sesi] ? '<b>' + esc(SS[r.sesi].ruang) + '</b>' : '<span class="badge b-gray">Belum</span>')) + '</td>' +
+        '<td>' + v4WawSel(r.wj && r.wj.s) + '</td><td>' + v4WawSel(r.wj && r.wj.o) + '</td><td>' + (r.hadir ? '<span class="badge b-ok">Hadir</span>' : '<span class="muted small">-</span>') + '</td></tr>';
+    }).join('') + (view.length ? '' : '<tr><td colspan="8" class="empty">Tidak ada peserta.</td></tr>') + '</tbody></table></div>' +
+    (pages > 1 ? '<div class="row mt8" style="justify-content:center"><button class="btn btn-sm" data-pg="-1"' + (st.page <= 1 ? ' disabled' : '') + '>‹</button><span class="small">Hal. ' + st.page + ' / ' + pages + '</span><button class="btn btn-sm" data-pg="1"' + (st.page >= pages ? ' disabled' : '') + '>›</button></div>' : '') + '</div>';
+  c.innerHTML = h;
+  var done = function (r, msg) { loading(false); S.v4jd = r; S.v4rekap = null; S.waw = null; if (msg) toast(msg, 'ok'); rr(); };
+  var gagal = function (er) { loading(false); toast(er.message, 'err'); rr(); };
+  $('[data-sgel]', c).onchange = function () { st.gel = this.value; st.f = 'Semua'; st.page = 1; st.sel = {}; rr(); };
+  $('[data-q]', c).oninput = debounce(function () { st.q = this.value; st.page = 1; rr(); var i = $('[data-q]', c); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250);
+  $('[data-f]', c).onchange = function () { st.f = this.value; st.page = 1; rr(); };
+  if ($('[data-all]', c)) $('[data-all]', c).onchange = function () { var on = this.checked; view.forEach(function (r) { st.sel[r.np] = on; }); rr(); };
+  c.onchange = function (e) {
+    var t = e.target; if (!t.dataset) return;
+    if (t.dataset.sel) { st.sel[t.dataset.sel] = t.checked; rr(); }
+    if (t.dataset.one) { loading(true, 'Menyimpan ruang tes…'); api('v4JadwalSet', { ta: S.ta, nps: [t.dataset.one], idSesi: t.value }).then(function (r) { done(r, 'Ruang tes tersimpan.'); }).catch(gagal); }
+    if (t.dataset.rjk) { var xr = SS[t.dataset.rjk]; v4RuangSimpan(gel, { id: xr.id, ruang: xr.ruang, kapasitas: xr.kapasitas, jk: t.value, pengawas: xr.pengawas }, 'Isi ruang ' + xr.ruang + ' diperbarui.'); return; }
+    if (t.dataset.pwr) { var v = t.value.trim(); loading(true, 'Menyimpan ruang wawancara…'); api('v4PewRuang', { ta: S.ta, id: t.dataset.pwr, ruang: v }).then(function (r) { done(r, 'Ruang wawancara tersimpan' + (r.pindah ? ' · ' + r.pindah + ' jadwal wawancara ikut pindah ruang.' : '.')); }).catch(gagal); }
+  };
+  c.onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-jref')) { S.v4jd = null; rr(); }
+    if (b.dataset.jmode) { try { localStorage.setItem('spmb_jd_mode', b.dataset.jmode); } catch (e2) { /* abaikan */ } rr(); return; }
+    if (b.dataset.pg) { st.page += Number(b.dataset.pg); rr(); }
+    if (b.hasAttribute('data-clr')) { st.sel = {}; rr(); }
+    if (b.hasAttribute('data-jxl')) v4JadwalXl(D, gel);
+    if (b.hasAttribute('data-dhpdf')) v4DaftarHadirDlg(D, gel);
+    if (b.hasAttribute('data-rimp')) { if (!jad) { toast('Atur dulu tanggal & jam tes ' + gel + ', lalu impor ruang.', 'warn'); v4JadwalGelForm(gel, null, false); return; } v4RuangImporDlg(D, gel); }
+    if (b.hasAttribute('data-rexp')) v4RuangFormatXl(D, gel);
+    if (b.hasAttribute('data-towaw')) { (S.ui.waw || (S.ui.waw = { tab: 'jadwal', q: '', gel: '', f: 'Semua', pw: '', rek: 'Semua', sel: {}, auto: null })).tab = 'jadwal'; go('v4wawancara'); }
+    if (b.hasAttribute('data-move')) { var ns = Object.keys(st.sel).filter(function (k) { return st.sel[k]; }), to = $('[data-movesel]', c).value; loading(true, 'Memindahkan…'); api('v4JadwalSet', { ta: S.ta, nps: ns, idSesi: to }).then(function (r) { st.sel = {}; done(r, ns.length + ' peserta ' + (to ? 'dipindahkan ke ' + (SS[to] ? SS[to].ruang : 'ruang') + '.' : 'dikosongkan ruangnya.')); }).catch(gagal); }
+    if (b.hasAttribute('data-jg')) v4JadwalGelForm(gel, jad, multi);
+    if (b.hasAttribute('data-rnew')) { if (!jad) { toast('Atur dulu tanggal & jam tes ' + gel + ', lalu tambahkan ruang.', 'warn'); v4JadwalGelForm(gel, null, false); return; } v4RuangForm(gel, null); }
+    if (b.dataset.red) v4RuangForm(gel, SS[b.dataset.red]);
+    if (b.dataset.rdel) { var x = SS[b.dataset.rdel]; confirmDlg({ title: 'Hapus ruang ' + x.ruang + '?', html: x.terisi ? '<b>' + x.terisi + ' peserta</b> di ruang ini akan menjadi belum dapat ruang.' : 'Ruang masih kosong.', ok: 'Hapus' }).then(function (ok) { if (!ok) return; loading(true, 'Menghapus ruang…'); api('v4SesiDelete', { ta: S.ta, id: x.id }).then(function (r) { done(r, 'Ruang ' + x.ruang + ' dihapus.'); }).catch(fail); }); }
+    if (b.hasAttribute('data-rauto')) {
+      var M = modal({ title: 'Bagi Peserta ke Ruang — ' + gel, body: '<p class="small">Peserta LUNAS ' + esc(gel) + ' ditempatkan berurutan ke ruang tes sampai kapasitas penuh. Ruang khusus putra/putri hanya diisi peserta yang sesuai.</p>' +
+        '<label class="lbl mt12">Peserta yang dibagi</label><select class="inp" data-am><option value="kosong">Hanya yang belum dapat ruang</option><option value="ulang">Semua (atur ulang dari awal)</option></select>' +
+        '<label class="lbl mt12">Siapa yang dibagi</label><select class="inp" data-ap><option value="ikut">Hanya yang mengikuti tes akademik / agama (sesuai pengaturan gelombang)</option><option value="semua">Semua peserta LUNAS</option></select>' +
+        '<label class="lbl mt12">Urutan</label><select class="inp" data-au><option value="nd">No. Pendaftaran</option><option value="nama">Nama (A–Z)</option><option value="asal">Asal sekolah</option></select>', foot: '<span class="grow"></span><button class="btn" data-x>Batal</button><button class="btn btn-pri" data-ok>' + ic('check') + 'Bagi Sekarang</button>' });
+      M.el.onclick = function (ev) { var bb = ev.target.closest('button'); if (!bb) return; if (bb.hasAttribute('data-x')) M.close(); if (bb.hasAttribute('data-ok')) { var o = { ta: S.ta, gel: gel, mode: $('[data-am]', M.el).value, urut: $('[data-au]', M.el).value, peserta: $('[data-ap]', M.el).value }; M.close(); loading(true, 'Membagi peserta ke ruang…'); api('v4JadwalAuto', o).then(function (r) { done(r, 'Peserta dibagi ke ruang tes.'); }).catch(fail); } };
+    }
+  };
+}
+/** Pilihan isi ruang langsung di tabel: Campur / Laki-laki saja / Perempuan saja. */
+function v4IsiRuangSel(x, ed) {
+  var L = { '': 'Campur', L: 'Laki-laki saja', P: 'Perempuan saja' };
+  if (!ed) return '<span class="badge ' + (x.jk === 'L' ? 'b-blue' : x.jk === 'P' ? 'b-amber' : 'b-gray') + '">' + L[x.jk || ''] + '</span>';
+  return '<select class="inp inp-sm" data-rjk="' + esc(x.id) + '" style="min-width:156px;font-weight:600;color:' + (x.jk === 'L' ? '#1f5fbf' : x.jk === 'P' ? '#a8327a' : '#3c4a43') + '">' + ['', 'L', 'P'].map(function (k) { return '<option value="' + k + '"' + ((x.jk || '') === k ? ' selected' : '') + '>' + L[k] + '</option>'; }).join('') + '</select>';
+}
+/** Simpan ruang; bila ada peserta yang tidak sesuai isi/kapasitas baru → konfirmasi "Keluarkan & pindahkan". */
+function v4RuangSimpan(gel, ruang, okMsg) {
+  var kirim = function (kel) {
+    loading(true, 'Menyimpan ruang…');
+    return api('v4RuangTesSave', { ta: S.ta, gel: gel, ruang: ruang, keluarkan: kel }).then(function (r) {
+      loading(false); S.v4jd = r; S.v4rekap = null; var h = r.pindahIsi;
+      toast(okMsg + (h ? ' ' + h.dipindah + ' peserta dipindah ke ruang yang sesuai' + (h.dilepas ? ', ' + h.dilepas + ' belum dapat ruang (ruang lain penuh/tidak sesuai).' : '.') : ''), h && h.dilepas ? 'warn' : 'ok');
+      VIEWS.v4jadwal($('#content'));
+    }).catch(function (er) {
+      loading(false);
+      if (!kel && /Tidak sesuai dengan pengaturan ruang/.test(er.message)) {
+        confirmDlg({ title: 'Peserta tidak sesuai isi ruang', html: esc(er.message.replace(/ Tidak sesuai dengan pengaturan ruang.*$/, '')) + '<div class="mt8">Keluarkan peserta tersebut dan pindahkan otomatis ke ruang lain yang sesuai (jenis kelamin & sisa kapasitas)?</div>', ok: 'Keluarkan & pindahkan' })
+          .then(function (ok) { if (ok) kirim(true); else VIEWS.v4jadwal($('#content')); });
+        return;
+      }
+      toast(er.message, 'err'); VIEWS.v4jadwal($('#content'));
+    });
+  };
+  // cek lebih dulu di perangkat agar tidak muncul pesan "gagal" — server tetap memeriksa ulang
+  var D0 = S.v4jd, isi = ruang.id && D0 ? D0.peserta.filter(function (r) { return r.sesi === ruang.id; }) : [];
+  var salah = ruang.jk ? isi.filter(function (r) { return r.lp !== ruang.jk; }).length : 0, kap = Number(ruang.kapasitas) || 0, lebih = Math.max(0, isi.length - salah - kap);
+  if (salah || lebih) {
+    var msg = (salah ? 'Ruang <b>' + esc(ruang.ruang) + '</b> akan diatur <b>' + (ruang.jk === 'L' ? 'laki-laki saja' : 'perempuan saja') + '</b>, tetapi berisi <b>' + salah + ' peserta ' + (ruang.jk === 'L' ? 'perempuan' : 'laki-laki') + '</b> (atau jenis kelamin belum terisi).' : '') + (lebih ? '<div class="mt8">Kapasitas ' + kap + ' lebih kecil dari ' + (isi.length - salah) + ' peserta yang sudah ada.</div>' : '');
+    return confirmDlg({ title: 'Peserta tidak sesuai isi ruang', html: msg + '<div class="mt8">Keluarkan peserta tersebut dan pindahkan otomatis ke ruang lain yang sesuai (jenis kelamin & sisa kapasitas)?</div>', ok: 'Keluarkan & pindahkan' })
+      .then(function (ok) { if (ok) kirim(true); else VIEWS.v4jadwal($('#content')); });
+  }
+  return kirim(false);
+}
+function v4JadwalGelForm(gel, jad, multi) {
+  jad = jad || { tanggal: '', mulai: '07:30', selesai: '11:30', catatan: '' };
+  var AG = {}; (jad.agenda || []).forEach(function (a) { AG[a.k] = a; });
+  if (!jad.agenda || !jad.agenda.length) AG.cbt = { mulai: jad.mulai || '07:30', selesai: jad.selesai || '' };
+  var DEF = { cbt: ['07:30', '09:00'], psikotes: ['09:15', '10:45'], agama: ['11:00', '12:00'], waw: ['13:00', '15:00'] };
+  var baris = [['cbt', 'CBT Akademik', 'ruang tes'], ['psikotes', 'Psikotes', 'ruang tes yang sama'], ['agama', "Tes Al-Qur'an & Ibadah", 'ruang tes yang sama'], ['waw', 'Wawancara Siswa & Orang Tua', 'ruang pewawancara (diacak)']];
+  var agHtml = '<div class="tbl-wrap mt8" style="max-height:none"><table class="dt"><thead><tr><th class="nosort">Kegiatan</th><th class="nosort">Tanggal</th><th class="nosort">Mulai</th><th class="nosort">Selesai</th></tr></thead><tbody>' + baris.map(function (r) {
+    var a = AG[r[0]], on = !!(a && a.mulai);
+    return '<tr data-agrow="' + r[0] + '"><td><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-ag="aktif"' + (on ? ' checked' : '') + '><span><b>' + r[1] + '</b><div class="small muted">' + r[2] + '</div></span></label></td>' +
+      '<td><input class="inp inp-sm" type="date" data-ag="tanggal" value="' + esc((a && a.tanggal && a.tanggal !== jad.tanggal) ? a.tanggal : '') + '" title="Kosongkan bila sama dengan tanggal tes"></td>' +
+      '<td><input class="inp inp-sm" type="time" data-ag="mulai" value="' + esc(on ? a.mulai : DEF[r[0]][0]) + '"></td><td><input class="inp inp-sm" type="time" data-ag="selesai" value="' + esc(on ? (a.selesai || '') : DEF[r[0]][1]) + '"></td></tr>';
+  }).join('') + '</tbody></table></div><div class="small muted mt8">Centang kegiatan yang dijadwalkan. Kolom tanggal boleh dikosongkan bila sama dengan tanggal tes (isi bila mis. psikotes di hari lain). Jam ruang tes & acuan terlambat = jam tes paling awal pada tanggal tes.</div>';
+  var M = modal({ title: 'Jadwal Tes — ' + gel, body: '<p class="small">Satu jadwal untuk seluruh ruang tes ' + esc(gel) + '. Jam mulai menjadi acuan <b>keterlambatan</b> saat presensi dan tampil di <b>Kartu Ujian</b> & <b>Portal Siswa</b>.</p><div class="grid g2">' +
+    '<div style="grid-column:1/-1"><label class="lbl">Tanggal tes</label><input class="inp" type="date" data-k="tanggal" value="' + esc(jad.tanggal || '') + '"></div>' +
+    '<div style="grid-column:1/-1"><label class="lbl">Agenda kegiatan</label>' + agHtml + '</div>' +
+    '<div style="grid-column:1/-1"><label class="lbl">Catatan (opsional)</label><input class="inp" data-k="catatan" maxlength="200" value="' + esc(jad.catatan || '') + '" placeholder="mis. Hadir 30 menit sebelum tes, membawa kartu ujian & alat tulis"></div></div>' +
+    (multi ? '<div class="small mt8" style="color:#a15c00">Gelombang ini memakai beberapa sesi dengan jam berbeda. Menyimpan akan menyamakan semua ruang ' + esc(gel) + ' ke jadwal ini.</div>' : ''),
+    foot: '<span class="grow"></span><button class="btn" data-x>Batal</button><button class="btn btn-pri" data-ok>' + ic('check') + 'Simpan Jadwal</button>' });
+  try { M.modal.style.maxWidth = '780px'; } catch (e) { /* abaikan */ }
+  M.el.onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-x')) M.close();
+    if (b.hasAttribute('data-ok')) {
+      var o = { ta: S.ta, gel: gel, samakan: !!multi }; $$('[data-k]', M.el).forEach(function (i) { o[i.dataset.k] = i.value; });
+      if (!o.tanggal) { toast('Pilih tanggal tes.', 'warn'); return; }
+      o.agenda = $$('[data-agrow]', M.el).map(function (tr) { var g = function (k) { return $('[data-ag="' + k + '"]', tr); }; return { k: tr.dataset.agrow, aktif: g('aktif').checked, tanggal: g('tanggal').value, mulai: g('aktif').checked ? g('mulai').value : '', selesai: g('selesai').value }; });
+      if (!o.agenda.some(function (a) { return a.aktif && a.k !== 'waw'; })) { toast('Centang minimal satu tes (CBT, Psikotes, atau Al-Qur\'an & Ibadah).', 'warn'); return; }
+      loading(true, 'Menyimpan jadwal…');
+      api('v4JadwalGel', o).then(function (r) { loading(false); M.close(); S.v4jd = r; S.v4rekap = null; toast('Jadwal ' + gel + ' tersimpan' + (r.ruangDiperbarui ? ' · ' + r.ruangDiperbarui + ' ruang ikut diperbarui.' : '.'), 'ok'); VIEWS.v4jadwal($('#content')); }).catch(fail);
+    }
+  };
+}
+function v4RuangForm(gel, x) {
+  var baru = !x; x = x || { ruang: '', kapasitas: 20, jk: '', pengawas: '' };
+  var M = modal({ title: baru ? 'Tambah Ruang Tes — ' + gel : 'Ubah Ruang ' + x.ruang, body: '<p class="small">Ruang ini dipakai untuk <b>CBT Akademik & Psikotes</b>, lalu <b>Tes Al-Qur\'an & Ibadah</b> di ruang yang sama.</p>' +
+    (baru ? '<label class="lbl mt8">Nama ruang <span class="muted">(boleh beberapa sekaligus, satu baris satu ruang)</span></label><textarea class="inp" rows="3" data-r="ruang" placeholder="Lab Komputer 1&#10;Lab Komputer 2"></textarea>' : '<label class="lbl mt8">Nama ruang</label><input class="inp" data-r="ruang" value="' + esc(x.ruang) + '">') +
+    '<div class="grid g2 mt8"><div><label class="lbl">Kapasitas (peserta)</label><input class="inp" type="number" min="1" max="500" data-r="kapasitas" value="' + esc(x.kapasitas) + '"></div><div><label class="lbl">Isi ruang</label><select class="inp" data-r="jk"><option value="">Campur (laki-laki & perempuan)</option><option value="L"' + (x.jk === 'L' ? ' selected' : '') + '>Laki-laki saja</option><option value="P"' + (x.jk === 'P' ? ' selected' : '') + '>Perempuan saja</option></select></div></div>' +
+    '<label class="lbl mt8">Pengawas (opsional)</label><input class="inp" data-r="pengawas" value="' + esc(x.pengawas || '') + '" placeholder="Ustadz/Ustadzah …">',
+    foot: '<span class="grow"></span><button class="btn" data-x>Batal</button><button class="btn btn-pri" data-ok>' + ic('check') + 'Simpan Ruang</button>' });
+  M.el.onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-x')) M.close();
+    if (!b.hasAttribute('data-ok')) return;
+    var v = {}; $$('[data-r]', M.el).forEach(function (i) { v[i.dataset.r] = i.value; });
+    var names = String(v.ruang || '').split(/\n/).map(function (t) { return t.trim(); }).filter(String);
+    if (!names.length) { toast('Isi nama ruang.', 'warn'); return; }
+    if (!baru) { M.close(); v4RuangSimpan(gel, { id: x.id, ruang: names[0], kapasitas: v.kapasitas, jk: v.jk, pengawas: v.pengawas }, 'Ruang ' + names[0] + ' tersimpan.'); return; }
+    M.close(); loading(true, 'Menyimpan ruang…');
+    var last = null, i = 0;
+    var next = function () {
+      if (i >= names.length) { loading(false); S.v4jd = last; toast(names.length > 1 ? names.length + ' ruang tersimpan.' : 'Ruang ' + names[0] + ' tersimpan.', 'ok'); VIEWS.v4jadwal($('#content')); return; }
+      var nm = names[i++];
+      api('v4RuangTesSave', { ta: S.ta, gel: gel, ruang: { id: baru ? '' : x.id, ruang: nm, kapasitas: v.kapasitas, jk: v.jk, pengawas: v.pengawas } }).then(function (r) { last = r; next(); })
+        .catch(function (er) { loading(false); if (last) { S.v4jd = last; VIEWS.v4jadwal($('#content')); } toast(er.message, 'err'); });
+    };
+    next();
+  };
+}
 function v4SesiForm(x, gel) {
   var D = S.v4jd; x = x || { gel: gel || '', tanggal: '', mulai: '07:30', selesai: '11:30', ruang: '', kapasitas: 20, jk: '', kegiatan: "CBT Akademik, Tes Al-Qur'an & Ibadah, Wawancara Siswa & Orang Tua", pengawas: '', nama: '' };
   var M = modal({ title: x.id ? 'Ubah Sesi' : 'Tambah Sesi', size: 'lg', body: '<div class="grid g2">' +
@@ -8157,6 +8356,7 @@ function v4DailyChart(opt) {
   var DD = v4DailyData(), all = DD.days;
   if (!all.length) return '<div class="empty">Belum ada data TANGGAL DAFTAR di Database Pendaftar Portal.</div>';
   var rg = S.ui.dRange || (all.length <= 120 ? 'all' : '60'), D = rg === 'all' ? all : all.slice(-Number(rg));
+  var BF = ['stack', 'total', 'line', 'kum'], bf = BF.indexOf(S.ui.dForm) >= 0 ? S.ui.dForm : (function () { try { var v = localStorage.getItem('spmb_vf_harian'); return BF.indexOf(v) >= 0 ? v : 'stack'; } catch (e) { return 'stack'; } })();
   var R = v4DailyRingkas(all, D), tr = R.p7 ? Math.round((R.l7 - R.p7) / R.p7 * 100) : null;
   var chip = function (lab, val, sub, col) { return '<div style="flex:1 1 150px;min-width:140px;background:#fff;border:.5px solid rgba(0,0,0,.08);border-radius:10px;padding:8px 12px"><div class="small muted">' + lab + '</div><div style="font-size:18px;font-weight:800;color:' + (col || 'var(--ink)') + '">' + val + '</div><div class="small muted">' + sub + '</div></div>'; };
   var head = '<div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">' +
@@ -8165,27 +8365,37 @@ function v4DailyChart(opt) {
     chip('Hari tertinggi', R.peak.n > 0 ? R.peak.n + ' pendaftar' : '—', R.peak.n > 0 ? v4TglHari(R.peak.d, true) : '', '#0f5132') +
     chip('7 hari terakhir', fmtNum(R.l7), tr === null ? 'minggu sebelumnya 0' : (tr >= 0 ? '▲ ' : '▼ ') + Math.abs(tr) + '% dari 7 hari sebelumnya (' + R.p7 + ')', tr === null ? '' : tr >= 0 ? '#198754' : '#c0392b') + '</div>' +
     '<div class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:6px"><span class="small muted">Rentang:</span>' + [['14', '14 hari'], ['30', '30 hari'], ['60', '60 hari'], ['all', 'Semua (' + all.length + ' hari)']].map(function (x) { return '<button class="btn btn-sm' + (rg === x[0] ? ' btn-pri' : '') + '" data-drange="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
-    '<span class="grow"></span><span class="small" style="display:inline-flex;gap:12px;align-items:center"><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#0f5132"></i> Internal</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#c99a2e"></i> Eksternal</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#b8c2bd"></i> Jenjang belum diisi</span><span><i style="display:inline-block;width:14px;height:2px;background:#2f6fd6;vertical-align:middle"></i> Kumulatif</span><span><i style="display:inline-block;width:14px;border-top:2px dashed #c0392b;vertical-align:middle"></i> Rata-rata</span></span></div>';
+    (typeof v4VfBar === 'function' ? '<span class="small muted" style="margin-left:8px">Bentuk:</span>' + v4VfBar('harian', BF, bf, 'data-dform') : '') + '<span class="grow"></span><span class="small" style="display:inline-flex;gap:12px;align-items:center"><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#0f5132"></i> Internal</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#c99a2e"></i> Eksternal</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#b8c2bd"></i> Jenjang belum diisi</span><span><i style="display:inline-block;width:14px;height:2px;background:#2f6fd6;vertical-align:middle"></i> Kumulatif</span><span><i style="display:inline-block;width:14px;border-top:2px dashed #c0392b;vertical-align:middle"></i> Rata-rata</span></span></div>';
   // ---- SVG ----
   var n = D.length, colW = Math.max(n > 100 ? 12 : 14, Math.min(46, 1000 / n)), L = 44, Rm = 52, T = 26, B = 64, H = 300, W = Math.max(720, L + Rm + n * colW), ch = H - T - B;
   var maxN = Math.max(1, Math.max.apply(null, D.map(function (x) { return x.n; }))), step = maxN <= 5 ? 1 : maxN <= 12 ? 2 : maxN <= 30 ? 5 : maxN <= 60 ? 10 : 20, top = Math.ceil(maxN / step) * step + (maxN % step === 0 ? step : 0);
   var c0 = D[0].cum - D[0].n, cMax = Math.max(1, D[n - 1].cum), cMin = Math.max(0, c0);
   var y = function (v) { return T + ch - v / top * ch; }, yc = function (v) { return T + ch - (v - cMin) / Math.max(1, cMax - cMin) * ch * 0.92; };
   var bw = Math.max(6, Math.min(30, colW * 0.62)), xs = function (i) { return L + i * colW + colW / 2; };
-  var s = '<svg class="chart-svg chart-wide" viewBox="0 0 ' + W + ' ' + H + '" style="--mw:' + Math.max(640, Math.min(1100, Math.round(W * 0.62))) + 'px;display:block;width:100%;max-height:300px;height:auto;font-family:inherit" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Grafik pendaftar portal per hari">';
-  for (var g = 0; g <= top; g += step) s += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + y(g) + '" y2="' + y(g) + '" stroke="' + (g ? '#edf1ee' : '#cfd8d3') + '"/><text x="' + (L - 8) + '" y="' + (y(g) + 3.5) + '" font-size="10" text-anchor="end" fill="#7a8780">' + g + '</text>';
-  s += '<text x="12" y="' + (T + ch / 2) + '" font-size="10" fill="#7a8780" transform="rotate(-90 12 ' + (T + ch / 2) + ')" text-anchor="middle">pendaftar / hari</text>';
-  s += '<text x="' + (W - 10) + '" y="' + (T + ch / 2) + '" font-size="10" fill="#2f6fd6" transform="rotate(90 ' + (W - 10) + ' ' + (T + ch / 2) + ')" text-anchor="middle">kumulatif</text>';
-  [cMin, Math.round((cMin + cMax) / 2), cMax].forEach(function (v) { s += '<text x="' + (W - Rm + 8) + '" y="' + (yc(v) + 3.5) + '" font-size="10" fill="#2f6fd6">' + v + '</text>'; });
+  var s = '<svg class="chart-svg chart-wide" viewBox="0 0 ' + W + ' ' + H + '" style="--mw:' + Math.max(640, Math.min(1100, Math.round(W * 0.62))) + 'px;display:block;width:100%;max-height:300px;height:auto;font-family:inherit" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Grafik pendaftar portal per hari"><defs><linearGradient id="v4gHar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f8a5c" stop-opacity=".28"/><stop offset="1" stop-color="#1f8a5c" stop-opacity="0"/></linearGradient><linearGradient id="v4gKum" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f6fd6" stop-opacity=".24"/><stop offset="1" stop-color="#2f6fd6" stop-opacity="0"/></linearGradient></defs>';
+  if (bf === 'kum') {
+    var kStep = Math.max(1, Math.ceil((cMax - cMin) / 4));
+    for (var kg = cMin; kg <= cMax + 0.1; kg += kStep) s += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + yc(kg) + '" y2="' + yc(kg) + '" stroke="' + (kg === cMin ? '#cfd8d3' : '#edf1ee') + '"/><text x="' + (L - 8) + '" y="' + (yc(kg) + 3.5) + '" font-size="10" text-anchor="end" fill="#7a8780">' + kg + '</text>';
+    s += '<text x="12" y="' + (T + ch / 2) + '" font-size="10" fill="#7a8780" transform="rotate(-90 12 ' + (T + ch / 2) + ')" text-anchor="middle">total pendaftar (kumulatif)</text>';
+  } else {
+    for (var g = 0; g <= top; g += step) s += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + y(g) + '" y2="' + y(g) + '" stroke="' + (g ? '#edf1ee' : '#cfd8d3') + '"/><text x="' + (L - 8) + '" y="' + (y(g) + 3.5) + '" font-size="10" text-anchor="end" fill="#7a8780">' + g + '</text>';
+    s += '<text x="12" y="' + (T + ch / 2) + '" font-size="10" fill="#7a8780" transform="rotate(-90 12 ' + (T + ch / 2) + ')" text-anchor="middle">pendaftar / hari</text>';
+  }
+  if (bf === 'stack' || bf === 'total') {
+    s += '<text x="' + (W - 10) + '" y="' + (T + ch / 2) + '" font-size="10" fill="#2f6fd6" transform="rotate(90 ' + (W - 10) + ' ' + (T + ch / 2) + ')" text-anchor="middle">kumulatif</text>';
+    [cMin, Math.round((cMin + cMax) / 2), cMax].forEach(function (v) { s += '<text x="' + (W - Rm + 8) + '" y="' + (yc(v) + 3.5) + '" font-size="10" fill="#2f6fd6">' + v + '</text>'; });
+  }
+  var hp = [];
   var bln = -1, cum = [];
   D.forEach(function (x, i) {
     var cx = xs(i), dt = v4Dt(x.d);
     if (x.dow === 0) s += '<rect x="' + (cx - colW / 2) + '" y="' + T + '" width="' + colW + '" height="' + ch + '" fill="#fbf3f2"/>';
     if (x.d === DD.today) s += '<line x1="' + cx + '" x2="' + cx + '" y1="' + (T - 6) + '" y2="' + (T + ch) + '" stroke="#0f5132" stroke-dasharray="2 3"/><text x="' + cx + '" y="' + (T - 9) + '" font-size="9.5" text-anchor="middle" fill="#0f5132" font-weight="700">hari ini</text>';
-    var yy = T + ch, seg = [[x.i, '#0f5132'], [x.e, '#c99a2e'], [x.k, '#b8c2bd']];
-    seg.forEach(function (sg) { if (!sg[0]) return; var h = sg[0] / top * ch; yy -= h; s += '<rect x="' + (cx - bw / 2) + '" y="' + yy + '" width="' + bw + '" height="' + h + '" fill="' + sg[1] + '"' + (yy <= y(x.n) + 0.5 ? ' rx="2"' : '') + '/>'; });
-    if (x.n) s += '<text x="' + cx + '" y="' + (y(x.n) - 5) + '" font-size="' + (colW < 26 ? 9 : 10.5) + '" text-anchor="middle" font-weight="800" fill="' + (x.d === R.peak.d ? '#0f5132' : '#33423b') + '">' + x.n + '</text>';
-    if (x.d === R.peak.d && x.n) s += '<text x="' + cx + '" y="' + (y(x.n) - 17) + '" font-size="9" text-anchor="middle" fill="#b7892c" font-weight="700">★ puncak</text>';
+    var yy = T + ch, seg = bf === 'total' ? [[x.n, '#1f8a5c']] : [[x.i, '#0f5132'], [x.e, '#c99a2e'], [x.k, '#b8c2bd']];
+    if (bf === 'stack' || bf === 'total') seg.forEach(function (sg) { if (!sg[0]) return; var h = sg[0] / top * ch; yy -= h; s += '<rect x="' + (cx - bw / 2) + '" y="' + yy + '" width="' + bw + '" height="' + h + '" fill="' + sg[1] + '"' + (yy <= y(x.n) + 0.5 ? ' rx="2"' : '') + '/>'; });
+    if (bf === 'line') hp.push([cx, y(x.n), x.n]);
+    if (x.n && bf !== 'kum') s += '<text x="' + cx + '" y="' + (y(x.n) - 5) + '" font-size="' + (colW < 26 ? 9 : 10.5) + '" text-anchor="middle" font-weight="800" fill="' + (x.d === R.peak.d ? '#0f5132' : '#33423b') + '">' + x.n + '</text>';
+    if (x.d === R.peak.d && x.n && bf !== 'kum') s += '<text x="' + cx + '" y="' + (y(x.n) - 17) + '" font-size="9" text-anchor="middle" fill="#b7892c" font-weight="700">★ puncak</text>';
     // label sumbu-x: tanggal & hari; bulan-tahun di baris bawah saat berganti bulan
     var lbl = colW >= 24 || (colW >= 13 ? i % 2 === 0 : i % 3 === 0) || n - 1 === i;
     if (lbl) s += '<text x="' + cx + '" y="' + (T + ch + 15) + '" font-size="10.5" text-anchor="middle" font-weight="' + (x.dow === 1 ? '800' : '600') + '" fill="' + (x.dow === 0 ? '#c0392b' : '#33423b') + '">' + dt.getDate() + '</text><text x="' + cx + '" y="' + (T + ch + 27) + '" font-size="9" text-anchor="middle" fill="' + (x.dow === 0 ? '#c0392b' : '#8a968f') + '">' + HARI_S[x.dow] + '</text>';
@@ -8193,10 +8403,18 @@ function v4DailyChart(opt) {
     cum.push([cx, yc(x.cum)]);
     s += '<rect x="' + (cx - colW / 2) + '" y="' + T + '" width="' + colW + '" height="' + (ch + 30) + '" fill="transparent"><title>' + esc(v4TglHari(x.d)) + '\n' + x.n + ' pendaftar' + (x.n ? ' — internal ' + x.i + ' · eksternal ' + x.e + (x.k ? ' · belum diisi ' + x.k : '') + ' · lunas ' + x.l : '') + '\nKumulatif: ' + x.cum + ' pendaftar</title></rect>';
   });
-  s += '<polyline points="' + cum.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="none" stroke="#2f6fd6" stroke-width="2" stroke-linejoin="round" opacity=".9"/>';
-  if (n <= 62) cum.forEach(function (p) { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.4" fill="#fff" stroke="#2f6fd6" stroke-width="1.5"/>'; });
-  var lp = cum[cum.length - 1]; s += '<text x="' + (lp[0] - 4) + '" y="' + (lp[1] - 7) + '" font-size="10" text-anchor="end" fill="#2f6fd6" font-weight="800">' + D[n - 1].cum + '</text>';
-  var ya = y(R.avg); s += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + ya + '" y2="' + ya + '" stroke="#c0392b" stroke-dasharray="5 4" stroke-width="1.2"/><text x="' + (L + 4) + '" y="' + (ya - 4) + '" font-size="9.5" fill="#c0392b" font-weight="700">rata-rata ' + v4Koma(R.avg) + '/hari</text>';
+  if (bf === 'line' && hp.length) {
+    s += '<path d="' + v4Mulus(hp) + ' L' + hp[hp.length - 1][0] + ',' + (T + ch) + ' L' + hp[0][0] + ',' + (T + ch) + ' Z" fill="url(#v4gHar)" stroke="none"/>';
+    s += '<path d="' + v4Mulus(hp) + '" fill="none" stroke="#1f8a5c" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
+    if (n <= 62) hp.forEach(function (p) { if (p[2]) s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3" fill="#fff" stroke="#1f8a5c" stroke-width="2"/>'; });
+  }
+  if (bf === 'kum') {
+    s += '<path d="' + v4Mulus(cum) + ' L' + cum[cum.length - 1][0] + ',' + (T + ch) + ' L' + cum[0][0] + ',' + (T + ch) + ' Z" fill="url(#v4gKum)" stroke="none"/>';
+    s += '<path d="' + v4Mulus(cum) + '" fill="none" stroke="#2f6fd6" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
+  } else if (bf !== 'line') s += '<polyline points="' + cum.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '" fill="none" stroke="#2f6fd6" stroke-width="2" stroke-linejoin="round" opacity=".9"/>';
+  if (n <= 62 && bf !== 'line') cum.forEach(function (p) { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.4" fill="#fff" stroke="#2f6fd6" stroke-width="1.5"/>'; });
+  var lp = cum[cum.length - 1]; if (bf !== 'line') s += '<text x="' + (lp[0] - 4) + '" y="' + (lp[1] - 7) + '" font-size="10" text-anchor="end" fill="#2f6fd6" font-weight="800">' + D[n - 1].cum + '</text>';
+  var ya = y(R.avg); if (bf !== 'kum') s += '<line x1="' + L + '" x2="' + (W - Rm) + '" y1="' + ya + '" y2="' + ya + '" stroke="#c0392b" stroke-dasharray="5 4" stroke-width="1.2"/><text x="' + (L + 4) + '" y="' + (ya - 4) + '" font-size="9.5" fill="#c0392b" font-weight="700">rata-rata ' + v4Koma(R.avg) + '/hari</text>';
   s += '</svg>';
   var tb = '<details class="mt8"><summary class="small" style="cursor:pointer;color:var(--pri);font-weight:600">Lihat tabel per tanggal (' + n + ' hari)</summary><div class="tbl-wrap mt8" style="max-height:320px"><table class="mini-tbl"><thead><tr><th>Tanggal</th><th class="n">Internal</th><th class="n">Eksternal</th><th class="n">Belum diisi</th><th class="n">Jumlah</th><th class="n">Lunas</th><th class="n">Kumulatif</th></tr></thead><tbody>' +
     D.slice().reverse().map(function (x) { return '<tr' + (x.n ? '' : ' style="color:#9aa5a0"') + '><td>' + esc(v4TglHari(x.d)) + '</td><td class="n">' + x.i + '</td><td class="n">' + x.e + '</td><td class="n">' + x.k + '</td><td class="n"><b>' + x.n + '</b></td><td class="n">' + x.l + '</td><td class="n">' + x.cum + '</td></tr>'; }).join('') + '</tbody></table></div></details>';
@@ -8205,10 +8423,11 @@ function v4DailyChart(opt) {
 }
 function dailyChart() { return v4DailyChart(); } // menggantikan grafik lama di Dashboard
 document.addEventListener('click', function (e) {
-  var b = e.target.closest('[data-drange]'); if (!b) return;
-  S.ui.dRange = b.dataset.drange; var box = b.closest('[data-daily]'); if (!box) return;
-  var tmp = document.createElement('div'); tmp.innerHTML = v4DailyChart(); box.replaceWith(tmp.firstChild);
+  var b = e.target.closest('[data-drange],[data-dform]'); if (!b) return;
+  if (b.hasAttribute('data-dform')) { S.ui.dForm = b.dataset.vf; try { localStorage.setItem('spmb_vf_harian', b.dataset.vf); } catch (e2) { /* abaikan */ } } else S.ui.dRange = b.dataset.drange; var box = b.closest('[data-daily]'); if (!box) return;
+  var tmp = document.createElement('div'); tmp.innerHTML = v4DailyChart(); var nb = tmp.firstChild; box.replaceWith(nb);
   var sc = $('[data-dscroll]'); if (sc) sc.scrollLeft = sc.scrollWidth;
+  if (typeof V4M !== 'undefined' && b.hasAttribute('data-dform')) V4M.mainkan(nb);
 });
 new MutationObserver(function () { $$('[data-dscroll]:not([data-dsc])').forEach(function (el) { el.setAttribute('data-dsc', '1'); el.scrollLeft = el.scrollWidth; }); }).observe(document.documentElement, { childList: true, subtree: true });
 
@@ -8275,7 +8494,10 @@ function v4ChartSiap() {
   Chart.defaults.plugins.legend.position = 'bottom'; Chart.defaults.plugins.legend.labels.boxWidth = 10; Chart.defaults.plugins.legend.labels.boxHeight = 10; Chart.defaults.plugins.legend.labels.padding = 10; Chart.defaults.plugins.legend.labels.usePointStyle = true;
   Chart.defaults.elements.bar.borderRadius = 5; Chart.defaults.datasets.bar.maxBarThickness = 34; Chart.defaults.datasets.bar.categoryPercentage = 0.72;
   Chart.defaults.elements.line.borderWidth = 2.2; Chart.defaults.elements.point.radius = 2.5;
-  Chart.defaults.scale.grid.color = '#eef2ef'; Chart.defaults.scale.ticks.padding = 4;
+  Chart.defaults.scale.grid.color = '#eef2ef'; Chart.defaults.scale.ticks.padding = 4; Chart.defaults.scale.border = Chart.defaults.scale.border || {}; Chart.defaults.scale.border.display = false;
+  // v4.17: tooltip rapi (kartu gelap membulat), garis lebih luwes
+  var tt = Chart.defaults.plugins.tooltip; tt.backgroundColor = 'rgba(16,33,25,.94)'; tt.titleColor = '#fff'; tt.bodyColor = '#e3ece7'; tt.padding = { x: 11, y: 9 }; tt.cornerRadius = 10; tt.boxPadding = 5; tt.usePointStyle = true; tt.caretSize = 6; tt.titleFont = { weight: '700', size: 12 }; tt.bodyFont = { size: 12 }; tt.borderColor = 'rgba(255,255,255,.08)'; tt.borderWidth = 1;
+  Chart.defaults.elements.line.borderCapStyle = 'round'; Chart.defaults.elements.line.borderJoinStyle = 'round';
   window.__v4plug = 1;
 }
 /** Label kategori panjang dipendekkan (mis. nama sekolah) agar sumbu tidak terpotong; tooltip tetap menampilkan nama lengkap. */
@@ -8288,8 +8510,20 @@ function v4RapikanCfg(cfg) {
   sc[val] = sc[val] || {}; if (sc[val].max == null && sc[val].grace == null && !stacked) sc[val].grace = hor ? '22%' : '14%';
   if (sc[val].beginAtZero == null) sc[val].beginAtZero = true;
   sc[cat] = sc[cat] || {}; sc[cat].ticks = sc[cat].ticks || {};
-  if (!sc[cat].ticks.callback && sc[cat].type !== 'time') { var lim = hor ? 20 : 14; sc[cat].ticks.callback = function (v) { var l = this.getLabelForValue ? this.getLabelForValue(v) : v; return Array.isArray(l) ? l : v4Pendek(l, lim); }; }
-  if (!hor && sc[cat].ticks.maxRotation == null) { sc[cat].ticks.maxRotation = 0; sc[cat].ticks.autoSkip = true; sc[cat].ticks.autoSkipPadding = 6; }
+  var nCat = ((cfg.data && cfg.data.labels) || []).length, bungkus = !hor && nCat > 0 && nCat <= 12;
+  if (!sc[cat].ticks.callback && sc[cat].type !== 'time') {
+    var lim = hor ? 22 : 14;
+    sc[cat].ticks.callback = function (v) {
+      var l = this.getLabelForValue ? this.getLabelForValue(v) : v; if (Array.isArray(l)) return l;
+      if (!bungkus) return v4Pendek(l, lim);
+      // v4.17: label kategori dibungkus maksimal 2 baris agar SEMUA kategori terbaca (tidak dilompati)
+      var cw0 = (this.chart && this.chart.width) || 360, w = String(l).split(/\s+/), a = '', b = '', mc = Math.max(6, Math.min(18, Math.floor((cw0 - 56) / nCat / 6.4)));
+      w.forEach(function (x) { if (!b && (a + ' ' + x).trim().length <= mc) a = (a + ' ' + x).trim(); else b = (b + ' ' + x).trim(); });
+      if (!a) { a = String(l).slice(0, mc); b = String(l).slice(mc); }
+      return b ? [a, v4Pendek(b, mc)] : a;
+    };
+  }
+  if (!hor && sc[cat].ticks.maxRotation == null) { sc[cat].ticks.maxRotation = 0; sc[cat].ticks.autoSkip = !bungkus; sc[cat].ticks.autoSkipPadding = 6; }
   sc[cat].grid = sc[cat].grid || {}; if (sc[cat].grid.display == null) sc[cat].grid.display = false;
   return cfg;
 }
@@ -9160,12 +9394,14 @@ function v4SvgKum(A, K, sel, now) {
   var eL = PL[PL.length - 1]; s += '<text x="' + (W - R + 6) + '" y="' + (Y(eL.n) + 3.5) + '" font-size="10" font-weight="800" fill="' + DBK_C.laluT + '">' + eL.n + ' (TA lalu)</text>';
   return s + '</svg>';
 }
-function v4SvgMingguan(A, K, now) {
+function v4SvgMingguan(A, K, now, bentuk) {
   var mon = function (d) { var x = v4Dt(d), k = (x.getDay() + 6) % 7; x.setDate(x.getDate() - k); return v4Ymd(x); };
   var start = mon([A.H.length ? v4GeserHari(A.H[0].d, A.geser) : now, K.H.length ? K.H[0].d : now].sort()[0]), end = mon(v4GeserHari(now, 21)), wk = [];
   for (var d = start; d <= end; d = v4GeserHari(d, 7)) wk.push(d);
   var sum = function (Hh, geser, w) { var a = v4GeserHari(w, -geser), b = v4GeserHari(a, 6), s = 0; Hh.forEach(function (h) { if (h.d >= a && h.d <= b) s += h.INT + h.EXT + h['?']; }); return s; };
   var rows = wk.map(function (w) { return { w: w, a: sum(A.H, A.geser, w), b: w <= now ? sum(K.H, 0, w) : null }; });
+  if (bentuk === 'data') return rows;
+  var garis = bentuk === 'line', pa = [], pb = [];
   var n = rows.length, W = 1000, L = 40, R = 14, T = 26, B = 52, H = 300, cw = W - L - R, ch = H - T - B, gw = cw / n, bw = Math.min(22, gw * 0.36);
   var max = Math.max.apply(null, [3].concat(rows.map(function (r) { return Math.max(r.a, r.b || 0); }))), stp = max <= 10 ? 2 : max <= 30 ? 5 : max <= 80 ? 10 : 20, top = Math.ceil(max * 1.15 / stp) * stp;
   var Y = function (v) { return T + ch - v / top * ch; };
@@ -9175,9 +9411,15 @@ function v4SvgMingguan(A, K, now) {
   rows.forEach(function (r, i) {
     var cx = L + i * gw + gw / 2, ya = Y(r.a);
     if (r.w <= now && v4GeserHari(r.w, 6) >= now) s += '<rect x="' + (cx - gw / 2) + '" y="' + T + '" width="' + gw + '" height="' + ch + '" fill="#eef7f2"/>';
-    s += '<rect x="' + (cx - bw - 1) + '" y="' + ya + '" width="' + bw + '" height="' + (T + ch - ya) + '" rx="2" fill="' + DBK_C.lalu + '"/>' + (r.a ? '<text x="' + (cx - bw / 2 - 1) + '" y="' + (ya - 3) + '" font-size="9.5" text-anchor="middle" font-weight="700" fill="' + DBK_C.laluT + '">' + r.a + '</text>' : '');
-    if (r.b != null) { var yb = Y(r.b); s += '<rect x="' + (cx + 1) + '" y="' + yb + '" width="' + bw + '" height="' + (T + ch - yb) + '" rx="2" fill="' + DBK_C.kini + '"/>' + '<text x="' + (cx + bw / 2 + 1) + '" y="' + (yb - 3) + '" font-size="9.5" text-anchor="middle" font-weight="800" fill="' + DBK_C.kini + '">' + r.b + '</text>'; }
+    if (garis) { pa.push([cx, ya, r.a]); if (r.b != null) pb.push([cx, Y(r.b), r.b]); }
+    else s += '<rect x="' + (cx - bw - 1) + '" y="' + ya + '" width="' + bw + '" height="' + (T + ch - ya) + '" rx="2" fill="' + DBK_C.lalu + '"/>' + (r.a ? '<text x="' + (cx - bw / 2 - 1) + '" y="' + (ya - 3) + '" font-size="9.5" text-anchor="middle" font-weight="700" fill="' + DBK_C.laluT + '">' + r.a + '</text>' : '');
+    if (r.b != null && !garis) { var yb = Y(r.b); s += '<rect x="' + (cx + 1) + '" y="' + yb + '" width="' + bw + '" height="' + (T + ch - yb) + '" rx="2" fill="' + DBK_C.kini + '"/>' + '<text x="' + (cx + bw / 2 + 1) + '" y="' + (yb - 3) + '" font-size="9.5" text-anchor="middle" font-weight="800" fill="' + DBK_C.kini + '">' + r.b + '</text>'; }
     var e = v4GeserHari(r.w, 6); if (n <= 22 || i % 2 === 0) s += '<text x="' + cx + '" y="' + (T + ch + 14) + '" font-size="9.5" text-anchor="middle" fill="' + DBK_C.ink + '" font-weight="700">' + v4Dt(r.w).getDate() + '–' + v4TglPendek(e) + '</text><text x="' + cx + '" y="' + (T + ch + 26) + '" font-size="8.5" text-anchor="middle" fill="' + DBK_C.mut + '">' + (r.b == null ? 'belum' : '') + '</text>';
+  });
+  if (garis) [[pa, DBK_C.lalu, DBK_C.laluT, 1], [pb, DBK_C.kini, DBK_C.kini, 0]].forEach(function (G) {
+    var P = G[0]; if (!P.length) return;
+    if (P.length > 1) s += '<path d="' + v4Mulus(P) + '" fill="none" stroke="' + G[1] + '" stroke-width="' + (G[3] ? 2 : 2.6) + '" stroke-linejoin="round" stroke-linecap="round"' + (G[3] ? ' opacity=".9"' : '') + '/>';
+    P.forEach(function (q) { s += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="3.2" fill="#fff" stroke="' + G[1] + '" stroke-width="2"/>' + (q[2] ? '<text x="' + q[0] + '" y="' + (G[3] ? q[1] + 14 : q[1] - 7) + '" font-size="9.5" text-anchor="middle" font-weight="800" fill="' + G[2] + '">' + q[2] + '</text>' : ''); });
   });
   s += '<text x="' + L + '" y="' + (H - 6) + '" font-size="9.5" fill="' + DBK_C.mut + '">Minggu Senin–Minggu (tanggal TA ' + esc(S.ta) + '). Kolom hijau muda = minggu ini. Minggu ke depan menampilkan TA lalu saja sebagai gambaran.</text>';
   return s + '</svg>';
@@ -9198,19 +9440,25 @@ function v4DbBandingHtml() {
     chip('Sudah bayar · tanggal setara', fmtNum(K.M.bayar) + ' <span style="font-size:13px;color:#9a6f12">vs ' + kSet.bayar + '</span>', '<b style="color:' + d4.c + '">' + d4.t + '</b>', d4.c) + '</div>';
   // 1. tahapan
   var rows = DBK_TAHAP.map(function (t) { var a = g(t[0]), b = K.M[t[0]]; return { label: t[1], sub: t[2], a: a, b: b, pa: t[0] !== 'pendaftar' && t[0] !== 'booking' && a != null ? v4Pct(a, g('pendaftar')) : '', pb: t[0] !== 'pendaftar' && t[0] !== 'booking' && b != null ? v4Pct(b, K.M.pendaftar) : '' }; });
-  h += '<div class="small" style="font-weight:800;color:#33423b;margin:6px 0 4px">① Tahapan SPMB — jumlah (persentase dari pendaftar)</div><div class="chart-wide-wrap" style="overflow-x:auto">' + v4SvgTahap(rows, A.ta) + '</div>';
+  h += v4VfBlok('db-tahap', ['barh', 'tabel'], 'barh', '<span class="small" style="font-weight:800;color:#33423b">① Tahapan SPMB — jumlah (persentase dari pendaftar)</span>', function (f) {
+    if (f === 'tabel') return v4VfTabelHtml(['Tahapan', 'TA ' + A.ta, '%', 'TA ' + S.ta, '%', 'Selisih'], rows.map(function (r) { var dl = v4Delta(r.b, r.a); return [esc(r.label) + '<div class="small muted">' + esc(r.sub || '') + '</div>', r.a == null ? '—' : fmtNum(r.a), r.pa || '', r.b == null ? '—' : '<b>' + fmtNum(r.b) + '</b>', r.pb || '', r.a == null || r.b == null ? '—' : '<b style="color:' + dl.c + '">' + dl.t + '</b>']; }), [1, 2, 3, 4, 5]);
+    return '<div class="chart-wide-wrap" style="overflow-x:auto">' + v4SvgTahap(rows, A.ta) + '</div>'; });
   // 2. internal vs eksternal
   var ie = [
     { label: 'Pendaftar · TA ' + A.ta, i: g('pendaftar_int'), e: g('pendaftar_ext') }, { label: 'Pendaftar · TA ' + S.ta, i: K.M.pendaftar_int, e: K.M.pendaftar_ext, kini: 1 },
     { label: 'Sudah bayar · TA ' + A.ta, i: g('bayar_int'), e: g('bayar_ext'), sep: 1 }, { label: 'Sudah bayar · TA ' + S.ta, i: K.M.bayar_int, e: K.M.bayar_ext, kini: 1 },
     { label: 'Lulus · TA ' + A.ta, i: g('lulus_int'), e: g('lulus_ext'), sep: 1 }, { label: 'Lulus · TA ' + S.ta, i: K.M.lulus_int, e: K.M.lulus_ext, kini: 1 },
     { label: 'Siswa fix · TA ' + A.ta, i: g('fix_int'), e: g('fix_ext'), sep: 1 }, { label: 'Siswa fix · TA ' + S.ta, i: K.M.fix_int, e: K.M.fix_ext, kini: 1 }];
-  h += '<div class="small" style="font-weight:800;color:#33423b;margin:16px 0 4px">② Internal vs eksternal di setiap tahap — jumlah · persentase</div><div class="chart-wide-wrap" style="overflow-x:auto">' + v4SvgIntExt(ie) + '</div>';
+  h += '<div style="height:10px"></div>' + v4VfBlok('db-intext', ['b100', 'tabel'], 'b100', '<span class="small" style="font-weight:800;color:#33423b">② Internal vs eksternal di setiap tahap — jumlah · persentase</span>', function (f) {
+    if (f === 'tabel') return v4VfTabelHtml(['Tahap · tahun ajaran', 'Internal', '% internal', 'Eksternal', '% eksternal', 'Total'], ie.map(function (r) { var t = (r.i || 0) + (r.e || 0); return [(r.kini ? '<b>' : '') + esc(r.label) + (r.kini ? '</b>' : ''), r.i == null ? '—' : fmtNum(r.i), t ? v4Pct(r.i || 0, t) : '—', r.e == null ? '—' : fmtNum(r.e), t ? v4Pct(r.e || 0, t) : '—', t ? fmtNum(t) : '—']; }), [1, 2, 3, 4, 5]);
+    return '<div class="chart-wide-wrap" style="overflow-x:auto">' + v4SvgIntExt(ie) + '</div>'; });
   // 3. kumulatif per hari
   h += '<div class="row" style="flex-wrap:wrap;gap:6px;margin:16px 0 4px"><span class="small" style="font-weight:800;color:#33423b">③ Pendaftar per hari (kumulatif) pada tanggal setara</span><span class="grow"></span>' + [['total', 'Semua'], ['INT', 'Internal'], ['EXT', 'Eksternal'], ['bayar', 'Sudah bayar']].map(function (x) { return '<button class="btn btn-sm' + (sel === x[0] ? ' btn-pri' : '') + '" data-dbsel="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="chart-wide-wrap" style="overflow-x:auto">' + v4SvgKum(A, K, sel, now) + '</div>' +
     v4Kap('Garis emas = TA ' + esc(A.ta) + ' digeser 52 minggu (hari yang sama); angka dalam kurung di sumbu = tanggal asli TA lalu. Angka di titik = total sampai Senin tersebut.');
   // 4. per minggu
-  h += '<div class="small" style="font-weight:800;color:#33423b;margin:16px 0 4px">④ Pendaftar baru per minggu</div><div class="chart-wide-wrap" style="overflow-x:auto">' + v4SvgMingguan(A, K, now) + '</div>';
+  h += '<div style="height:10px"></div>' + v4VfBlok('db-minggu', ['bar', 'line', 'tabel'], 'bar', '<span class="small" style="font-weight:800;color:#33423b">④ Pendaftar baru per minggu</span>', function (f) {
+    if (f === 'tabel') { var RW = v4SvgMingguan(A, K, now, 'data'); return v4VfTabelHtml(['Minggu (tanggal TA ' + S.ta + ')', 'TA ' + A.ta, 'TA ' + S.ta, 'Selisih'], RW.map(function (r) { var dl = v4Delta(r.b, r.a); return [esc(v4Dt(r.w).getDate() + '–' + v4TglPendek(v4GeserHari(r.w, 6))), fmtNum(r.a), r.b == null ? '<span class="muted">belum</span>' : '<b>' + fmtNum(r.b) + '</b>', r.b == null ? '—' : '<b style="color:' + dl.c + '">' + dl.t + '</b>']; }), [1, 2, 3]); }
+    return '<div class="chart-wide-wrap" style="overflow-x:auto">' + v4SvgMingguan(A, K, now, f) + '</div>'; });
   // 5. rasio & prospek
   var r = function (a, b) { return a != null && b ? a / b : null; }, f = function (x) { return x == null ? '—' : String(Math.round(x * 1000) / 10).replace('.', ',') + '%'; };
   var RS = [
@@ -9546,19 +9794,20 @@ VIEWS.v4beasiswa = function (c) {
   var nil = function (v) { return v === '' || v == null ? '<span class="muted">–</span>' : '<b>' + esc(String(v).replace('.', ',')) + '</b>'; };
   var hasil = st.cari.trim().length >= 2 ? D.pilihan.filter(function (p) { return (p.nama + ' ' + p.nd + ' ' + p.asal).toLowerCase().indexOf(st.cari.toLowerCase()) >= 0; }).slice(0, 30) : [];
   var npil = Object.keys(st.pilih).length;
-  c.innerHTML = '<div class="page-head"><div class="grow"><p>Peserta yang <b>ditandai sebagai kandidat beasiswa</b> wajib mengikuti <b>seluruh seleksi</b> (Tes Akademik, Al-Qur\'an & Ibadah, Wawancara siswa & orang tua) apa pun aturan gelombangnya. Hasilnya menjadi bahan pertimbangan; beasiswa yang <b>ditetapkan</b> (100%, 50%, atau persentase lain) otomatis menjadi <b>Potongan Khusus di Daftar Ulang</b>. Pendaftaran awal tetap sama.</p></div>' +
+  c.innerHTML = '<div class="page-head"><div class="grow"><p>Calon siswa menjadi <b>kandidat beasiswa</b> lewat <b>pengajuan mandiri di Portal</b> (diverifikasi panitia) atau <b>ditandai panitia</b>. ' + (D.aturan && D.aturan.wajibSemuaTes === false ? 'Kandidat mengikuti tes sesuai aturan gelombang.' : 'Kandidat wajib mengikuti <b>seluruh seleksi</b> (Tes Akademik, Psikotes, Al-Qur\'an & Ibadah, Wawancara siswa & orang tua) apa pun aturan gelombangnya.') + ' Hasilnya menjadi bahan pertimbangan; beasiswa yang <b>ditetapkan</b> (100%, 50%, atau persentase lain) otomatis menjadi <b>Potongan Khusus di Daftar Ulang</b>. Pendaftaran awal tetap sama.</p></div>' +
     '<button class="btn" data-bsx>' + ic('sheet') + 'Excel</button><button class="btn" data-bsr>' + ic('refresh') + 'Muat ulang</button></div>' +
-    '<div class="grid g4" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">' + [['Kandidat', D.rows.length, 'semua yang ditandai', 'users', ''], ['Dalam pertimbangan', n('KANDIDAT'), 'belum ditetapkan', 'list', 'blue'], ['Ditetapkan', tet.length, tet.length ? 'rata-rata ' + bsPersen(rata) : 'belum ada', 'award', 'gold'], ['Tidak diterima', n('TIDAK DITERIMA'), 'hasil pertimbangan', 'x', ''], ['Total potongan daftar ulang', rp(totPot), 'dari beasiswa ditetapkan', 'wallet', 'blue']].map(function (k) { return '<div class="card kpi ' + k[4] + '"><div class="tag">' + ic(k[3]) + '</div><div class="lab">' + k[0] + '</div><div class="val num" style="font-size:' + (String(k[1]).length > 8 ? '19px' : '26px') + '">' + k[1] + '</div><div class="sub">' + k[2] + '</div></div>'; }).join('') + '</div>' +
+    '<div class="grid g4" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">' + [['Pengajuan portal', (D.pengajuan || []).filter(function (x) { return x.status === 'DIAJUKAN'; }).length, D.aturan && D.aturan.buka ? 'pendaftaran portal dibuka' : 'pendaftaran portal ditutup', 'file', 'gold'], ['Kandidat', D.rows.length, D.aturan && D.aturan.kuota ? 'kuota penerima ' + D.aturan.kuota : 'semua kandidat aktif', 'users', ''], ['Dalam pertimbangan', n('KANDIDAT'), 'belum ditetapkan', 'list', 'blue'], ['Ditetapkan', tet.length, tet.length ? 'rata-rata ' + bsPersen(rata) : 'belum ada', 'award', 'gold'], ['Tidak diterima', n('TIDAK DITERIMA'), 'hasil pertimbangan', 'x', ''], ['Total potongan daftar ulang', rp(totPot), 'dari beasiswa ditetapkan', 'wallet', 'blue']].map(function (k) { return '<div class="card kpi ' + k[4] + '"><div class="tag">' + ic(k[3]) + '</div><div class="lab">' + k[0] + '</div><div class="val num" style="font-size:' + (String(k[1]).length > 8 ? '19px' : '26px') + '">' + k[1] + '</div><div class="sub">' + k[2] + '</div></div>'; }).join('') + '</div>' +
     (bolehTandai ? '<div class="card mt12"><div class="card-h"><h3>' + ic('plus') + ' Tandai kandidat beasiswa</h3><span class="grow"></span><span class="small muted">' + D.pilihan.length + ' peserta LUNAS tersedia</span></div><div class="card-b">' +
-      '<div class="row" style="gap:8px;flex-wrap:wrap"><input class="inp" data-bscari placeholder="Ketik nama / No. Pendaftaran / asal sekolah (min. 2 huruf)…" value="' + esc(st.cari) + '" style="flex:1;min-width:260px"><input class="inp" data-bscat placeholder="Catatan (mis. prestasi olimpiade / keluarga kurang mampu)" style="flex:1;min-width:220px"><button class="btn btn-pri" data-bstandai' + (npil ? '' : ' disabled') + '>' + ic('check') + 'Tandai sebagai kandidat (' + npil + ')</button></div>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><input class="inp" data-bscari placeholder="Ketik nama / No. Pendaftaran / asal sekolah (min. 2 huruf)…" value="' + esc(st.cari) + '" style="flex:1;min-width:260px"><select class="inp" data-bsjenis style="width:auto;min-width:190px">' + ((D.aturan && D.aturan.jenis) || []).map(function (j) { return '<option>' + esc(j.nama) + '</option>'; }).join('') + '</select><input class="inp" data-bscat placeholder="Catatan (mis. juara olimpiade sains)" style="flex:1;min-width:200px"><button class="btn btn-pri" data-bstandai' + (npil ? '' : ' disabled') + '>' + ic('check') + 'Tandai sebagai kandidat (' + npil + ')</button></div>' +
       (hasil.length ? '<div class="tbl-wrap mt8" style="max-height:260px"><table class="dt"><tbody>' + hasil.map(function (p) { return '<tr><td style="width:34px"><input type="checkbox" data-bspil="' + esc(p.np) + '"' + (st.pilih[p.np] ? ' checked' : '') + '></td><td><b>' + esc(p.nama) + '</b> <span class="small muted">' + esc(p.nd || p.np) + '</span></td><td class="small">' + esc(p.asal || '') + (p.internal ? ' <span class="badge b-blue">Internal</span>' : '') + '</td><td class="small">' + esc(p.gel || '') + '</td></tr>'; }).join('') + '</tbody></table></div>' : (st.cari.trim().length >= 2 ? '<div class="small muted mt8">Tidak ada peserta LUNAS yang cocok (atau sudah menjadi kandidat).</div>' : '')) +
       (npil ? '<div class="small mt8">Dipilih: ' + Object.keys(st.pilih).map(function (k) { return '<span class="badge b-green">' + esc(st.pilih[k]) + '</span>'; }).join(' ') + '</div>' : '') + '</div></div>' : '') +
-    (bolehTetap ? '<div class="card mt12"><div class="card-h"><h3>' + ic('gear') + ' Komponen biaya yang ditanggung beasiswa</h3></div><div class="card-b"><div class="row" style="gap:14px;flex-wrap:wrap">' + D.semuaKomp.map(function (k) { return '<label class="row" style="gap:6px"><input type="checkbox" data-bskomp="' + k + '"' + (D.komponen.indexOf(k) >= 0 ? ' checked' : '') + '>' + ({ UP: 'Uang Pangkal (UP)', SPP: 'SPP', SERAGAM: 'Seragam', BUKU: 'Buku' })[k] + '</label>'; }).join('') + '<button class="btn btn-sm" data-bskompsave>' + ic('check') + 'Simpan & hitung ulang daftar ulang</button></div><div class="small muted mt8">Contoh: beasiswa 50% dengan semua komponen = setengah dari tagihan yang harus dibayar (setelah diskon lain). Bila hanya UP dicentang, potongan hanya dari bagian UP.</div></div></div>' : '') +
+    bsPengajuanHtml(D, st, bolehTandai) + (bolehTetap ? bsAturanHtml(D, st) : '') +
     '<div class="card mt12"><div class="card-h"><h3>' + ic('users') + ' Kandidat & hasil seleksi</h3><span class="grow"></span><select class="inp inp-sm" data-bsf style="width:auto">' + ['Semua', 'KANDIDAT', 'DITETAPKAN', 'TIDAK DITERIMA'].map(function (f) { return '<option' + (st.f === f ? ' selected' : '') + ' value="' + f + '">' + (f === 'Semua' ? 'Semua status' : BS_STATUS_CHIP[f][0]) + '</option>'; }).join('') + '</select><input class="inp inp-sm" data-bsq placeholder="Cari…" value="' + esc(st.q) + '" style="width:180px"></div>' +
-    (rows.length ? '<div class="tbl-wrap"><table class="dt"><thead><tr><th class="nosort">No</th><th class="nosort">Calon siswa</th><th class="nosort">Hadir</th><th class="nosort">Akademik</th><th class="nosort">Al-Qur\'an & Ibadah</th><th class="nosort">Wawancara</th><th class="nosort">Nilai akhir</th><th class="nosort">Kelulusan</th><th class="nosort">Survey ortu</th><th class="nosort">Beasiswa</th><th class="nosort">Daftar ulang</th><th class="nosort act">Aksi</th></tr></thead><tbody>' +
+    (rows.length ? '<div class="tbl-wrap"><table class="dt"><thead><tr><th class="nosort">No</th><th class="nosort">Calon siswa</th><th class="nosort">Ruang tes · wawancara</th><th class="nosort">Hadir</th><th class="nosort">Akademik</th><th class="nosort">Al-Qur\'an & Ibadah</th><th class="nosort">Wawancara</th><th class="nosort">Nilai akhir</th><th class="nosort">Kelulusan</th><th class="nosort">Survey ortu</th><th class="nosort">Beasiswa</th><th class="nosort">Daftar ulang</th><th class="nosort act">Aksi</th></tr></thead><tbody>' +
       rows.map(function (r, i) {
         var ch = BS_STATUS_CHIP[r.status] || [r.status, 'b-gray'];
-        return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(r.nama) + '</b>' + (r.mundur ? ' <span class="badge b-red">Mundur</span>' : '') + '<div class="small muted">' + esc(r.nd || r.np) + ' · ' + esc(r.gel || '') + '</div><div class="small">' + esc(r.asal || '') + (r.internal ? ' <span class="badge b-blue">Internal</span>' : '') + '</div>' + (r.catatan ? '<div class="small muted">“' + esc(r.catatan) + '”</div>' : '') + '</td>' +
+        return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(r.nama) + '</b>' + (r.mundur ? ' <span class="badge b-red">Mundur</span>' : '') + '<div class="small muted">' + esc(r.nd || r.np) + ' · ' + esc(r.gel || '') + '</div><div class="small">' + esc(r.asal || '') + (r.internal ? ' <span class="badge b-blue">Internal</span>' : '') + '</div>' + '<div class="row" style="gap:4px;flex-wrap:wrap;margin-top:3px">' + (r.jenis ? '<span class="badge b-amber">' + esc(r.jenis) + '</span>' : '') + '<span class="badge b-gray">' + (r.sumber === 'MANDIRI' ? 'Pengajuan portal' : 'Ditandai panitia') + '</span></div>' + (r.catatan ? '<div class="small muted">“' + esc(r.catatan) + '”</div>' : '') + '</td>' +
+          '<td class="small">' + (r.ruang ? '<b>' + esc(r.ruang) + '</b>' : '<span class="badge b-amber">Belum dapat ruang</span>') + '<div class="muted">' + (r.pew ? esc(r.pew) : 'pewawancara: diacak') + '</div></td>' +
           '<td>' + (r.hadir ? '<span class="badge b-green">Hadir</span>' : '<span class="badge b-gray">Belum</span>') + '</td><td>' + nil(r.cbt) + '</td><td>' + nil(r.agama) + '</td><td>' + nil(r.waw) + (r.rekWaw ? '<div class="small muted">' + esc(r.rekWaw) + '</div>' : '') + '</td><td>' + nil(r.akhir) + '</td>' +
           '<td>' + (r.kelulusan ? '<span class="badge ' + (/LULUS/.test(r.kelulusan) && !/TIDAK/.test(r.kelulusan) ? 'b-green' : /TIDAK/.test(r.kelulusan) ? 'b-red' : 'b-amber') + '">' + esc(r.kelulusan) + '</span>' : '<span class="muted">–</span>') + '</td>' +
           '<td class="small">' + esc(r.survey || '–') + (r.komitmen ? '<div class="muted">' + esc(r.komitmen) + '</div>' : '') + '</td>' +
@@ -9567,18 +9816,20 @@ VIEWS.v4beasiswa = function (c) {
           '<td class="act" style="white-space:nowrap">' + (bolehTetap ? '<button class="btn btn-sm btn-pri" data-bstet="' + esc(r.np) + '">' + ic('award') + 'Tetapkan</button> ' : '') + (bolehTandai ? '<button class="btn btn-ghost btn-sm" data-bsbatal="' + esc(r.np) + '" title="Batalkan kandidat">' + ic('x') + '</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<div class="empty">' + (D.rows.length ? 'Tidak ada kandidat yang cocok dengan filter.' : 'Belum ada kandidat beasiswa. Tandai peserta lewat kotak di atas.') + '</div>') + '</div>';
   var rr = function () { VIEWS.v4beasiswa(c); };
-  var muatUlang = function (r) { S.v4bs = r.data; S.v4bs.ta = S.ta; rr(); };
+  var det = $('[data-bsdet]', c); if (det) det.addEventListener('toggle', function () { st.aturanBuka = det.open; });
+  var muatUlang = function (r) { S.v4bs = r.data; S.v4bs.ta = S.ta; S.v4jd = null; S.v4rekap = null; S.waw = null; S.v4agama = null; S.v4jadwal = null; rr(); }; // aturan beasiswa berlaku ke modul lain: muat ulang saat dibuka
   var ci = $('[data-bscari]', c); if (ci) { ci.oninput = function () { st.cari = ci.value; var pos = ci.selectionStart; rr(); var n2 = $('[data-bscari]', c); if (n2) { n2.focus(); try { n2.setSelectionRange(pos, pos); } catch (e) { /* abaikan */ } } }; }
   var qi = $('[data-bsq]', c); if (qi) qi.onchange = function () { st.q = qi.value.trim(); rr(); };
   var fi = $('[data-bsf]', c); if (fi) fi.onchange = function () { st.f = fi.value; rr(); };
   c.onclick = function (e) {
+    var cbA = e.target.closest('[data-bsaj]'); if (cbA) { st.aj = st.aj || {}; st.aj[cbA.dataset.bsaj] = cbA.checked; return; }
     var cb = e.target.closest('[data-bspil]'); if (cb) { var p = D.pilihan.filter(function (x) { return x.np === cb.dataset.bspil; })[0]; if (cb.checked) st.pilih[p.np] = p.nama; else delete st.pilih[p.np]; rr(); return; }
     var b = e.target.closest('button'); if (!b) return;
     if (b.hasAttribute('data-bsr')) { S.v4bs = null; rr(); }
     if (b.hasAttribute('data-bstandai')) {
       var nps = Object.keys(st.pilih); if (!nps.length) return;
       loading(true, 'Menandai kandidat beasiswa…');
-      api('v4BeasiswaTandai', { nps: nps, catatan: ($('[data-bscat]', c) || {}).value || '' }).then(function (r) { loading(false); st.pilih = {}; st.cari = ''; toast(r.ditambah + ' peserta ditandai sebagai kandidat beasiswa — wajib mengikuti seluruh seleksi.', 'ok'); muatUlang(r); }).catch(fail);
+      api('v4BeasiswaTandai', { nps: nps, jenis: ($('[data-bsjenis]', c) || {}).value || '', catatan: ($('[data-bscat]', c) || {}).value || '' }).then(function (r) { loading(false); st.pilih = {}; st.cari = ''; toast(r.ditambah + ' peserta ditandai sebagai kandidat beasiswa' + bsTerapTeks(r.terapkan), 'ok'); muatUlang(r); }).catch(fail);
     }
     if (b.dataset.bsbatal) {
       var r0 = D.rows.filter(function (x) { return x.np === b.dataset.bsbatal; })[0];
@@ -9586,9 +9837,18 @@ VIEWS.v4beasiswa = function (c) {
       M.el.onclick = function (ev) { var bb = ev.target.closest('button'); if (!bb) return; if (bb.hasAttribute('data-x')) M.close(); if (bb.hasAttribute('data-ok')) { M.close(); loading(true, 'Membatalkan…'); api('v4BeasiswaTandai', { nps: [r0.np], tandai: false }).then(function (r) { loading(false); toast('Kandidat dibatalkan.', 'ok'); muatUlang(r); }).catch(fail); } };
     }
     if (b.dataset.bstet) bsTetapkan(D.rows.filter(function (x) { return x.np === b.dataset.bstet; })[0], muatUlang);
-    if (b.hasAttribute('data-bskompsave')) {
-      var k = $$('[data-bskomp]', c).filter(function (x) { return x.checked; }).map(function (x) { return x.dataset.bskomp; });
-      loading(true, 'Menyimpan & menghitung ulang daftar ulang…'); api('v4BeasiswaAtur', { komponen: k }).then(function (r) { loading(false); toast('Komponen beasiswa disimpan · ' + r.duDiperbarui + ' baris daftar ulang dihitung ulang.', 'ok'); muatUlang(r); }).catch(fail);
+    if (b.hasAttribute('data-bskompsave') || b.hasAttribute('data-bsatur')) {
+      var k = $$('[data-bskomp]', c).filter(function (x) { return x.checked; }).map(function (x) { return x.dataset.bskomp; }), g = function (a) { var el = $('[data-bsa="' + a + '"]', c); return el ? (el.type === 'checkbox' ? el.checked : el.value) : undefined; };
+      var jenis = String(g('jenis') || '').split(/\n/).map(function (l) { var m = l.split('|'); return { nama: (m[0] || '').trim(), persen: (m[1] || '').replace('%', '').trim() }; }).filter(function (j) { return j.nama; });
+      var aturan = { buka: g('buka') === '1', batas: g('batas'), kuota: g('kuota'), wajibSemuaTes: g('wajib'), umumkan: g('umumkan'), syarat: g('syarat'), jenis: jenis, preset: String(g('preset') || '').split(/[,;\s]+/).map(Number).filter(function (x) { return x > 0; }) };
+      loading(true, 'Menyimpan aturan & menerapkan ke semua data…');
+      api('v4BeasiswaAtur', { komponen: k, aturan: aturan }).then(function (r) { loading(false); toast('Aturan beasiswa disimpan · ' + r.duDiperbarui + ' baris daftar ulang dihitung ulang' + bsTerapTeks(r.terapkan), 'ok'); muatUlang(r); }).catch(fail);
+    }
+    if (b.dataset.bsver) {
+      var terima = b.dataset.bsver === 'ya', nps2 = b.dataset.np ? [b.dataset.np] : Object.keys(st.aj || {}).filter(function (k2) { return st.aj[k2]; });
+      if (!nps2.length) { toast('Pilih pengajuan terlebih dahulu.', 'warn'); return; }
+      var kirimV = function (cat) { loading(true, terima ? 'Menerima pengajuan…' : 'Menolak pengajuan…'); api('v4BeasiswaVerifikasi', { nps: nps2, terima: terima, catatan: cat || '' }).then(function (r) { loading(false); st.aj = {}; toast(r.n + ' pengajuan ' + (terima ? 'diterima sebagai kandidat' + bsTerapTeks(r.terapkan) : 'ditolak — alasan tampil di Portal orang tua.'), 'ok'); muatUlang(r); }).catch(fail); };
+      if (terima) kirimV(''); else confirmDlg({ title: 'Tolak ' + nps2.length + ' pengajuan beasiswa', html: 'Alasan penolakan akan ditampilkan di Portal orang tua.', input: { label: 'Alasan penolakan', value: '' }, ok: 'Tolak pengajuan', danger: true }).then(function (v) { if (!v) return; var cat = String(v.value || '').trim(); if (!cat) { toast('Tuliskan alasan penolakan.', 'warn'); return; } kirimV(cat); });
     }
     if (b.hasAttribute('data-bsx')) {
       xlRun(function (wb) {
@@ -9600,7 +9860,9 @@ VIEWS.v4beasiswa = function (c) {
   };
 };
 function bsTetapkan(r, selesai) {
-  var cur = r.status === 'DITETAPKAN' ? Number(r.persen) : 100, preset = [100, 75, 50, 25];
+  var A0 = (S.v4bs && S.v4bs.aturan) || {}, std = ((A0.jenis || []).filter(function (j) { return j.nama === r.jenis; })[0] || {}).persen;
+  var cur = r.status === 'DITETAPKAN' ? Number(r.persen) : (Number(std) || 100), preset = (A0.preset && A0.preset.length ? A0.preset : [100, 75, 50, 25]).slice();
+  if (std && preset.indexOf(Number(std)) < 0) preset.push(Number(std));
   var M = modal({ title: 'Penetapan beasiswa — ' + r.nama, body:
     '<div class="small muted">' + esc(r.nd || r.np) + ' · ' + esc(r.gel || '') + ' · ' + esc(r.asal || '') + '</div>' +
     '<div class="grid g4 mt8" style="gap:6px">' + [['Akademik', r.cbt], ["Al-Qur'an & Ibadah", r.agama], ['Wawancara', r.waw], ['Nilai akhir', r.akhir]].map(function (k) { return '<div class="card kpi" style="padding:8px 10px"><div class="lab">' + k[0] + '</div><div class="val num" style="font-size:20px">' + esc(k[1] === '' || k[1] == null ? '–' : String(k[1]).replace('.', ',')) + '</div></div>'; }).join('') + '</div>' +
@@ -9702,6 +9964,741 @@ function v4FunnelInfografis(f, tg) {
     '@media (max-width:760px){svg.chart-wide{min-width:var(--mw,640px);max-height:none!important}.chart-wide-wrap{position:relative}.chart-wide-wrap::before{content:"\\21C6  geser grafik ke samping";display:block;position:sticky;left:0;font-size:11px;color:#7a8780;margin:0 0 4px}}' +
     '.card-b>div>canvas,.card-b canvas{max-width:100%}';
   document.head.appendChild(st); } catch (e) { /* abaikan */ } })();
+
+
+/* =====================================================================
+   v4.17 — Grafik fleksibel (bisa dipilih bentuknya) + gerak/animasi halus
+   - Setiap grafik Chart.js: Batang · Mendatar · Bertumpuk · Garis · Area · Donat · Tabel (sesuai jenis datanya)
+   - Daftar batang HTML (.bars): Batang · Kolom · Donat · Tabel
+   - Grafik SVG (harian, perbandingan database, funnel): bentuk alternatif + Tabel
+   - Ukuran otomatis menyesuaikan jumlah kategori (tidak terlalu besar, tidak terpotong)
+   - Animasi: kartu muncul bertahap, angka KPI menghitung naik, batang tumbuh, garis tergambar
+   - Animasi otomatis mati bila "kurangi gerakan" aktif di perangkat, saat cetak, & saat membuat gambar
+   ===================================================================== */
+var V4VF_NAMA = { bar: 'Batang', barh: 'Mendatar', stack: 'Bertumpuk', line: 'Garis', area: 'Area', donut: 'Donat', tabel: 'Tabel', kolom: 'Kolom', total: 'Total', kum: 'Kumulatif', b100: 'Proporsi', funnel: 'Corong' };
+var V4VF_IKON = (function () {
+  var w = function (b) { return '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + b + '</svg>'; };
+  return {
+    bar: w('<path d="M3 13V8M8 13V3M13 13V6"/>'), kolom: w('<path d="M3 13V8M8 13V3M13 13V6"/>'),
+    barh: w('<path d="M3 4h6M3 8h10M3 12h4"/>'),
+    stack: w('<rect x="2.5" y="7" width="4" height="6" rx="1"/><rect x="9.5" y="4" width="4" height="9" rx="1"/><path d="M2.5 10h4M9.5 8h4"/>'),
+    total: w('<rect x="2.5" y="8" width="3" height="5" rx="1"/><rect x="6.5" y="4" width="3" height="9" rx="1"/><rect x="10.5" y="6" width="3" height="7" rx="1"/>'),
+    line: w('<path d="M2 12l3.5-4 3 2.5L14 4"/>'),
+    area: w('<path d="M2 12l3.5-4 3 2.5L14 4v9H2z" fill="currentColor" fill-opacity=".22"/>'),
+    kum: w('<path d="M2 13c3 0 4-2 6-5s3-5 6-5"/><path d="M2 13h12" opacity=".5"/>'),
+    donut: w('<circle cx="8" cy="8" r="5.5"/><path d="M8 2.5V8l4 3.6" />'),
+    b100: w('<rect x="2" y="4" width="12" height="3" rx="1"/><rect x="2" y="9" width="12" height="3" rx="1"/><path d="M9 4v3M6 9v3"/>'),
+    funnel: w('<path d="M2.5 3h11l-4 5v4.5l-3 1V8z"/>'),
+    tabel: w('<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M2 6.5h12M2 10h12M6.5 6.5V13"/>')
+  };
+})();
+var V4VF_C = {}, V4VF_R = {}, V4VF_SEQ = 0;
+var V4VF_PAL = ['#1f8a5c', '#c99a2e', '#2f6fd6', '#e0679b', '#7c3aed', '#5aa9e6', '#e8590c', '#8a9a92'];
+function v4VfGet(key, def, forms) { try { var v = localStorage.getItem('spmb_vf_' + key); if (v && forms.indexOf(v) >= 0) return v; } catch (e) { /* abaikan */ } return def; }
+function v4VfSet(key, v) { try { localStorage.setItem('spmb_vf_' + key, v); } catch (e) { /* abaikan */ } }
+/** Tombol pilihan bentuk (segmented, ikon + nama). attr: atribut pemicu (default data-vfset). */
+function v4VfBar(key, forms, cur, attr) {
+  attr = attr || 'data-vfset';
+  return '<div class="v4vf-bar" role="group" aria-label="Pilih bentuk grafik">' + forms.map(function (f) {
+    return '<button type="button" ' + attr + '="' + esc(key) + '" data-vf="' + f + '" class="' + (f === cur ? 'on' : '') + '" title="Tampilkan sebagai ' + V4VF_NAMA[f] + '" aria-pressed="' + (f === cur) + '">' + V4VF_IKON[f] + '<span>' + V4VF_NAMA[f] + '</span></button>';
+  }).join('') + '</div>';
+}
+/** Blok grafik dengan beberapa bentuk; fn(bentuk) → HTML. Bentuk yang dipilih diingat per perangkat. */
+function v4VfBlok(key, forms, def, judul, fn) {
+  var cur = v4VfGet(key, def, forms); V4VF_R[key] = fn;
+  var body; try { body = fn(cur); } catch (e) { console.error(e); body = fn(def); cur = def; }
+  return '<div class="v4vf" data-vfkey="' + esc(key) + '"><div class="v4vf-row' + (judul ? '' : ' v4vf-notitle') + '"><div class="v4vf-t">' + (judul || '') + '</div>' + v4VfBar(key, forms, cur) + '</div><div class="v4vf-body">' + body + '</div></div>';
+}
+/** Tabel ringkas untuk mode "Tabel". num = indeks kolom angka (rata kanan). */
+function v4VfTabelHtml(head, rows, num, foot) {
+  num = num || [];
+  var td = function (v, j, tag) { return '<' + tag + (num.indexOf(j) >= 0 ? ' class="n"' : '') + '>' + (v == null ? '' : v) + '</' + tag + '>'; };
+  return '<div class="tbl-wrap v4vf-tbl" style="max-height:340px"><table class="mini-tbl"><thead><tr>' + head.map(function (h, j) { return td(esc(h), j, 'th'); }).join('') + '</tr></thead><tbody>' +
+    rows.map(function (r) { return '<tr>' + r.map(function (v, j) { return td(v, j, 'td'); }).join('') + '</tr>'; }).join('') + '</tbody>' +
+    (foot ? '<tfoot><tr>' + foot.map(function (v, j) { return td(v, j, 'td'); }).join('') + '</tr></tfoot>' : '') + '</table></div>';
+}
+/** Garis mulus (monoton, tidak melampaui titik) untuk SVG: p = [[x,y],...] */
+function v4Mulus(p) {
+  if (!p.length) return '';
+  if (p.length < 3) return 'M' + p.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' L');
+  var n = p.length, dx = [], dy = [], m = [], t = [];
+  for (var i = 0; i < n - 1; i++) { dx[i] = p[i + 1][0] - p[i][0]; dy[i] = p[i + 1][1] - p[i][1]; m[i] = dx[i] ? dy[i] / dx[i] : 0; }
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for (i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+  for (i = 0; i < n - 1; i++) { if (!m[i]) { t[i] = 0; t[i + 1] = 0; continue; } var a = t[i] / m[i], b = t[i + 1] / m[i], h = a * a + b * b; if (h > 9) { var k = 3 / Math.sqrt(h); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; } }
+  var d = 'M' + p[0][0].toFixed(1) + ',' + p[0][1].toFixed(1);
+  for (i = 0; i < n - 1; i++) { var h3 = dx[i] / 3; d += ' C' + (p[i][0] + h3).toFixed(1) + ',' + (p[i][1] + t[i] * h3).toFixed(1) + ' ' + (p[i + 1][0] - h3).toFixed(1) + ',' + (p[i + 1][1] - t[i + 1] * h3).toFixed(1) + ' ' + p[i + 1][0].toFixed(1) + ',' + p[i + 1][1].toFixed(1); }
+  return d;
+}
+
+/* ---------- warna ---------- */
+/** Kategori berurutan (Kelompok 1..8, rentang nilai 0–9 …) memakai satu warna terang→gelap, bukan warna-warni. */
+function v4Urut(labels) { return labels.length >= 3 && labels.every(function (l) { return /^\s*(kelompok|kel\.?|golongan|gol\.?|tingkat|level|kelas)?\s*\d/i.test(String(Array.isArray(l) ? l.join(' ') : l)); }); }
+function v4Ramp(n) { var a = '#bfe3cf', b = '#0b4a2e', r = []; for (var i = 0; i < n; i++) r.push(v4Mix(a, b, n === 1 ? 1 : i / (n - 1))); return r; }
+function v4Hex(c) { var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(c || '').trim()); if (!m) return null; var h = m[1]; if (h.length === 3) h = h.replace(/./g, function (x) { return x + x; }); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+function v4Mix(c, w, t) { var a = v4Hex(c), b = v4Hex(w); if (!a || !b) return c; return '#' + a.map(function (v, i) { var x = Math.round(v + (b[i] - v) * t); return (x < 16 ? '0' : '') + x.toString(16); }).join(''); }
+function v4Rgba(c, al) { var a = v4Hex(c); return a ? 'rgba(' + a.join(',') + ',' + al + ')' : c; }
+function v4Gradien(base, hor) {
+  return function (ctx) {
+    if (!ctx || ctx.type !== 'data') return base;
+    var ch = ctx.chart, a = ch.chartArea; if (!a || !v4Hex(base)) return base;
+    var k = base + (hor ? 'h' : 'v') + Math.round(a.left) + '|' + Math.round(a.top) + '|' + Math.round(a.right) + '|' + Math.round(a.bottom), C = ch.$v4g || (ch.$v4g = {});
+    if (C[k]) return C[k];
+    var g = hor ? ch.ctx.createLinearGradient(a.left, 0, a.right, 0) : ch.ctx.createLinearGradient(0, a.bottom, 0, a.top);
+    g.addColorStop(0, v4Mix(base, '#ffffff', 0.22)); g.addColorStop(1, base); return (C[k] = g);
+  };
+}
+function v4GradienArea(base) {
+  return function (ctx) {
+    var ch = ctx.chart, a = ch.chartArea; if (!a || !v4Hex(base)) return v4Rgba(base, 0.15);
+    var k = 'A' + base + Math.round(a.top) + '|' + Math.round(a.bottom), C = ch.$v4g || (ch.$v4g = {}); if (C[k]) return C[k];
+    var g = ch.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, v4Rgba(base, 0.26)); g.addColorStop(1, v4Rgba(base, 0.01)); return (C[k] = g);
+  };
+}
+/** Sentuhan gaya profesional-luwes untuk setiap grafik Chart.js (dipanggil setelah v4RapikanCfg). */
+function v4Hias(cfg) {
+  var t = cfg.type, o = cfg.options || {}, hor = o.indexAxis === 'y', ds = (cfg.data && cfg.data.datasets) || [];
+  var map = function (c) { return c === '#0f5132' ? '#1f8a5c' : c; };
+  if (t === 'doughnut' || t === 'pie') {
+    ds.forEach(function (d) { if (Array.isArray(d.backgroundColor)) d.backgroundColor = d.backgroundColor.map(map); if (d.hoverOffset == null) d.hoverOffset = 7; if (d.borderRadius == null) d.borderRadius = 4; if (d.borderWidth == null) d.borderWidth = 2; if (!d.borderColor) d.borderColor = '#fff'; });
+    return cfg;
+  }
+  var sc = o.scales || {}, stacked = !!((sc.x && sc.x.stacked) || (sc.y && sc.y.stacked));
+  ds.forEach(function (d) {
+    var dt = d.type || t;
+    if (dt === 'bar') {
+      var bg = d.backgroundColor;
+      if (typeof bg === 'string') { bg = map(bg); d.backgroundColor = v4Gradien(bg, hor); if (!d.hoverBackgroundColor) d.hoverBackgroundColor = v4Mix(bg, '#000000', 0.12); }
+      else if (Array.isArray(bg)) { var arr = bg.map(map); d.backgroundColor = function (c) { var b = arr[(c && c.dataIndex) || 0] || arr[0]; return v4Gradien(b, hor)(c); }; if (!d.hoverBackgroundColor) d.hoverBackgroundColor = arr.map(function (c) { return v4Mix(c, '#000000', 0.12); }); }
+      if (stacked) { d.borderColor = '#fff'; if (d.borderWidth == null) d.borderWidth = 1; if (d.borderRadius == null) d.borderRadius = 3; d.borderSkipped = false; }
+      else { if (d.borderRadius == null || d.borderRadius < 6) d.borderRadius = 6; if (d.borderSkipped == null) d.borderSkipped = 'start'; }
+    } else if (dt === 'line') {
+      var c = map(typeof d.borderColor === 'string' ? d.borderColor : (typeof d.backgroundColor === 'string' ? d.backgroundColor : CC.blue));
+      d.borderColor = c; d.pointBackgroundColor = '#fff'; d.pointBorderColor = c; d.pointBorderWidth = 2; if (d.pointRadius == null) d.pointRadius = 3;
+      d.pointHoverRadius = 6; d.pointHoverBorderWidth = 2.5; d.pointHitRadius = 10; d.cubicInterpolationMode = 'monotone'; d.borderWidth = d.borderWidth || 2.4; d.tension = undefined;
+      d.backgroundColor = d.fill ? v4GradienArea(c) : c;
+    }
+  });
+  if ((t === 'bar' || t === 'line') && !o.interaction && ds.length > 1) o.interaction = { mode: 'index', intersect: false, axis: hor ? 'y' : 'x' };
+  return cfg;
+}
+function v4VfAnim(type) {
+  if (type === 'doughnut' || type === 'pie') return { animateRotate: true, animateScale: false, duration: 1000, easing: 'easeOutQuart' };
+  return { duration: 900, easing: 'easeOutQuart', delay: function (c) { return c.type === 'data' && c.mode === 'default' ? Math.min(650, c.dataIndex * 45 + c.datasetIndex * 110) : 0; } };
+}
+
+/* ---------- Chart.js: bentuk yang bisa dipilih ---------- */
+function v4Klon(o) {
+  if (Array.isArray(o)) return o.map(v4Klon);
+  if (o && typeof o === 'object' && Object.getPrototypeOf(o) === Object.prototype) { var r = {}; Object.keys(o).forEach(function (k) { r[k] = v4Klon(o[k]); }); return r; }
+  return o;
+}
+function v4VfBase(cfg) {
+  var t = cfg.type, o = cfg.options || {}, sc = o.scales || {};
+  if (t === 'doughnut' || t === 'pie') return 'donut';
+  if (t === 'line') return (cfg.data.datasets || []).some(function (d) { return d.fill; }) ? 'area' : 'line';
+  if ((sc.x && sc.x.stacked) || (sc.y && sc.y.stacked)) return 'stack';
+  return o.indexAxis === 'y' ? 'barh' : 'bar';
+}
+function v4VfForms(cfg, base) {
+  var ds = cfg.data.datasets || [], L = (cfg.data.labels || []).length, nonneg = ds.length && ds[0].data.every(function (v) { return (Number(v) || 0) >= 0; });
+  if (base === 'donut') return ['donut', 'bar', 'barh', 'tabel'];
+  if (base === 'line' || base === 'area') return ['line', 'area', 'bar', 'tabel'];
+  if (base === 'stack') return ['stack', 'bar', 'barh', 'tabel'];
+  var f = ['bar', 'barh']; if (L >= 4) f.push('line');
+  if (ds.length === 1 && nonneg && L >= 2 && L <= 8) f.push('donut');
+  f.push('tabel'); return f;
+}
+function v4VfTip(c) {
+  var ds = c.dataset, v = Number(c.raw) || 0, tot = ds.data.reduce(function (a, b) { return a + (Number(b) || 0); }, 0);
+  var t = ds.v4fmt ? ds.v4fmt(v, c.dataIndex, c.datasetIndex) : ds.v4pct && tot ? v + ' (' + v4Koma(v / tot * 100) + '%)' : String(v);
+  return ' ' + (ds.label ? ds.label + ': ' : '') + t;
+}
+function v4VfCfg(cfg, base, form) {
+  if (form === base) return v4Klon(cfg);
+  var labels = (cfg.data.labels || []).slice(), src = cfg.data.datasets || [], so = cfg.options || {}, P = so.plugins || {};
+  var warna = function (d, i) { var b = typeof d.borderColor === 'string' ? d.borderColor : d.backgroundColor; return typeof b === 'string' ? b : V4VF_PAL[i % V4VF_PAL.length]; };
+  var tip = v4Klon(P.tooltip || {}); tip.callbacks = Object.assign({}, tip.callbacks || {}, { label: v4VfTip }); delete tip.callbacks.afterLabel;
+  if (form === 'donut') {
+    var d0 = src[0], cols = Array.isArray(d0.backgroundColor) ? d0.backgroundColor.slice() : v4Urut(labels) ? v4Ramp(labels.length) : labels.map(function (_, i) { return V4VF_PAL[i % V4VF_PAL.length]; });
+    var tot = d0.data.reduce(function (a, b) { return a + (Number(b) || 0); }, 0);
+    return { type: 'doughnut', data: { labels: labels, datasets: [{ label: d0.label, data: d0.data.slice(), backgroundColor: cols }] }, options: v4DonutOpt(tot, (P.v4tengah && P.v4tengah.lab) || String(d0.label || 'total').toLowerCase()) };
+  }
+  var line = form === 'line' || form === 'area', hor = form === 'barh', st = form === 'stack', dariDonat = base === 'donut';
+  var ds = src.map(function (d, i) {
+    var n = { label: d.label || (dariDonat ? 'Jumlah' : ''), data: d.data.slice(), v4fmt: d.v4fmt, v4pct: d.v4pct || dariDonat, v4bawah: d.v4bawah };
+    if (line) { var c = dariDonat ? V4VF_PAL[0] : Array.isArray(d.backgroundColor) ? V4VF_PAL[i % V4VF_PAL.length] : warna(d, i); n.borderColor = c; n.backgroundColor = c; n.fill = form === 'area' ? 'origin' : false; n.pointRadius = labels.length > 24 ? 0 : 3; }
+    else n.backgroundColor = Array.isArray(d.backgroundColor) ? d.backgroundColor.slice() : warna(d, i);
+    return n;
+  });
+  var vs = v4Klon((base === 'barh' ? (so.scales || {}).x : (so.scales || {}).y) || {}); delete vs.stacked; delete vs.suggestedMax;
+  if (st) vs.stacked = true; if (line && !vs.max) vs.grace = '24%'; if (!vs.ticks) vs.ticks = {}; if (vs.ticks.precision == null) vs.ticks.precision = 0; if (vs.beginAtZero == null) vs.beginAtZero = true;
+  var sc = {}; sc[hor ? 'x' : 'y'] = vs; sc[hor ? 'y' : 'x'] = st ? { stacked: true } : {};
+  var o = { indexAxis: hor ? 'y' : 'x', layout: { padding: { top: 18, right: hor ? 44 : 26, left: 6, bottom: 2 } }, scales: sc,
+    plugins: { legend: { display: ds.length > 1, position: (P.legend && P.legend.position) || 'bottom' }, tooltip: tip } };
+  if (P.v4nilai !== undefined) o.plugins.v4nilai = P.v4nilai;
+  return { type: line ? 'line' : 'bar', data: { labels: labels, datasets: ds }, options: o };
+}
+function v4VfTinggi(c2, form, wrap) {
+  var L = (c2.data.labels || []).length, D = (c2.data.datasets || []).length, narrow = wrap && wrap.clientWidth && wrap.clientWidth < 440;
+  var lg = c2.options && c2.options.plugins && c2.options.plugins.legend, leg = lg && lg.display === false ? 0 : (D > 1 || form === 'donut') ? 24 : 0;
+  if (form === 'donut') return Math.max(210, Math.min(320, 176 + Math.ceil(L / (narrow ? 1 : 2)) * 19));
+  if (form === 'barh') return Math.max(130, Math.min(560, 40 + leg + L * (D > 1 ? 10 + 14 * D : 28)));
+  return (L > 12 ? 220 : 196) + leg + (narrow ? 14 : 0);
+}
+function v4VfTabelChart(cfg, base) {
+  var L = cfg.data.labels || [], D = cfg.data.datasets || [], isLine = base === 'line' || base === 'area', one = D.length === 1 && !isLine;
+  var tot = D.map(function (d) { return d.data.reduce(function (a, b) { return a + (Number(b) || 0); }, 0); });
+  var head = [isLine ? 'Periode' : 'Kategori'].concat(D.map(function (d) { return d.label || 'Jumlah'; })); if (one) head.push('%');
+  var num = head.map(function (_, j) { return j; }).slice(1);
+  var rows = L.map(function (l, i) { var r = [esc(Array.isArray(l) ? l.join(' ') : l)].concat(D.map(function (d) { return fmtNum(Number(d.data[i]) || 0); })); if (one) r.push(tot[0] ? v4Koma((Number(D[0].data[i]) || 0) / tot[0] * 100) + '%' : '—'); return r; });
+  var foot = isLine ? null : ['<b>Total</b>'].concat(tot.map(function (t) { return '<b>' + fmtNum(t) + '</b>'; })); if (foot && one) foot.push('<b>100%</b>');
+  return v4VfTabelHtml(head, rows, num, foot);
+}
+function v4VfBuat(el, cfg, anim) {
+  cfg.options = Object.assign({ responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } } } }, cfg.options || {});
+  if (typeof v4RapikanCfg === 'function') v4RapikanCfg(cfg);
+  v4Hias(cfg);
+  cfg.options.animation = anim ? v4VfAnim(cfg.type) : false;
+  if (anim) cfg.options.transitions = { active: { animation: { duration: 160 } } };
+  var ch = new Chart(el, cfg); el.__chart = ch; _charts.push(ch); return ch;
+}
+function v4VfGambar(el, form, anim) {
+  var I = el.__vf; if (!I) return;
+  if (el.__chart) { try { el.__chart.destroy(); } catch (e) { /* abaikan */ } var ix = _charts.indexOf(el.__chart); if (ix >= 0) _charts.splice(ix, 1); el.__chart = null; }
+  var wrap = el.parentNode; if (!wrap) return;
+  var old = wrap.querySelector(':scope > .v4vf-tbl'); if (old) old.parentNode.removeChild(old);
+  if (form === 'tabel') {
+    el.style.display = 'none'; wrap.style.height = 'auto';
+    var d = document.createElement('div'); d.innerHTML = v4VfTabelChart(I.cfg, I.base); var tb = d.firstChild; wrap.appendChild(tb); if (anim) V4M.mainkan(tb); return;
+  }
+  el.style.display = '';
+  var c2 = v4VfCfg(I.cfg, I.base, form); wrap.style.height = v4VfTinggi(c2, form, wrap) + 'px';
+  var go = function () { if (el.isConnected) v4VfBuat(el, c2, anim && V4M.on); };
+  if (anim && V4M.on) V4M.saatTampil(el, go); else go();
+}
+function v4VfMulai(el, cfg) {
+  var key = el.id || ('vf' + (++V4VF_SEQ)), base = v4VfBase(cfg), forms = v4VfForms(cfg, base), cur = v4VfGet(key, base, forms);
+  el.__vf = { key: key, cfg: cfg, base: base, forms: forms }; V4VF_C[key] = el;
+  if (!el.__vfBar) {
+    el.__vfBar = 1;
+    var wrap = el.parentNode, card = el.closest('.card'), satu = card && card.querySelectorAll('canvas').length === 1, hd = satu && card.querySelector(':scope > .card-h');
+    var bar = document.createElement('div'); bar.innerHTML = v4VfBar(key, forms, cur); bar = bar.firstChild;
+    if (hd) hd.appendChild(bar); else if (wrap && wrap.parentNode) { var tl = document.createElement('div'); tl.className = 'v4vf-tool'; tl.appendChild(bar); wrap.parentNode.insertBefore(tl, wrap); }
+  }
+  v4VfGambar(el, cur, V4M.pertama('c:' + key));
+  return el.__chart;
+}
+
+/* ---------- Daftar batang HTML (.bars) → Batang · Kolom · Donat · Tabel ---------- */
+function v4BarsData(box) {
+  var rows = [].slice.call(box.querySelectorAll(':scope > .bar-row'));
+  var D = rows.map(function (r) {
+    var bl = r.querySelector('.bl'), bv = r.querySelector('.bv'), bt = r.querySelector('.bt > div');
+    var vt = bv ? bv.textContent.replace(/\s+/g, ' ').trim() : '', m = /(-?[\d.]+(?:,\d+)?)(?:\s*\/\s*([\d.]+))?/.exec(vt);
+    var num = function (x) { return x == null ? null : Number(String(x).replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); };
+    var col = bt ? (bt.style.background || bt.style.backgroundColor || '') : '';
+    return { l: bl ? (bl.getAttribute('title') || bl.textContent).replace(/^\*\s*/, '').trim() : '', v: m ? num(m[1]) || 0 : 0, tot: m && m[2] ? num(m[2]) : null, txt: vt, c: col };
+  });
+  return D;
+}
+function v4BarsRender(D, form, frac) {
+  var sum = D.reduce(function (a, x) { return a + x.v; }, 0), max = Math.max.apply(null, [1].concat(D.map(function (x) { return frac ? (x.tot || x.v) : x.v; })));
+  var urut = v4Urut(D.map(function (x) { return x.l; })), ramp = v4Ramp(D.length), satu = (D[0] && D[0].c && !/gradient/.test(D[0].c)) ? D[0].c : '#1f8a5c';
+  var beda = D.some(function (x) { return x.c && x.c !== D[0].c; });
+  var colr = function (x, i) { if (form === 'kolom') return beda && x.c ? x.c : satu; if (beda && x.c && !/gradient/.test(x.c)) return x.c; return urut ? ramp[i] : V4VF_PAL[i % V4VF_PAL.length]; };
+  var pct = function (x) { return frac ? (x.tot ? v4Koma(x.v / x.tot * 100) + '%' : '—') : (sum ? v4Koma(x.v / sum * 100) + '%' : '—'); };
+  if (form === 'tabel') return v4VfTabelHtml(['Kategori', frac ? 'Capaian' : 'Jumlah', frac ? '% capaian' : '% dari total'], D.map(function (x) { return [esc(x.l), frac && x.tot != null ? fmtNum(x.v) + ' / ' + fmtNum(x.tot) : fmtNum(x.v), pct(x)]; }), [1, 2], frac ? null : ['<b>Total</b>', '<b>' + fmtNum(sum) + '</b>', '<b>100%</b>']);
+  if (form === 'kolom') {
+    var n = D.length, cw = Math.max(56, Math.min(110, 520 / n)), W = Math.max(300, n * cw + 24), H = 214, T = 24, B = 60, chh = H - T - B, bw = Math.min(36, cw * 0.5), mc = Math.max(7, Math.floor(cw / 6));
+    var dua = function (t) { var w = String(t).split(/\s+/), a = '', b = ''; w.forEach(function (x) { if (!b && (a + ' ' + x).trim().length <= mc) a = (a + ' ' + x).trim(); else b = (b + ' ' + x).trim(); }); if (!a) { a = String(t).slice(0, mc); b = String(t).slice(mc); } if (b.length > mc) b = b.slice(0, mc - 1) + '…'; return [a, b]; };
+    var s = '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" style="display:block;width:100%;max-width:' + Math.max(420, W) + 'px;max-height:230px;height:auto;margin:0 auto" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Grafik kolom">';
+    s += '<line x1="10" x2="' + (W - 10) + '" y1="' + (T + chh) + '" y2="' + (T + chh) + '" stroke="#cfd8d3"/>';
+    D.forEach(function (x, i) {
+      var cx = 12 + i * cw + cw / 2, h = (frac ? x.v / (x.tot || max) : x.v / max) * chh, y = T + chh - h, lb = dua(x.l);
+      if (frac) s += '<rect x="' + (cx - bw / 2) + '" y="' + T + '" width="' + bw + '" height="' + chh + '" rx="5" fill="#eef2f0"/>';
+      s += '<rect x="' + (cx - bw / 2) + '" y="' + y + '" width="' + bw + '" height="' + Math.max(x.v ? 2 : 0, h) + '" rx="5" fill="' + colr(x, i) + '"><title>' + esc(x.l) + ': ' + esc(x.txt) + '</title></rect>';
+      s += '<text x="' + cx + '" y="' + (y - 6) + '" font-size="11" font-weight="800" text-anchor="middle" fill="#1d2b24">' + fmtNum(x.v) + '</text>';
+      s += '<text x="' + cx + '" y="' + (T + chh + 15) + '" font-size="10" font-weight="600" text-anchor="middle" fill="#4b5a53"><title>' + esc(x.l) + '</title><tspan x="' + cx + '">' + esc(lb[0]) + '</tspan>' + (lb[1] ? '<tspan x="' + cx + '" dy="12">' + esc(lb[1]) + '</tspan>' : '') + '</text><text x="' + cx + '" y="' + (T + chh + (lb[1] ? 41 : 29)) + '" font-size="9.5" text-anchor="middle" fill="#7a8780">' + pct(x) + '</text>';
+    });
+    return '<div class="chart-wide-wrap" style="overflow-x:auto">' + s + '</svg></div>';
+  }
+  if (form === 'donut') {
+    var R = 70, r0 = 44, cx0 = 90, cy0 = 90, a0 = -Math.PI / 2, arcs = '';
+    var vis = D.filter(function (x) { return x.v > 0; });
+    if (vis.length === 1) arcs = '<circle cx="' + cx0 + '" cy="' + cy0 + '" r="' + ((R + r0) / 2) + '" fill="none" stroke="' + colr(vis[0], D.indexOf(vis[0])) + '" stroke-width="' + (R - r0) + '"/>';
+    else D.forEach(function (x, i) {
+      if (!x.v || !sum) return; var a1 = a0 + x.v / sum * Math.PI * 2, gap = 0.012, s1 = a0 + gap, e1 = a1 - gap, lg = e1 - s1 > Math.PI ? 1 : 0;
+      var P = function (rr, a) { return (cx0 + rr * Math.cos(a)).toFixed(2) + ',' + (cy0 + rr * Math.sin(a)).toFixed(2); };
+      arcs += '<path d="M' + P(R, s1) + ' A' + R + ',' + R + ' 0 ' + lg + ' 1 ' + P(R, e1) + ' L' + P(r0, e1) + ' A' + r0 + ',' + r0 + ' 0 ' + lg + ' 0 ' + P(r0, s1) + ' Z" fill="' + colr(x, i) + '"><title>' + esc(x.l) + ': ' + fmtNum(x.v) + ' (' + pct(x) + ')</title></path>';
+      a0 = a1;
+    });
+    var svg = '<svg class="chart-svg v4-donat" viewBox="0 0 180 180" style="width:170px;height:170px;flex:0 0 auto" role="img" aria-label="Grafik donat">' + arcs + '<text x="90" y="88" font-size="22" font-weight="800" text-anchor="middle" fill="#1d1d1f">' + fmtNum(sum) + '</text><text x="90" y="105" font-size="10.5" text-anchor="middle" fill="#7a8780">total</text></svg>';
+    var lg2 = '<div class="v4-leg">' + D.map(function (x, i) { return '<div class="v4-leg-i"><i style="background:' + colr(x, i) + '"></i><span class="t" title="' + esc(x.l) + '">' + esc(x.l) + '</span><b>' + fmtNum(x.v) + '</b><span class="p">' + pct(x) + '</span></div>'; }).join('') + '</div>';
+    return '<div class="v4-donat-wrap">' + svg + lg2 + '</div>';
+  }
+  return null;
+}
+function v4BarsPasang(box) {
+  if (box.__vf || box.closest('.v4vf-alt')) return; box.__vf = 1;
+  var D = v4BarsData(box); if (D.length < 2) return;
+  var frac = D.some(function (x) { return x.tot != null; }), forms = frac ? ['bar', 'kolom', 'tabel'] : ['bar', 'kolom', 'donut', 'tabel'];
+  var card = box.closest('.card'), h3 = card && card.querySelector('h3'), nth = card ? [].indexOf.call(card.querySelectorAll('.bars'), box) : 0;
+  var key = 'bars:' + ((h3 && h3.textContent.replace(/\([^)]*\)/g, '').trim()) || 'x').slice(0, 60) + (nth > 0 ? '#' + nth : ''), cur = v4VfGet(key, 'bar', forms);
+  var alt = document.createElement('div'); alt.className = 'v4vf-alt'; box.parentNode.insertBefore(alt, box.nextSibling);
+  var tmp = document.createElement('div'); tmp.innerHTML = v4VfBar(key, forms, cur); var bar = tmp.firstChild;
+  var hd = card && card.querySelectorAll('.bars').length === 1 && card.querySelector(':scope > .card-h');
+  if (hd && !hd.querySelector('.v4vf-bar')) hd.appendChild(bar); else { var tl = document.createElement('div'); tl.className = 'v4vf-tool'; tl.appendChild(bar); box.parentNode.insertBefore(tl, box); }
+  box.__vfD = D; box.__vfFrac = frac; V4VF_R[key] = { box: box, alt: alt };
+  v4BarsTampil(box, alt, cur, false);
+}
+function v4BarsTampil(box, alt, form, anim) {
+  if (form === 'bar') { alt.innerHTML = ''; alt.style.display = 'none'; box.style.display = ''; if (anim) V4M.mainkan(box); return; }
+  alt.innerHTML = v4BarsRender(box.__vfD, form, box.__vfFrac) || ''; alt.style.display = ''; box.style.display = 'none'; if (anim) V4M.mainkan(alt);
+}
+/** Blok tanpa judul (mis. funnel): tombol bentuk dipindah ke kepala kartu agar rapi. */
+function v4VfRapikanBlok(root) {
+  $$('.v4vf-row.v4vf-notitle', root).forEach(function (r) {
+    if (r.__vfm) return; r.__vfm = 1; var card = r.closest('.card'), hd = card && card.querySelector(':scope > .card-h');
+    if (hd && !hd.querySelector('.v4vf-bar') && card.querySelectorAll('.v4vf').length === 1) { hd.appendChild(r.querySelector('.v4vf-bar')); r.style.display = 'none'; }
+  });
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-vfset]'); if (!b) return;
+  var key = b.getAttribute('data-vfset'), f = b.getAttribute('data-vf'), grp = b.parentNode;
+  $$('button', grp).forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+  v4VfSet(key, f);
+  var el = V4VF_C[key];
+  if (el && el.__vf && el.isConnected) { v4VfGambar(el, f, true); return; }
+  var R = V4VF_R[key];
+  if (R && R.box) { if (R.box.isConnected) v4BarsTampil(R.box, R.alt, f, true); return; }
+  if (typeof R === 'function') {
+    var blk = b.closest('.v4vf') || (function () { var all = document.querySelectorAll('.v4vf[data-vfkey]'); for (var i = 0; i < all.length; i++) if (all[i].getAttribute('data-vfkey') === key) return all[i]; return null; })();
+    var body = blk && blk.querySelector(':scope > .v4vf-body'); if (!body) return;
+    try { body.innerHTML = R(f); } catch (er) { console.error(er); toast('Bentuk grafik tidak dapat ditampilkan.', 'err'); return; }
+    var sc = body.querySelector('[data-dscroll]'); if (sc) sc.scrollLeft = sc.scrollWidth;
+    V4M.mainkan(body);
+  }
+});
+
+/* ---------- Mesin gerak (animasi halus, hemat, aman untuk cetak & ekspor gambar) ---------- */
+var V4M = (function () {
+  var on = false;
+  try { var pref = localStorage.getItem('spmb_motion'), rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; on = pref === '1' || (pref !== '0' && !rm && !navigator.webdriver); } catch (e) { on = false; }
+  if (!('IntersectionObserver' in window) || !('MutationObserver' in window)) on = false;
+  var seen = {}, io = null, pend = false;
+  if (on) document.documentElement.classList.add('v4-motion');
+  function pertama(k) { if (!on || seen[k]) return false; seen[k] = 1; return true; }
+  function reset() { seen = {}; }
+  function siapkanSvg(box) {
+    $$('svg.chart-svg, svg.chart-wide', box).forEach(function (sv) {
+      if (sv.__v4p) return; sv.__v4p = 1;
+      var vb = sv.viewBox && sv.viewBox.baseVal, W = (vb && vb.width) || 1000, ri = 0, ci = 0;
+      sv.querySelectorAll('rect').forEach(function (r) {
+        var w = parseFloat(r.getAttribute('width')) || 0, h = parseFloat(r.getAttribute('height')) || 0, f = (r.getAttribute('fill') || '').toLowerCase();
+        if (!w || !h || f === 'transparent' || f === 'none' || w >= W * 0.9) return;
+        r.classList.add(w > h * 1.6 ? 'v4-gx' : 'v4-gy'); r.style.setProperty('--i', Math.min(ri++, 60));
+      });
+      sv.querySelectorAll('polyline, path').forEach(function (p) {
+        if (p.getAttribute('stroke-dasharray')) return; var f = (p.getAttribute('fill') || '').toLowerCase();
+        if (f && f !== 'none') { p.classList.add('v4-fd'); return; }
+        if (!p.getAttribute('stroke')) return;
+        var L = 0; try { L = p.getTotalLength(); } catch (e) { L = 0; } if (!(L > 20)) return;
+        p.style.setProperty('--len', Math.ceil(L) + 'px'); p.classList.add('v4-ln');
+      });
+      sv.querySelectorAll('circle').forEach(function (c) { c.classList.add('v4-pt'); c.style.setProperty('--i', Math.min(ci++, 80)); });
+    });
+  }
+  function hitung(root) {
+    var vs = root.matches && root.matches('.kpi') ? [root.querySelector('.val')] : [].slice.call(root.querySelectorAll('.kpi .val'));
+    vs.forEach(function (v) {
+      if (!v) return; var tn = null;
+      for (var i = 0; i < v.childNodes.length; i++) { var c = v.childNodes[i]; if (c.nodeType === 3 && c.nodeValue.trim()) { tn = c; break; } }
+      if (!tn) return;
+      var m = /^(\s*(?:Rp\s?)?)(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d+))?(.*)$/.exec(tn.nodeValue); if (!m) return;
+      var target = parseInt(m[2].replace(/\./g, ''), 10) + (m[3] ? parseFloat('0.' + m[3]) : 0); if (!(target > 0) || target > 1e12) return;
+      var dec = m[3] ? m[3].length : 0, thou = m[2].indexOf('.') >= 0, fin = tn.nodeValue, t0 = performance.now(), dur = target < 10 ? 520 : 950;
+      var fmt = function (x) { var s = dec ? x.toFixed(dec) : String(Math.round(x)), pr = s.split('.'), ip = pr[0]; if (thou) ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return m[1] + ip + (dec ? ',' + pr[1] : '') + m[4]; };
+      (function step(now) { var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); if (!tn.parentNode) return; tn.nodeValue = p < 1 ? fmt(target * e) : fin; if (p < 1) requestAnimationFrame(step); })(t0);
+    });
+  }
+  function masuk(el, d) {
+    el.style.setProperty('--d', d + 'ms'); el.classList.add('v4-in');
+    setTimeout(function () { var q = el.__v4q; el.__v4q = null; (q || []).forEach(function (f) { try { f(); } catch (e) { console.error(e); } }); hitung(el); }, d + 90);
+    setTimeout(function () { el.classList.add('v4-sel'); }, d + 1900);
+  }
+  function lihat(ents) {
+    var vis = ents.filter(function (e) { return e.isIntersecting; }).map(function (e) { return e.target; });
+    vis.sort(function (a, b) { var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return (ra.top - rb.top) || (ra.left - rb.left); });
+    vis.forEach(function (el, k) { io.unobserve(el); masuk(el, Math.min(k * 70, 420)); });
+  }
+  function scan() {
+    pend = false;
+    var host = document.getElementById('content'); if (!host) return;
+    if (typeof v4BarsPasang === 'function') $$('.bars', host).forEach(function (b) { try { v4BarsPasang(b); } catch (e) { console.error(e); } });
+    v4VfRapikanBlok(host);
+    if (!on) return;
+    if (!io) io = new IntersectionObserver(lihat, { rootMargin: '0px 0px -6% 0px', threshold: 0.04 });
+    var cnt = {};
+    $$('.card, .page-head, .err-box, .warn-box, .info-box, .ok-box', host).forEach(function (el) {
+      if (el.__v4) return; var par = el.parentElement && el.parentElement.closest('.card, .v4-rv, .modal'); if (par && host.contains(par)) return;
+      el.__v4 = 1;
+      var h = el.querySelector('h3, .lab, h1, h2'), t = ((h && h.textContent) || el.textContent.slice(0, 50)).trim();
+      cnt[t] = (cnt[t] || 0) + 1; var k = 'b:' + t + '#' + cnt[t]; if (seen[k]) return; seen[k] = 1;
+      el.classList.add('v4-rv'); siapkanSvg(el); io.observe(el);
+    });
+  }
+  function jadwal() { if (pend) return; pend = true; Promise.resolve().then(scan); }
+  function saatTampil(el, fn) { Promise.resolve().then(function () { var c = el.closest('.v4-rv'); if (c && !c.classList.contains('v4-in')) { (c.__v4q || (c.__v4q = [])).push(fn); return; } fn(); }); }
+  /** Mainkan animasi masuk untuk potongan yang baru diganti (mis. setelah memilih bentuk grafik). */
+  function mainkan(el) {
+    if (!on || !el) return; el.__v4 = 1; el.classList.remove('v4-in', 'v4-sel'); el.classList.add('v4-rv'); siapkanSvg(el);
+    $$('svg', el).forEach(function (s) { s.__v4p = 0; }); siapkanSvg(el);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { masuk(el, 0); }); });
+  }
+  try { new MutationObserver(jadwal).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { /* abaikan */ }
+  return { on: on, pertama: pertama, reset: reset, saatTampil: saatTampil, mainkan: mainkan, scan: scan };
+})();
+/* reset jejak animasi tiap pindah halaman + judul halaman beranimasi */
+setTimeout(function () {
+  if (typeof go !== 'function' || go.__v4m) return;
+  var _go = go;
+  go = function () { V4M.reset(); var r = _go.apply(this, arguments); var t = document.getElementById('ptitle'); if (t && V4M.on) { t.classList.remove('v4-tt'); void t.offsetWidth; t.classList.add('v4-tt'); } return r; };
+  go.__v4m = 1;
+}, 0);
+/* html2canvas: matikan animasi selama gambar dibuat supaya hasil unduhan selalu utuh */
+(function () {
+  try {
+    if (window.html2canvas) return; var real = null;
+    Object.defineProperty(window, 'html2canvas', { configurable: true, get: function () { return real && function (el, opt) { var de = document.documentElement; de.classList.add('v4-cap'); var p = real(el, opt), off = function () { de.classList.remove('v4-cap'); }; p.then(off, off); return p; }; }, set: function (f) { real = f; } });
+  } catch (e) { /* abaikan */ }
+})();
+(function () {
+  try {
+    if (document.getElementById('v4-motion-css')) return; var st = document.createElement('style'); st.id = 'v4-motion-css';
+    st.textContent = [
+      ':root{--eo:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1)}',
+      /* pemilih bentuk grafik */
+      '.v4vf-bar{display:inline-flex;gap:2px;padding:2px;background:#f1f5f3;border:1px solid #e2e9e5;border-radius:10px;flex-wrap:wrap;vertical-align:middle}',
+      '.v4vf-bar button{border:0;background:transparent;color:#5d6b64;font:600 11.5px/1 inherit;padding:5px 7px;border-radius:8px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;transition:background .18s,color .18s,box-shadow .18s}',
+      '.v4vf-bar button svg{width:14px;height:14px;flex:0 0 auto}',
+      '.v4vf-bar button span{display:none}',
+      '.v4vf-bar button:hover{color:#0f5132;background:rgba(255,255,255,.75)}',
+      '.v4vf-bar button.on{background:#fff;color:#0f5132;box-shadow:0 1px 2px rgba(16,40,28,.10),0 0 0 .5px rgba(16,40,28,.08)}',
+      '.v4vf-bar button.on span{display:inline}',
+      '.v4vf-bar button:focus-visible{outline:2px solid #1f8a5c;outline-offset:1px}',
+      '.card-h .v4vf-bar{margin-left:auto;flex-wrap:nowrap}.card-h .v4vf-bar button.on span{display:none}.card-h .v4vf-bar button{padding:5px 6px}.card-h .grow+.v4vf-bar,.card-h .small+.v4vf-bar{margin-left:10px}',
+      '.v4vf-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 6px}.v4vf-row .v4vf-t{flex:1 1 auto;min-width:0}',
+      '.v4vf-tool{display:flex;justify-content:flex-end;margin:0 0 6px}',
+      '.v4vf-tbl{margin-top:2px}.v4vf-tbl tfoot td{border-top:1px solid #dfe7e2;background:#f6f9f7}',
+      '.v4-donat-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center;padding:4px 0}',
+      '.v4-leg{display:flex;flex-direction:column;gap:6px;min-width:200px;flex:1 1 220px;max-width:420px}',
+      '.v4-leg-i{display:grid;grid-template-columns:12px minmax(0,1fr) auto 56px;gap:8px;align-items:center;font-size:12.5px}',
+      '.v4-leg-i i{width:12px;height:12px;border-radius:4px;display:block}.v4-leg-i .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#33423b}',
+      '.v4-leg-i b{font-variant-numeric:tabular-nums}.v4-leg-i .p{text-align:right;color:#7a8780;font-variant-numeric:tabular-nums}',
+      '.nav a.on{box-shadow:inset 3px 0 0 #e8b04a}',
+      /* ===== gerak (hanya bila diizinkan) ===== */
+      'html.v4-motion .v4-rv{opacity:0;transform:translateY(14px) scale(.992)}',
+      'html.v4-motion .v4-rv.v4-in{opacity:1;transform:none;transition:opacity .55s var(--eo) var(--d,0ms),transform .65s var(--eo) var(--d,0ms)}',
+      'html.v4-motion .v4-rv.v4-sel{transition:none}',
+      'html.v4-motion .v4-gy,html.v4-motion .v4-gx,html.v4-motion .v4-pt{transform-box:fill-box}',
+      'html.v4-motion .v4-gy{transform-origin:50% 100%}html.v4-motion .v4-gx{transform-origin:0 50%}html.v4-motion .v4-pt{transform-origin:center}',
+      'html.v4-motion .v4-rv:not(.v4-in) .v4-gy{transform:scaleY(0)}html.v4-motion .v4-rv:not(.v4-in) .v4-gx{transform:scaleX(0)}html.v4-motion .v4-rv:not(.v4-in) .v4-pt{transform:scale(0)}',
+      'html.v4-motion .v4-rv.v4-in:not(.v4-sel) .v4-gy,html.v4-motion .v4-rv.v4-in:not(.v4-sel) .v4-gx{transition:transform .8s var(--eo) calc(var(--d,0ms) + 120ms + var(--i,0) * 12ms)}',
+      'html.v4-motion .v4-rv.v4-in:not(.v4-sel) .v4-pt{transition:transform .45s var(--spring) calc(var(--d,0ms) + 520ms + var(--i,0) * 9ms)}',
+      'html.v4-motion .v4-rv:not(.v4-sel) .v4-ln{stroke-dasharray:var(--len);stroke-dashoffset:var(--len)}',
+      'html.v4-motion .v4-rv.v4-in:not(.v4-sel) .v4-ln{stroke-dashoffset:0;transition:stroke-dashoffset 1.3s var(--eo) calc(var(--d,0ms) + 180ms)}',
+      'html.v4-motion .v4-rv:not(.v4-in) .v4-fd,html.v4-motion .v4-rv:not(.v4-in) svg.chart-svg text,html.v4-motion .v4-rv:not(.v4-in) svg.chart-wide text{opacity:0}',
+      'html.v4-motion .v4-rv.v4-in:not(.v4-sel) .v4-fd,html.v4-motion .v4-rv.v4-in:not(.v4-sel) svg.chart-svg text,html.v4-motion .v4-rv.v4-in:not(.v4-sel) svg.chart-wide text{transition:opacity .6s ease calc(var(--d,0ms) + 450ms)}',
+      'html.v4-motion .v4-rv .bt>div,html.v4-motion .v4-rv .progress>div,html.v4-motion .v4-rv .v4-funnel [style*="width:"]{transform-origin:left center}',
+      'html.v4-motion .v4-rv:not(.v4-in) .bt>div,html.v4-motion .v4-rv:not(.v4-in) .progress>div,html.v4-motion .v4-rv:not(.v4-in) .v4-funnel [style*="width:"]{transform:scaleX(0)}',
+      'html.v4-motion .v4-rv.v4-in:not(.v4-sel) .bt>div,html.v4-motion .v4-rv.v4-in:not(.v4-sel) .progress>div,html.v4-motion .v4-rv.v4-in:not(.v4-sel) .v4-funnel [style*="width:"]{transition:transform .9s var(--eo) calc(var(--d,0ms) + 150ms)}',
+      'html.v4-motion .card{transition:box-shadow .25s ease,transform .25s var(--eo),border-color .2s}',
+      'html.v4-motion .card.kpi:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(15,81,50,.12),0 2px 6px rgba(15,81,50,.06)}',
+      'html.v4-motion .card.kpi .tag{transition:transform .35s var(--spring)}html.v4-motion .card.kpi:hover .tag{transform:scale(1.1) rotate(-6deg)}',
+      'html.v4-motion .btn{transition:transform .12s ease,box-shadow .2s ease,background-color .2s,filter .2s}html.v4-motion .btn:active{transform:scale(.97)}',
+      'html.v4-motion .btn-pri:hover{box-shadow:0 6px 16px rgba(15,81,50,.22)}',
+      'html.v4-motion .nav a{transition:background .2s,color .2s,box-shadow .25s,padding .2s}html.v4-motion .nav a:hover{padding-left:13px}',
+      'html.v4-motion .ov{animation:v4ov .22s ease both}html.v4-motion .modal{animation:v4pop .34s var(--spring) both}',
+      'html.v4-motion .toast{animation:v4toast .38s var(--spring) both}',
+      'html.v4-motion #ptitle.v4-tt{animation:v4tt .45s var(--eo) both}',
+      'html.v4-motion table.dt tbody tr,html.v4-motion .mini-tbl tbody tr{transition:background-color .15s}',
+      'html.v4-motion .v4-hero{position:relative;overflow:hidden;isolation:isolate}',
+      'html.v4-motion .v4-hero::before{content:"";position:absolute;inset:-60% -30%;z-index:-1;pointer-events:none;background:radial-gradient(40% 55% at 30% 40%,rgba(255,255,255,.18),transparent 70%),radial-gradient(35% 50% at 75% 70%,rgba(232,176,74,.20),transparent 70%);animation:v4drift 16s ease-in-out infinite alternate}',
+      'html.v4-motion .v4-hero>*{position:relative}',
+      'html.v4-motion .v4vf-alt,html.v4-motion .v4vf-tbl{animation:v4fade .35s ease both}',
+      '@keyframes v4ov{from{opacity:0}}@keyframes v4pop{from{opacity:0;transform:translateY(12px) scale(.97)}}',
+      '@keyframes v4toast{from{opacity:0;transform:translateY(14px) scale(.96)}}@keyframes v4tt{from{opacity:0;transform:translateX(-8px)}}',
+      '@keyframes v4fade{from{opacity:0}}@keyframes v4drift{0%{transform:translate3d(-6%,-4%,0) rotate(0)}100%{transform:translate3d(6%,5%,0) rotate(8deg)}}',
+      /* ekspor gambar & cetak: selalu utuh, tanpa animasi */
+      'html.v4-cap *,html.v4-cap *::before{animation:none!important;transition:none!important}',
+      'html.v4-cap .v4-rv,html.v4-cap .v4-rv svg text,html.v4-cap .v4-rv .v4-fd{opacity:1!important}html.v4-cap .v4-rv,html.v4-cap .v4-gy,html.v4-cap .v4-gx,html.v4-cap .v4-pt,html.v4-cap .bt>div,html.v4-cap .progress>div,html.v4-cap .v4-funnel [style*="width:"]{transform:none!important}html.v4-cap .v4-ln{stroke-dasharray:none!important}',
+      '@media print{.v4-rv,.v4-rv svg text,.v4-rv .v4-fd{opacity:1!important}.v4-rv,.v4-gy,.v4-gx,.v4-pt,.v4-rv .bt>div,.v4-rv .progress>div,.v4-funnel [style*="width:"]{transform:none!important;transition:none!important}.v4-ln{stroke-dasharray:none!important}.v4vf-bar,.v4vf-tool{display:none!important}html.v4-motion .v4-hero::before{display:none}}',
+      '@media (prefers-reduced-motion:reduce){html.v4-motion .v4-hero::before{animation:none}}'
+    ].join('\n');
+    document.head.appendChild(st);
+  } catch (e) { /* abaikan */ }
+})();
+
+/* ---------- v4.18 Daftar Hadir Tertulis (PDF resmi, A4/F4) per ruang & per tes; wawancara per pewawancara ---------- */
+var V4_DH_KEG = [['cbt', 'Tes CBT Akademik', 'ikutAkademik'], ['psikotes', 'Psikotes', 'ikutPsikotes'], ['agama', "Tes Al-Qur'an & Ibadah", 'ikutAgama'], ['waw', 'Wawancara Siswa & Orang Tua', '']];
+function v4DaftarHadirDlg(D, gel) {
+  var ruang = D.sesi.filter(function (x) { return x.gel === gel || !x.gel; });
+  if (!ruang.length) { toast('Belum ada ruang tes untuk ' + gel + '. Tambahkan ruang & bagi peserta terlebih dahulu.', 'warn'); return; }
+  var M = modal({ title: 'Daftar Hadir Tertulis — ' + gel, body: '<p class="small">PDF resmi berkop untuk ditandatangani peserta. Satu halaman per <b>ruang</b> untuk setiap <b>tes</b> (bersambung bila peserta banyak), lengkap dengan kolom tanda tangan berselang, rekap hadir, dan tanda tangan pengawas. Kertas: <b>' + esc(v4KertasAdmin()) + '</b> (ubah di Pengaturan → Dokumen).</p>' +
+    '<label class="lbl mt12">Tes / kegiatan</label><div style="display:grid;gap:6px">' + V4_DH_KEG.map(function (k) { return '<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-dk="' + k[0] + '"' + (k[0] !== 'waw' ? ' checked' : '') + '>' + esc(k[1]) + (k[0] === 'waw' ? ' <span class="small muted">(per pewawancara: TTD siswa & orang tua)</span>' : ' <span class="small muted">(per ruang tes)</span>') + '</label>'; }).join('') + '</div>' +
+    '<div class="grid g2 mt12"><div><label class="lbl">Ruang</label><select class="inp" data-dr><option value="">Semua ruang (' + ruang.length + ')</option>' + ruang.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.ruang) + '</option>'; }).join('') + '</select></div>' +
+    '<div><label class="lbl">Baris kosong tambahan</label><select class="inp" data-dx><option value="0">Tidak ada</option><option value="3" selected>3 baris (peserta susulan)</option><option value="5">5 baris</option></select></div></div>',
+    foot: '<span class="grow"></span><button class="btn" data-x>Batal</button><button class="btn btn-pri" data-ok>' + ic('download') + 'Unduh PDF</button>' });
+  M.el.onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-x')) M.close();
+    if (!b.hasAttribute('data-ok')) return;
+    var keg = $$('[data-dk]', M.el).filter(function (i) { return i.checked; }).map(function (i) { return i.dataset.dk; });
+    if (!keg.length) { toast('Pilih minimal satu tes.', 'warn'); return; }
+    var opt = { gel: gel, keg: keg, ruang: $('[data-dr]', M.el).value, extra: Number($('[data-dx]', M.el).value) || 0 };
+    M.close(); loading(true, 'Menyusun daftar hadir…');
+    loadLib('jspdf').then(function () { return loadLib('autotable'); }).then(function () {
+      var d = v4DaftarHadirPdf(D, opt); loading(false);
+      if (!d) { toast('Tidak ada peserta pada pilihan tersebut.', 'warn'); return; }
+      saveBlob(d.output('blob'), 'Daftar_Hadir_' + gel.replace(/\W+/g, '_') + '_' + taFile() + '.pdf'); toast('Daftar hadir PDF diunduh.', 'ok');
+    }).catch(fail);
+  };
+}
+function v4DaftarHadirPdf(D, opt) {
+  var doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: v4KertasAdmin() === 'F4' ? [215, 330] : 'a4', compress: true });
+  var W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 15, G = [15, 81, 50], halaman = 0, judulHal = {};
+  var J = (D.jg || {})[opt.gel] || {}, AG = {}; (J.agenda || []).forEach(function (a) { AG[a.k] = a; });
+  var ruang = D.sesi.filter(function (x) { return (x.gel === opt.gel || !x.gel) && (!opt.ruang || x.id === opt.ruang); });
+  var ps = D.peserta.filter(function (r) { return r.gel === opt.gel; });
+  var isiL = { '': 'Campur', L: 'Laki-laki saja', P: 'Perempuan saja' };
+  var waktu = function (k, x) { var a = AG[k]; return a ? { tgl: v4TglHari(a.tanggal), jam: v4JamTeks(a.mulai, a.selesai), iso: a.tanggal } : { tgl: v4TglHari(x.tanggal), jam: v4JamTeks(x.mulai, x.selesai), iso: x.tanggal }; };
+  var baru = function () { if (halaman++) doc.addPage(); };
+  var kepala = function (judul, info) {
+    var y = pdfKop(doc, M);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(0, 0, 0); doc.text(pdfText(judul.toUpperCase()), W / 2, y + 3.5, { align: 'center' });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.text(pdfText('Sistem Penerimaan Murid Baru (SPMB) Tahun Ajaran ' + S.ta), W / 2, y + 8.5, { align: 'center' });
+    y += 14; doc.setFontSize(9.8);
+    var half = (W - 2 * M) / 2, lw = 27;
+    info.forEach(function (r, i) { var col = i % 2, row = Math.floor(i / 2), x = M + col * half, yy = y + row * 5.4; doc.setFont('helvetica', 'normal'); doc.text(pdfText(r[0]), x, yy); doc.text(':', x + lw, yy); doc.setFont('helvetica', 'bold'); doc.text(doc.splitTextToSize(pdfText(r[1] || '-'), half - lw - 5)[0], x + lw + 2.5, yy); });
+    return y + Math.ceil(info.length / 2) * 5.4 + 1.5;
+  };
+  var penutup = function (y, tglIso, peran, nama) {
+    if (y + PERLU > H - 12) { doc.addPage(); y = 20; }
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9.8); doc.setTextColor(0, 0, 0);
+    doc.text(pdfText('Jumlah hadir      : ........ orang'), M, y + 6); doc.text(pdfText('Jumlah tidak hadir : ........ orang'), M, y + 11.5);
+    doc.text(pdfText('Catatan: ' + '.'.repeat(70)), M, y + 18); doc.text(pdfText('.'.repeat(84)), M, y + 24);
+    var sx = W - M - 32, tg = tglIso ? fmtDate(tglIso, true) : '...........................';
+    doc.text(pdfText('Pekanbaru, ' + tg), sx, y + 32, { align: 'center' }); doc.text(pdfText(peran + ','), sx, y + 37, { align: 'center' });
+    doc.setFont('helvetica', 'bold'); doc.text(pdfText('( ' + (nama || '..................................') + ' )'), sx, y + 57, { align: 'center' });
+    doc.setFont('helvetica', 'normal'); doc.text(pdfText('Mengetahui,'), M + 32, y + 32, { align: 'center' }); doc.text(pdfText('Koordinator Tes,'), M + 32, y + 37, { align: 'center' });
+    doc.setFont('helvetica', 'bold'); doc.text(pdfText('( .................................. )'), M + 32, y + 57, { align: 'center' });
+  };
+  var ttdZig = function (data, nomor) {
+    if (data.section !== 'body' || data.column.index !== data.table.columns.length - 1 || !nomor[data.row.index]) return;
+    var c = data.cell, n = nomor[data.row.index], kiri = n % 2 === 1;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(90, 90, 90);
+    doc.text(n + '.', c.x + (kiri ? 1.5 : c.width / 2 + 1.5), c.y + 4); doc.setTextColor(0, 0, 0);
+  };
+  var PERLU = 62; // tinggi blok rekap + tanda tangan
+  var gaya = function (colStyles) { return { theme: 'grid', margin: { left: M, right: M, top: 18, bottom: 16 }, rowPageBreak: 'avoid',
+    styles: { font: 'helvetica', fontSize: 9, cellPadding: { top: 2.2, bottom: 2.2, left: 1.8, right: 1.8 }, lineColor: [120, 120, 120], lineWidth: 0.2, textColor: [0, 0, 0], valign: 'middle', minCellHeight: 9.5 },
+    headStyles: { fillColor: [232, 240, 235], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center', minCellHeight: 7 }, columnStyles: colStyles }; };
+  /** Tabel + tanda tangan tidak pernah terpisah: bila blok TTD tidak muat, beberapa baris terakhir ikut pindah ke halaman berikut bersama TTD. */
+  var tabel = function (y, head, body, colStyles, nomor) {
+    var uji = function (y0, rows) { var t = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: v4KertasAdmin() === 'F4' ? [215, 330] : 'a4' }); t.autoTable(Object.assign({ startY: y0, head: [head], body: rows }, gaya(colStyles))); return t.lastAutoTable.finalY; };
+    var gambar = function (y0, rows, off) { doc.autoTable(Object.assign({ startY: y0, head: [head], body: rows, didDrawCell: function (data) { ttdZig(data, nomor.slice(off)); } }, gaya(colStyles))); return doc.lastAutoTable.finalY; };
+    if (uji(y, body) + PERLU <= H - 14) return gambar(y, body, 0);
+    for (var k = Math.min(3, body.length - 1); k < Math.min(body.length, 14); k++) {
+      var cut = body.length - k, bawah = body.slice(cut);
+      if (uji(20, bawah) + PERLU <= H - 14) { gambar(y, body.slice(0, cut), 0); doc.addPage(); return gambar(20, bawah, cut); }
+    }
+    return gambar(y, body, 0);
+  };
+  var ada = false;
+  opt.keg.filter(function (k) { return k !== 'waw'; }).forEach(function (k) {
+    var KG = V4_DH_KEG.filter(function (z) { return z[0] === k; })[0];
+    ruang.forEach(function (x) {
+      var isi = ps.filter(function (r) { return r.sesi === x.id && r[KG[2]] !== false; }).sort(function (a, b) { return String(a.nd || a.np) < String(b.nd || b.np) ? -1 : 1; });
+      if (!isi.length) return; ada = true; baru();
+      var wk = waktu(k, x);
+      var y = kepala('Daftar Hadir Peserta ' + KG[1], [['Gelombang', opt.gel], ['Ruang', x.ruang + ' (' + isiL[x.jk || ''] + ')'], ['Hari / Tanggal', wk.tgl], ['Pengawas', x.pengawas || ''], ['Waktu', wk.jam], ['Jumlah peserta', isi.length + ' orang']]);
+      var body = isi.map(function (r, i) { return [String(i + 1), r.nd || r.np, pdfText(r.nama), r.lp || '', pdfText(r.asal || ''), '']; }), nomor = isi.map(function (_, i) { return i + 1; });
+      for (var e = 0; e < opt.extra; e++) { body.push([String(isi.length + e + 1), '', '', '', '', '']); nomor.push(isi.length + e + 1); }
+      var fy = tabel(y, ['No', 'No. Peserta', 'Nama Lengkap', 'L/P', 'Asal Sekolah', 'Tanda Tangan'], body, { 0: { cellWidth: 9, halign: 'center' }, 1: { cellWidth: 25, halign: 'center' }, 3: { cellWidth: 10, halign: 'center' }, 4: { cellWidth: 40, fontSize: 8 }, 5: { cellWidth: 40 } }, nomor);
+      penutup(fy + 2, wk.iso, 'Pengawas Ruang', x.pengawas);
+      judulHal[doc.getNumberOfPages()] = KG[1] + ' · ' + x.ruang;
+    });
+  });
+  if (opt.keg.indexOf('waw') >= 0) {
+    var aw = AG.waw, per = {};
+    ps.forEach(function (r) { ['s', 'o'].forEach(function (t) { var w = r.wj && r.wj[t]; if (!w || !w.id) return; var g = per[w.id] || (per[w.id] = { id: w.id, pw: w.pw, ruang: w.ruang, tgl: w.tgl, rows: {} }); var e2 = g.rows[r.np] || (g.rows[r.np] = { r: r, s: null, o: null }); e2[t] = w; }); });
+    Object.keys(per).forEach(function (id) {
+      var g = per[id], rows = Object.keys(g.rows).map(function (k2) { return g.rows[k2]; });
+      var jam = function (e3) { return (e3.s && e3.s.mulai) || (e3.o && e3.o.mulai) || ''; };
+      rows.sort(function (a, b) { return jam(a) < jam(b) ? -1 : jam(a) > jam(b) ? 1 : 0; });
+      ada = true; baru();
+      var tg = g.tgl || (aw && aw.tanggal) || '';
+      var y = kepala('Daftar Hadir Wawancara Siswa & Orang Tua', [['Gelombang', opt.gel], ['Pewawancara', g.pw], ['Hari / Tanggal', tg ? v4TglHari(String(tg).slice(0, 10)) : ''], ['Ruang', g.ruang || ''], ['Waktu', aw ? v4JamTeks(aw.mulai, aw.selesai) : ''], ['Jumlah peserta', rows.length + ' siswa']]);
+      var body = rows.map(function (e3, i) { return [String(i + 1), String(jam(e3)).replace(':', '.'), e3.r.nd || e3.r.np, pdfText(e3.r.nama), e3.s ? '' : '-', e3.o ? '' : '-']; });
+      var fyw = tabel(y, ['No', 'Jam', 'No. Peserta', 'Nama Siswa', 'TTD Siswa', 'TTD Orang Tua'], body, { 0: { cellWidth: 9, halign: 'center' }, 1: { cellWidth: 14, halign: 'center' }, 2: { cellWidth: 25, halign: 'center' }, 4: { cellWidth: 32, halign: 'center' }, 5: { cellWidth: 32, halign: 'center' } }, []);
+      penutup(fyw + 2, String(tg).slice(0, 10), 'Pewawancara', g.pw);
+      judulHal[doc.getNumberOfPages()] = 'Wawancara · ' + g.pw;
+    });
+  }
+  if (!ada) return null;
+  var n = doc.getNumberOfPages();
+  for (var p = 1; p <= n; p++) { doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(110, 110, 110); doc.text(pdfText('Daftar Hadir SPMB · TA ' + S.ta + ' · ' + opt.gel), M, H - 7); doc.text('Halaman ' + p + ' dari ' + n, W - M, H - 7, { align: 'right' }); }
+  return doc;
+}
+
+
+/* ---------- v4.20 Impor / unduh ruang tes format "PRESENSI ROOM" (ROOM n · nama ruang (Putra/Putri/Campur) · NO | NAMA SISWA | J/K | ASAL SEKOLAH | TTD) ---------- */
+function v4IsiDariTeks(t) { t = String(t || '').toLowerCase(); return /putri|perempuan|wanita|akhwat/.test(t) ? 'P' : /putra|laki|pria|ikhwan/.test(t) ? 'L' : ''; }
+/** Baca semua blok ruang dari workbook SheetJS. Mengembalikan { ruang: [{nama, jk, kapasitas, peserta:[{nama, jk, asal, np}]}], sheet }. */
+function v4BacaRuangExcel(wb) {
+  var npDari = {}, hasil = null;
+  wb.SheetNames.forEach(function (n) { // peta nama → No. Peserta dari lembar lain (mis. Rekap Kehadiran)
+    var A = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '' });
+    for (var i = 0; i < Math.min(A.length, 30); i++) {
+      var h = A[i].map(function (v) { return String(v).trim().toUpperCase(); }), cNp = h.findIndex(function (v) { return /^NO\.? ?PESERTA|^NO\.? ?PENDAFTARAN/.test(v); }), cNm = h.findIndex(function (v) { return /^NAMA/.test(v); });
+      if (cNp >= 0 && cNm >= 0) { for (var j = i + 1; j < A.length; j++) { var nm = String(A[j][cNm] || '').trim(), np = String(A[j][cNp] || '').trim(); if (nm && np) npDari[v4NamaKunciK(nm)] = np; } break; }
+    }
+  });
+  var urut = wb.SheetNames.slice().sort(function (a, b) { return (/room|ruang/i.test(b) ? 1 : 0) - (/room|ruang/i.test(a) ? 1 : 0); });
+  urut.some(function (n) {
+    var A = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '' }), rooms = [], cur = null, col = null;
+    A.forEach(function (row) {
+      var c0 = String(row[0] || '').trim(), m = /^(room|ruang)\s*\d*\s*[:.\-]?\s*(.*)$/i.exec(c0);
+      if (m && !/^ruang tes$/i.test(c0) && (m[2] || String(row[1] || '').trim() || /^(room|ruang)\s*\d+$/i.test(c0))) {
+        var teks = (m[2] || String(row[1] || '')).replace(/^\s*:\s*/, '').trim(), jk = v4IsiDariTeks(teks), nama = teks.replace(/\s*\((putra|putri|campur|laki[- ]?laki|perempuan|l|p)\)\s*$/i, '').trim();
+        cur = { nama: nama || c0, jk: jk, kapasitas: 0, peserta: [] }; rooms.push(cur); col = null; return;
+      }
+      if (!cur) return;
+      var up = row.map(function (v) { return String(v).trim().toUpperCase(); });
+      if (!col && up.some(function (v) { return /^NAMA/.test(v); })) { col = { no: up.findIndex(function (v) { return /^NO\.?$/.test(v); }), nama: up.findIndex(function (v) { return /^NAMA/.test(v); }), jk: up.findIndex(function (v) { return /^(J\/K|JK|L\/P|JENIS)/.test(v); }), asal: up.findIndex(function (v) { return /ASAL/.test(v); }), np: up.findIndex(function (v) { return /PESERTA|PENDAFTARAN/.test(v); }) }; return; }
+      if (!col) return;
+      var no = col.no >= 0 ? String(row[col.no] || '').trim() : '', nm = String(row[col.nama] || '').trim();
+      if (/^\d+$/.test(no)) cur.kapasitas = Math.max(cur.kapasitas, Number(no));
+      if (nm) cur.peserta.push({ nama: nm, jk: col.jk >= 0 ? String(row[col.jk] || '').trim().toUpperCase() : '', asal: col.asal >= 0 ? String(row[col.asal] || '').trim() : '', np: (col.np >= 0 ? String(row[col.np] || '').trim() : '') || npDari[v4NamaKunciK(nm)] || '' });
+    });
+    rooms = rooms.filter(function (r) { return r.peserta.length || r.kapasitas; });
+    if (rooms.length) { hasil = { ruang: rooms, sheet: n }; return true; }
+    return false;
+  });
+  return hasil;
+}
+function v4NamaKunciK(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function v4RuangImporDlg(D, gel) {
+  var data = null;
+  var M = modal({ title: 'Impor Ruang Tes dari Excel — ' + gel, body: '<p class="small">Gunakan format <b>PRESENSI ROOM</b>: setiap ruang diawali baris <code>ROOM 1</code> | <code>: Kelas XI.2 (Putra)</code>, lalu judul <code>NO | NAMA SISWA | J/K | ASAL SEKOLAH | TTD</code> dan baris bernomor. Jumlah nomor = <b>kapasitas</b>; isi ruang dibaca dari <b>(Putra)</b>, <b>(Putri)</b>, atau <b>(Campur)</b>. Nama dicocokkan dengan peserta LUNAS (No. Peserta dari lembar Rekap Kehadiran dipakai bila ada).</p>' +
+    '<label class="btn btn-pri mt8" style="cursor:pointer">' + ic('up') + 'Pilih file Excel (.xlsx)<input type="file" accept=".xlsx,.xls" data-rf hidden></label> <button class="btn btn-ghost mt8" data-rfmt>' + ic('sheet') + 'Unduh format kosong / ruang saat ini</button><div data-rh class="mt12"></div>',
+    foot: '<label class="row small" style="gap:6px;margin-right:auto"><input type="checkbox" data-rhapus checked> Hapus ruang ' + esc(gel) + ' yang tidak ada di file</label><button class="btn" data-x>Batal</button><button class="btn btn-pri" data-ok disabled>' + ic('check') + 'Terapkan</button>' });
+  try { M.modal.style.maxWidth = '860px'; } catch (e) { /* abaikan */ }
+  var tampil = function (r) {
+    var adaMasalah = function (h) { return h.tidakKetemu.length + h.ganda.length + h.salahJk.length + h.dobel.length; };
+    var li = function (a, lab, cls) { return a.length ? '<div class="small ' + cls + '" style="margin-top:3px"><b>' + lab + ' (' + a.length + '):</b> ' + a.map(esc).join(', ') + '</div>' : ''; };
+    $('[data-rh]', M.el).innerHTML = '<div class="small muted">Lembar terbaca: <b>' + esc(data.sheet) + '</b> · ' + r.ruang.length + ' ruang · <b>' + r.total + '</b> peserta cocok</div>' +
+      '<div class="tbl-wrap mt8" style="max-height:46vh"><table class="dt"><thead><tr><th class="nosort">Ruang</th><th class="nosort">Isi ruang</th><th class="nosort n">Kapasitas</th><th class="nosort n">Cocok</th><th class="nosort">Catatan</th></tr></thead><tbody>' +
+      r.ruang.map(function (h) { return '<tr><td><b>' + esc(h.nama) + '</b> ' + (h.baru ? '<span class="badge b-green">baru</span>' : '<span class="badge b-gray">diperbarui</span>') + '</td><td>' + ({ L: 'Laki-laki saja', P: 'Perempuan saja' }[h.jk] || 'Campur') + '</td><td class="n">' + h.kapasitas + '</td><td class="n"><b>' + h.cocok + '</b></td><td style="white-space:normal;min-width:280px;max-width:420px">' + (adaMasalah(h) || h.gelLain.length ? li(h.tidakKetemu, 'Nama tidak ditemukan', 'text-red') + li(h.ganda, 'Nama ganda (tidak pasti)', 'text-red') + li(h.salahJk, 'Tidak sesuai isi ruang — tidak ditempatkan', 'text-red') + li(h.dobel, 'Tercantum dua kali', 'text-red') + li(h.gelLain, 'Dari gelombang lain', 'muted') : '<span class="badge b-green">Semua cocok</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      (r.ruangLain.length ? '<div class="small mt8" style="color:#a15c00">Ruang ' + esc(gel) + ' yang tidak ada di file: ' + r.ruangLain.map(function (x) { return '<b>' + esc(x.ruang) + '</b> (' + x.terisi + ' peserta)'; }).join(', ') + '. Bila kotak "Hapus ruang…" dicentang, ruang tersebut dihapus.</div>' : '') +
+      (r.belumDiFile.length ? '<div class="small mt8 muted">Peserta LUNAS ' + esc(gel) + ' yang tidak tercantum di file (' + r.belumDiFile.length + '): ' + r.belumDiFile.slice(0, 25).map(esc).join(', ') + (r.belumDiFile.length > 25 ? ', …' : '') + ' — akan menjadi "belum dapat ruang".</div>' : '');
+    $('[data-ok]', M.el).disabled = !r.total;
+  };
+  M.el.onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-x')) M.close();
+    if (b.hasAttribute('data-rfmt')) v4RuangFormatXl(D, gel);
+    if (b.hasAttribute('data-ok') && data) {
+      loading(true, 'Mengimpor ruang tes…');
+      api('v4RuangImpor', { ta: S.ta, gel: gel, ruang: data.ruang, terapkan: true, hapusLain: $('[data-rhapus]', M.el).checked }).then(function (r) {
+        loading(false); M.close(); S.v4jd = r; S.v4rekap = null; toast('Impor selesai: ' + r.impor.ruang.length + ' ruang · ' + r.impor.total + ' peserta ditempatkan sesuai file.', 'ok'); VIEWS.v4jadwal($('#content'));
+      }).catch(fail);
+    }
+  };
+  $('[data-rf]', M.el).onchange = function () {
+    var f = this.files[0]; if (!f) return;
+    if (typeof XLSX === 'undefined') { toast('Pustaka Excel belum dimuat. Periksa koneksi internet lalu muat ulang halaman.', 'err'); return; }
+    var rd = new FileReader();
+    rd.onload = function () {
+      try {
+        var wb = XLSX.read(new Uint8Array(rd.result), { type: 'array' }); data = v4BacaRuangExcel(wb);
+        if (!data) { $('[data-rh]', M.el).innerHTML = '<div class="small text-red">Blok ruang tidak ditemukan. Pastikan ada baris berawalan <b>ROOM 1</b> / <b>RUANG 1</b> diikuti judul kolom NAMA.</div>'; return; }
+        loading(true, 'Mencocokkan nama peserta…');
+        api('v4RuangImpor', { ta: S.ta, gel: gel, ruang: data.ruang, terapkan: false }).then(function (r) { loading(false); tampil(r); }).catch(fail);
+      } catch (er) { toast('File tidak dapat dibaca: ' + er.message, 'err'); }
+    };
+    rd.readAsArrayBuffer(f);
+  };
+}
+/** Unduh ruang & peserta persis format PRESENSI ROOM (bisa diedit lalu diimpor kembali). */
+function v4RuangFormatXl(D, gel) {
+  var ruang = D.sesi.filter(function (x) { return x.gel === gel || !x.gel; });
+  var ps = D.peserta.filter(function (r) { return r.gel === gel; });
+  xlRun(function (wb) {
+    var ws = wb.addWorksheet('PRESENSI ROOM', { views: [{ showGridLines: true }], pageSetup: { paperSize: v4KertasAdmin() === 'F4' ? 14 : 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } } });
+    ws.columns = [{ width: 7 }, { width: 34 }, { width: 9.2 }, { width: 46.3 }, { width: 26.3 }]; ws.pageSetup.printTitlesRow = '2:2';
+    var garis = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+    var blok = ruang.length ? ruang : [{ ruang: 'Kelas XI.1', jk: 'L', kapasitas: 30, id: '' }, { ruang: 'Kelas XI.2', jk: 'P', kapasitas: 30, id: '' }, { ruang: 'Kelas XII.1', jk: '', kapasitas: 30, id: '' }];
+    blok.forEach(function (x, i) {
+      if (i) { ws.addRow([]); ws.addRow([]); }
+      var h = ws.addRow(['ROOM ' + (i + 1), ': ' + x.ruang + ' (' + ({ L: 'Putra', P: 'Putri' }[x.jk] || 'Campur') + ')']); h.font = { bold: true, size: 12 };
+      var t = ws.addRow(['NO', 'NAMA SISWA', 'J/K', 'ASAL SEKOLAH', 'TTD']);
+      t.eachCell(function (c) { c.font = { bold: true }; c.alignment = { horizontal: 'center', vertical: 'middle' }; c.border = garis; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8F0EB' } }; });
+      var isi = x.id ? ps.filter(function (r) { return r.sesi === x.id; }).sort(function (a, b) { return String(a.nama).localeCompare(String(b.nama)); }) : [];
+      var n = Math.max(x.kapasitas || 0, isi.length);
+      for (var k = 0; k < n; k++) {
+        var r = isi[k] || {}, row = ws.addRow([k + 1, r.nama || '', r.lp || '', r.asal || '', k + 1]);
+        row.height = 20;
+        row.eachCell({ includeEmpty: true }, function (c, ci) { c.border = garis; c.alignment = { vertical: 'middle', horizontal: ci === 1 || ci === 3 ? 'center' : ci === 5 ? (k % 2 ? 'center' : 'left') : 'left' }; });
+      }
+    });
+    return 'Ruang_Tes_' + gel.replace(/\W+/g, '_') + '_' + taFile() + '.xlsx';
+  }, null, 'Format ruang tes (PRESENSI ROOM) diunduh.');
+}
+
+
+/* ---------- v4.20 Beasiswa: pengajuan mandiri, aturan, penerapan ke modul lain ---------- */
+function bsTerapTeks(t) {
+  if (!t) return '.';
+  var a = [];
+  if (t.ditempatkan) a.push(t.ditempatkan + ' kandidat langsung mendapat ruang tes');
+  if (t.dilepas) a.push(t.dilepas + ' peserta dilepas dari ruang (tidak lagi ikut tes)');
+  if (t.belumRuang && t.belumRuang.length) a.push(t.belumRuang.length + ' belum dapat ruang (ruang penuh/tidak sesuai)');
+  return a.length ? ' · ' + a.join(' · ') + '.' : '.';
+}
+function bsPengajuanHtml(D, st, boleh) {
+  var P = D.pengajuan || [], tunggu = P.filter(function (x) { return x.status === 'DIAJUKAN'; });
+  if (!P.length) return '';
+  st.aj = st.aj || {};
+  return '<div class="card mt12"><div class="card-h"><h3>' + ic('file') + ' Pengajuan beasiswa dari Portal</h3><span class="badge ' + (tunggu.length ? 'b-amber' : 'b-gray') + '">' + tunggu.length + ' menunggu verifikasi</span><span class="grow"></span>' +
+    (boleh && tunggu.length ? '<button class="btn btn-sm btn-pri" data-bsver="ya">' + ic('check') + 'Terima terpilih</button><button class="btn btn-sm" data-bsver="tidak">' + ic('x') + 'Tolak terpilih</button>' : '') + '</div>' +
+    '<div class="tbl-wrap" style="max-height:420px"><table class="dt"><thead><tr>' + (boleh ? '<th class="nosort" style="width:30px"></th>' : '') + '<th class="nosort">Calon siswa</th><th class="nosort">Jenis</th><th class="nosort">Alasan & prestasi</th><th class="nosort">Diajukan</th><th class="nosort">Status</th><th class="nosort act"></th></tr></thead><tbody>' +
+    P.map(function (x) {
+      var wait = x.status === 'DIAJUKAN';
+      return '<tr>' + (boleh ? '<td>' + (wait ? '<input type="checkbox" data-bsaj="' + esc(x.np) + '"' + (st.aj[x.np] ? ' checked' : '') + '>' : '') + '</td>' : '') +
+        '<td><b>' + esc(x.nama) + '</b><div class="small muted">' + esc(x.nd || x.np) + ' · ' + esc(x.gel || '') + '</div><div class="small">' + esc(x.asal || '') + (x.internal ? ' <span class="badge b-blue">Internal</span>' : '') + '</div></td>' +
+        '<td><span class="badge b-amber">' + esc(x.jenis || '-') + '</span></td>' +
+        '<td class="small" style="max-width:380px"><div>' + esc(x.alasan || '') + '</div>' + (x.prestasi ? '<div class="muted mt4"><b>Prestasi/bukti:</b> ' + esc(x.prestasi) + '</div>' : '') + '</td>' +
+        '<td class="small">' + esc(String(x.at || '').slice(0, 16)) + '</td>' +
+        '<td>' + (wait ? '<span class="badge b-amber">Menunggu</span>' : '<span class="badge b-red">Ditolak</span><div class="small muted">' + esc(x.verCat || '') + '</div>') + '</td>' +
+        '<td class="act" style="white-space:nowrap">' + (boleh && wait ? '<button class="btn btn-sm btn-pri" data-bsver="ya" data-np="' + esc(x.np) + '">' + ic('check') + 'Terima</button> <button class="btn btn-sm btn-ghost" data-bsver="tidak" data-np="' + esc(x.np) + '" title="Tolak">' + ic('x') + '</button>' : '') + '</td></tr>';
+    }).join('') + '</tbody></table></div></div>';
+}
+function bsAturanHtml(D, st) {
+  var A = D.aturan || {}, K = { UP: 'Uang Pangkal (UP)', SPP: 'SPP', SERAGAM: 'Seragam', BUKU: 'Buku' };
+  return '<details class="card mt12"' + (st.aturanBuka ? ' open' : '') + ' data-bsdet><summary class="card-h" style="cursor:pointer;list-style:none"><h3>' + ic('gear') + ' Aturan beasiswa</h3><span class="grow"></span><span class="small muted">Pendaftaran portal <b>' + (A.buka ? 'DIBUKA' : 'DITUTUP') + '</b>' + (A.batas ? ' s.d. ' + esc(fmtDate(A.batas, true)) : '') + ' · ' + (A.wajibSemuaTes ? 'wajib semua tes' : 'tes ikut aturan gelombang') + ' · kuota ' + (A.kuota || 'bebas') + '</span></summary><div class="card-b">' +
+    '<div class="grid g3" style="gap:10px"><div><label class="lbl">Pendaftaran mandiri di Portal</label><select class="inp" data-bsa="buka"><option value="1"' + (A.buka ? ' selected' : '') + '>Dibuka</option><option value="0"' + (A.buka ? '' : ' selected') + '>Ditutup</option></select></div>' +
+    '<div><label class="lbl">Batas pengajuan (opsional)</label><input class="inp" type="date" data-bsa="batas" value="' + esc(A.batas || '') + '"></div>' +
+    '<div><label class="lbl">Kuota penerima (0 = tanpa batas)</label><input class="inp" type="number" min="0" data-bsa="kuota" value="' + esc(A.kuota || 0) + '"></div></div>' +
+    '<div class="row mt12" style="gap:18px;flex-wrap:wrap"><label class="row" style="gap:6px"><input type="checkbox" data-bsa="wajib"' + (A.wajibSemuaTes !== false ? ' checked' : '') + '> Kandidat wajib mengikuti seluruh tes (Akademik, Psikotes, Al-Qur\'an & Ibadah, Wawancara)</label><label class="row" style="gap:6px"><input type="checkbox" data-bsa="umumkan"' + (A.umumkan ? ' checked' : '') + '> Tampilkan hasil penetapan di Portal orang tua</label></div>' +
+    '<div class="grid g2 mt12" style="gap:10px"><div><label class="lbl">Jenis beasiswa | persentase standar <span class="muted">(satu baris satu jenis)</span></label><textarea class="inp" rows="5" data-bsa="jenis">' + esc((A.jenis || []).map(function (j) { return j.nama + (j.persen ? ' | ' + j.persen : ''); }).join('\n')) + '</textarea></div>' +
+    '<div><label class="lbl">Syarat & ketentuan (tampil di Portal)</label><textarea class="inp" rows="5" data-bsa="syarat">' + esc(A.syarat || '') + '</textarea></div></div>' +
+    '<div class="grid g2 mt12" style="gap:10px"><div><label class="lbl">Pilihan persentase cepat saat penetapan</label><input class="inp" data-bsa="preset" value="' + esc((A.preset || [100, 75, 50, 25]).join(', ')) + '"></div>' +
+    '<div><label class="lbl">Komponen biaya yang ditanggung</label><div class="row" style="gap:12px;flex-wrap:wrap;padding-top:6px">' + D.semuaKomp.map(function (k) { return '<label class="row" style="gap:6px"><input type="checkbox" data-bskomp="' + k + '"' + (D.komponen.indexOf(k) >= 0 ? ' checked' : '') + '>' + K[k] + '</label>'; }).join('') + '</div></div></div>' +
+    '<div class="small muted mt12">Aturan langsung berlaku ke: <b>Penjadwalan & ruang tes</b> (kandidat otomatis mendapat ruang), <b>CBT & Psikotes</b>, <b>Penilaian Al-Qur\'an & Ibadah</b>, <b>Wawancara</b>, <b>Rekap nilai</b>, <b>Portal Siswa & kartu ujian</b>, dan <b>Daftar Ulang</b> (potongan dihitung ulang). Persentase standar dipakai sebagai usulan saat penetapan.</div>' +
+    '<button class="btn btn-pri mt12" data-bsatur>' + ic('check') + 'Simpan aturan & terapkan ke semua data</button></div></details>';
+}
 
 /* =====================================================================
    BOOT (parameter ?cek=KODE membuka halaman verifikasi publik)

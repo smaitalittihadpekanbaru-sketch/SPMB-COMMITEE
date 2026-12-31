@@ -123,7 +123,7 @@ body::before{content:"";position:fixed;inset:calc(var(--latar-blur,0px) * -3);z-
    Portal 2: Calon Siswa & Orang Tua · Portal 3: CBT Akademik
    Backend: Google Apps Script (doPost JSON API / google.script.run)
    ===================================================================== */
-var APP_V = '4.23.0';
+var APP_V = '4.24.0';
 (function () { try { var pref = localStorage.getItem('spmb_motion'), rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; if (pref === '1' || (pref !== '0' && !rm && !navigator.webdriver)) document.documentElement.classList.add('v4-motion'); } catch (e) { /* abaikan */ } })();
 var LOGO = window.SPMB_LOGO || { spmb: '', ykpi: '', fav: '' };
 /** Latar motif: tingkat blur (px) & kepekatan (%) diatur panitia di Kontrol Operasional; disimpan di perangkat agar langsung tampil. */
@@ -913,6 +913,12 @@ function ivBadge(x) {
   if (x.status === 'Menunggu') return '<span class="chip bg-slate-100 text-slate-400" title="Kalibrasi dibuka setelah wawancara siswa & orang tua selesai">Menunggu ' + (x.siswa ? '' : 'siswa') + (!x.siswa && !x.ortu ? ' & ' : '') + (x.ortu ? '' : 'ortu') + '</span>';
   return '<span class="chip bg-slate-100 text-slate-600">Belum Dinilai</span>';
 }
+/** v4.24: penanda Anak Pegawai YKPI / PHR + pewawancara khusus. */
+function ivTanda(x) {
+  var h = (x.tanda || []).map(function (t) { return t === 'YKPI' ? '<span class="chip bg-emerald-100 text-emerald-800">Anak Pegawai YKPI</span>' : '<span class="chip bg-rose-100 text-rose-800">Anak Pegawai PHR</span>'; }).join(' ');
+  if (x.khusus) h += ' <span class="chip ' + (x.khusus.saya ? 'bg-violet-600 text-white' : 'bg-slate-200 text-slate-600') + '"><i data-lucide="lock"></i> ' + (x.khusus.saya ? 'Khusus untuk Anda' : 'Khusus: ' + esc(x.khusus.nama)) + '</span>';
+  return h ? '<div class="mb-0.5 flex flex-wrap gap-1">' + h + '</div>' : '';
+}
 function ivDraw() {
   var I = S.iv, q = I.q.toLowerCase();
   var L = I.list.filter(function (x) {
@@ -928,7 +934,7 @@ function ivDraw() {
     // Wawancara orang tua: urut jam presensi siswa — yang datang lebih awal di atas; yang belum hadir menyusul (urut jadwal)
     L.sort(function (a, b) { var ta = a.hadir ? String(a.hadir.t) : '', tb = b.hadir ? String(b.hadir.t) : '', ja = a.jadwal || {}, jb = b.jadwal || {};
       return (ta ? 0 : 1) - (tb ? 0 : 1) || (ta < tb ? -1 : ta > tb ? 1 : 0) || String(ja.tgl + ja.mulai).localeCompare(String(jb.tgl + jb.mulai)) || String(a.nama).localeCompare(String(b.nama)); });
-    var na = 0; L.forEach(function (x) { if (x.hadir) { antre[x.np] = ++na; if (!berikut && x.status === 'Belum') berikut = x.np; } });
+    var na = 0; L.forEach(function (x) { if (x.hadir) { antre[x.np] = ++na; if (!berikut && x.status === 'Belum' && !(x.khusus && !x.khusus.saya)) berikut = x.np; } });
   }
   else if (I.st === 'Jadwal Saya') L.sort(function (a, b) { var ja = a.jadwal || {}, jb = b.jadwal || {}; return String(ja.tgl + ja.mulai).localeCompare(String(jb.tgl + jb.mulai)); });
   else if (I.hadirFirst) L.sort(function (a, b) { return (b.hadir ? 1 : 0) - (a.hadir ? 1 : 0) || (a.status === 'Selesai') - (b.status === 'Selesai'); });
@@ -939,7 +945,7 @@ function ivDraw() {
     var mine = x.status === 'Sedang' && x.oleh === I.ses.nama;
     return '<button class="flex w-full items-center gap-3 py-3 text-left hover:bg-slate-50 ' + (x.status === 'Sedang' && !mine ? 'opacity-60' : '') + '" data-np="' + esc(x.np) + '">' +
       (antre[x.np] ? '<div class="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl ' + (berikut === x.np ? 'bg-violet-600 text-white' : 'bg-sky-100 text-sky-700') + '"><span class="text-[9px] font-semibold leading-none">ke-</span><b class="text-base leading-none">' + antre[x.np] + '</b></div>' : '<div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ' + (x.hadir ? 'bg-sky-100 text-sky-700' : 'bg-slate-100 text-slate-400') + '"><i data-lucide="' + (x.hadir ? 'user-check' : 'user') + '"></i></div>') +
-      '<div class="min-w-0 flex-1">' + (berikut === x.np ? '<span class="chip bg-violet-600 text-white">Berikutnya</span>' : '') + '<div class="truncate font-semibold">' + esc(x.nama) + '</div><div class="truncate text-xs text-slate-500">' + esc(x.np) + ' · ' + esc(x.asal) + ' · ' + esc(x.gel) + (x.hadir ? ' · hadir ' + esc(String(x.hadir.t).slice(11, 16)) + ' (' + esc(x.hadir.m) + ')' : '') + '</div>' +
+      '<div class="min-w-0 flex-1">' + (berikut === x.np ? '<span class="chip bg-violet-600 text-white">Berikutnya</span>' : '') + ivTanda(x) + '<div class="truncate font-semibold">' + esc(x.nama) + '</div><div class="truncate text-xs text-slate-500">' + esc(x.np) + ' · ' + esc(x.asal) + ' · ' + esc(x.gel) + (x.hadir ? ' · hadir ' + esc(String(x.hadir.t).slice(11, 16)) + ' (' + esc(x.hadir.m) + ')' : '') + '</div>' +
       (x.jadwal ? '<div class="mt-0.5 text-[11px] font-semibold ' + (x.saya ? 'text-violet-700' : 'text-slate-400') + '"><i data-lucide="clock-3"></i> ' + esc(fmtTgl(x.jadwal.tgl)) + ' · ' + esc(x.jadwal.mulai) + '–' + esc(x.jadwal.selesai) + ' (' + x.jadwal.durasi + ' mnt)' + (x.jadwal.ruang ? ' · ' + esc(x.jadwal.ruang) : '') + (x.saya ? '' : ' · ' + esc(x.jadwal.pw)) + '</div>' : '') +
       (I.mode === 'KAL' && (x.siswa || x.ortu) ? '<div class="mt-0.5 text-[11px] text-slate-500">N Siswa ' + esc(x.siswa || '–') + ' · N Ortu ' + esc(x.ortu || '–') + (x.terpadu ? ' · Terpadu <b>' + esc(x.terpadu) + '</b>' : '') + '</div>' : '') + '</div>' + ivBadge(x) + '</button>';
   }).join('') : '<div class="py-8 text-center text-sm text-slate-400">Tidak ada peserta sesuai filter.</div>');

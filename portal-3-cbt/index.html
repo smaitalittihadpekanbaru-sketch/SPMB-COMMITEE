@@ -123,7 +123,7 @@ body::before{content:"";position:fixed;inset:calc(var(--latar-blur,0px) * -3);z-
    Portal 2: Calon Siswa & Orang Tua · Portal 3: CBT Akademik
    Backend: Google Apps Script (doPost JSON API / google.script.run)
    ===================================================================== */
-var APP_V = '4.21.0';
+var APP_V = '4.23.0';
 (function () { try { var pref = localStorage.getItem('spmb_motion'), rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; if (pref === '1' || (pref !== '0' && !rm && !navigator.webdriver)) document.documentElement.classList.add('v4-motion'); } catch (e) { /* abaikan */ } })();
 var LOGO = window.SPMB_LOGO || { spmb: '', ykpi: '', fav: '' };
 /** Latar motif: tingkat blur (px) & kepekatan (%) diatur panitia di Kontrol Operasional; disimpan di perangkat agar langsung tampil. */
@@ -2562,7 +2562,26 @@ function cbtDone(r) {
       if (lockOf()) document.title = LOCK_TITLE[lockOf()] + ' — SPMB SMAIT Al-Ittihad';
       go(map[p] || (lockOf() || 'landing'));
     };
-    API.call('v4Info', {}, null, { tries: 3 }).then(route).catch(function () {
+    // v4.23: info portal terakhir disimpan di perangkat → halaman langsung tampil tanpa menunggu server; info terbaru diambil di latar
+    var infoLokal = null;
+    try { var il = JSON.parse(localStorage.getItem('spmb_info_v4') || 'null'); if (il && il.info && il.v === APP_V && Date.now() - il.t < 43200000) infoLokal = il.info; } catch (eI) { infoLokal = null; }
+    var simpanInfo = function (info) { try { localStorage.setItem('spmb_info_v4', JSON.stringify({ v: APP_V, t: Date.now(), info: info })); } catch (eS) { /* abaikan */ } };
+    if (infoLokal) {
+      route(infoLokal);
+      API.call('v4Info', {}, null, { tries: 2 }).then(function (info) {
+        var beda = JSON.stringify(info) !== JSON.stringify(infoLokal);
+        simpanInfo(info);
+        if (!beda) return;
+        var mm = function (v) { var a = String(v || '0.0').split('.'); return (+a[0] || 0) * 1000 + (+a[1] || 0); };
+        if (info.version && mm(info.version) > mm(APP_V)) { route(info); return; }
+        S.info = info; terapkanLatar(info.latar);
+        // layar masuk yang belum diisi digambar ulang dengan info terbaru; layar yang sedang dipakai tidak diganggu
+        var isian = Array.prototype.some.call(document.querySelectorAll('#app input, #app textarea, #app select'), function (x) { return x.type !== 'hidden' && x.value; });
+        if (!isian && !S.ps && !(S.absen && S.absen.ses) && !(S.iv && S.iv.ses)) route(info);
+      }).catch(function () { /* tetap memakai info tersimpan */ });
+      return;
+    }
+    API.call('v4Info', {}, null, { tries: 3 }).then(function (info) { simpanInfo(info); route(info); }).catch(function () {
       // tetap tampilkan layar masuk portal; data server dimuat ulang lewat tombol "Coba lagi"
       S.offline = true;
       // coba hubungkan ulang di latar belakang; data portal diperbarui tanpa mengganggu isian

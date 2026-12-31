@@ -422,7 +422,7 @@ body::before{content:"";position:fixed;inset:calc(var(--latar-blur,0px) * -3);z-
 /* =====================================================================
    SPMB SMAIT AL-ITTIHAD — FRONTEND
    ===================================================================== */
-var FRONT_VERSION = '4.23.0';
+var FRONT_VERSION = '4.24.0';
 /** Versi server & tampilan dianggap cocok bila versi utamanya sama (mis. 4.6.x) — perbaikan kecil di server saja tidak memblokir login. */
 function verUtama(v) { return String(v || '').split('.').slice(0, 2).join('.'); }
 function verCocok(a, b) { return !!a && verUtama(a) === verUtama(b); }
@@ -6631,9 +6631,9 @@ function v4JadwalSederhana(c, D) {
     (multi ? '<div class="small mt8" style="color:#a15c00">Gelombang ini memakai beberapa sesi dengan jam berbeda (diatur di Tampilan lanjutan).</div>' : '') +
     '<div class="mt12" style="display:grid;gap:8px">' + alur.map(function (a, i) { var wv = a[0] === 'waw'; return '<div style="display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:' + (wv ? '#f3f1fb' : a[0] === 'psikotes' ? '#fdf6e7' : '#eef6f1') + '"><span style="width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12px;color:#fff;background:' + (wv ? '#6d5bd0' : a[0] === 'psikotes' ? '#c99a2e' : '#1f8a5c') + '">' + (i + 1) + '</span><div><div style="font-weight:700">' + esc(a[1]) + '</div><div class="small muted">' + esc(a[2]) + '</div></div></div>'; }).join('') + '</div></div></div>';
   // ② ruang tes
-  h += '<div class="card"><div class="card-h"><h3>' + ic('home') + ' Ruang Tes</h3><span class="small muted">CBT & Psikotes · Al-Qur\'an & Ibadah</span><span class="grow"></span>' + (ed ? '<button class="btn btn-sm btn-ghost" data-rimp title="Impor ruang & peserta dari Excel format PRESENSI ROOM">' + ic('up') + 'Impor</button><button class="btn btn-sm btn-ghost" data-rexp title="Unduh ruang & peserta dalam format PRESENSI ROOM">' + ic('sheet') + 'Format</button><button class="btn btn-sm" data-rnew>' + ic('plus') + 'Tambah Ruang</button>' : '') + '</div>' +
-    '<div class="tbl-wrap"><table class="dt"><thead><tr><th class="nosort">Ruang · pengawas</th><th class="nosort">Isi ruang</th><th class="nosort">Terisi</th><th class="nosort act"></th></tr></thead><tbody>' +
-    (ruang.length ? ruang.map(function (x) { var pct = x.kapasitas ? Math.min(100, Math.round(x.terisi / x.kapasitas * 100)) : 0; return '<tr><td><b>' + esc(x.ruang) + '</b>' + (!x.gel ? ' <span class="badge b-gray">semua gelombang</span>' : '') + '<div class="small muted">' + (x.pengawas ? esc(x.pengawas) : 'Pengawas belum diisi') + '</div>' + (multi ? '<div class="small muted">' + esc(x.teks) + '</div>' : '') + '</td><td>' + v4IsiRuangSel(x, ed) + '</td><td style="min-width:96px"><div class="small"><b>' + x.terisi + '</b> / ' + x.kapasitas + '</div><div class="progress" style="height:6px;margin-top:3px"><div style="width:' + pct + '%;background:' + (pct >= 100 ? '#c99a2e' : '#1f8a5c') + '"></div></div>' + (pct >= 100 ? '<div class="small" style="color:#8a6a12;font-weight:700">penuh</div>' : '') + '</td><td class="act">' + (ed ? '<button class="btn btn-sm btn-ghost" data-red="' + esc(x.id) + '" title="Ubah">' + ic('edit') + '</button><button class="btn btn-sm btn-ghost" data-rdel="' + esc(x.id) + '" title="Hapus">' + ic('trash') + '</button>' : '') + '</td></tr>'; }).join('') : '<tr><td colspan="4" class="empty">Belum ada ruang tes untuk ' + esc(gel) + '.' + (ed ? ' Klik <b>Tambah Ruang</b>.' : '') + '</td></tr>') + '</tbody></table></div>' +
+  h += '<div class="card"><div class="card-h" style="flex-wrap:wrap;row-gap:6px"><h3 title="CBT & Psikotes · Al-Qur\'an & Ibadah di ruang yang sama">' + ic('home') + ' Ruang Tes</h3><span class="grow"></span>' + (ed && ruang.length ? '<button class="btn btn-sm btn-ghost" data-rtester title="Atur tester psikotes tiap ruang/kelas sekaligus">' + ic('user') + 'Tester</button>' : '') + (ed ? '<button class="btn btn-sm btn-ghost" data-rimp title="Impor ruang & peserta dari Excel format PRESENSI ROOM">' + ic('up') + 'Impor</button><button class="btn btn-sm btn-ghost" data-rexp title="Unduh ruang & peserta dalam format PRESENSI ROOM">' + ic('sheet') + 'Format</button><button class="btn btn-sm" data-rnew>' + ic('plus') + 'Tambah Ruang</button>' : '') + '</div>' +
+    '<div class="tbl-wrap"><table class="dt"><thead><tr><th class="nosort">Ruang · pengawas · tester</th><th class="nosort">Isi ruang</th><th class="nosort">Terisi</th><th class="nosort act"></th></tr></thead><tbody>' +
+    (ruang.length ? ruang.map(function (x) { var pct = x.kapasitas ? Math.min(100, Math.round(x.terisi / x.kapasitas * 100)) : 0; return '<tr><td><b>' + esc(x.ruang) + '</b>' + (!x.gel ? ' <span class="badge b-gray">semua gelombang</span>' : '') + '<div class="small muted">' + (x.pengawas ? esc(x.pengawas) : 'Pengawas belum diisi') + '</div><div class="small" style="white-space:normal;word-break:break-word;max-width:260px;color:' + (x.tester ? '#8a5a00' : '#94a3b8') + '">Tester psikotes: ' + (x.tester ? '<b>' + esc(x.tester) + '</b>' : 'belum diisi') + '</div>' + (multi ? '<div class="small muted">' + esc(x.teks) + '</div>' : '') + '</td><td>' + v4IsiRuangSel(x, ed) + '</td><td style="min-width:96px"><div class="small"><b>' + x.terisi + '</b> / ' + x.kapasitas + '</div><div class="progress" style="height:6px;margin-top:3px"><div style="width:' + pct + '%;background:' + (pct >= 100 ? '#c99a2e' : '#1f8a5c') + '"></div></div>' + (pct >= 100 ? '<div class="small" style="color:#8a6a12;font-weight:700">penuh</div>' : '') + '</td><td class="act">' + (ed ? '<button class="btn btn-sm btn-ghost" data-red="' + esc(x.id) + '" title="Ubah">' + ic('edit') + '</button><button class="btn btn-sm btn-ghost" data-rdel="' + esc(x.id) + '" title="Hapus">' + ic('trash') + '</button>' : '') + '</td></tr>'; }).join('') : '<tr><td colspan="4" class="empty">Belum ada ruang tes untuk ' + esc(gel) + '.' + (ed ? ' Klik <b>Tambah Ruang</b>.' : '') + '</td></tr>') + '</tbody></table></div>' +
     (ed && ruang.length ? '<div class="card-b" style="padding-top:8px"><button class="btn btn-pri" data-rauto style="width:100%;justify-content:center">' + ic('users') + 'Bagi Peserta ke Ruang Otomatis</button></div>' : '') + '</div></div>';
   // ③ ruang wawancara
   h += '<div class="card mt12"><div class="card-h"><h3>' + ic('mic') + ' Ruang Wawancara (siswa & orang tua)</h3><span class="grow"></span><button class="btn btn-sm" data-towaw>' + ic('shuffle') + 'Acak Pewawancara</button></div><div class="card-b"><div class="small muted" style="margin-bottom:8px">Tidak perlu diatur per peserta. Setiap pewawancara punya ruang sendiri; saat pembagian <b>acak</b> di menu Wawancara → Penjadwalan, peserta (siswa maupun orang tua) otomatis mendapat ruang pewawancaranya. Mengubah ruang di sini langsung memindahkan seluruh jadwal pewawancara tersebut.</div>' +
@@ -6659,7 +6659,7 @@ function v4JadwalSederhana(c, D) {
     var t = e.target; if (!t.dataset) return;
     if (t.dataset.sel) { st.sel[t.dataset.sel] = t.checked; rr(); }
     if (t.dataset.one) { loading(true, 'Menyimpan ruang tes…'); api('v4JadwalSet', { ta: S.ta, nps: [t.dataset.one], idSesi: t.value }).then(function (r) { done(r, 'Ruang tes tersimpan.'); }).catch(gagal); }
-    if (t.dataset.rjk) { var xr = SS[t.dataset.rjk]; v4RuangSimpan(gel, { id: xr.id, ruang: xr.ruang, kapasitas: xr.kapasitas, jk: t.value, pengawas: xr.pengawas }, 'Isi ruang ' + xr.ruang + ' diperbarui.'); return; }
+    if (t.dataset.rjk) { var xr = SS[t.dataset.rjk]; v4RuangSimpan(gel, { id: xr.id, ruang: xr.ruang, kapasitas: xr.kapasitas, jk: t.value, pengawas: xr.pengawas, tester: xr.tester || '' }, 'Isi ruang ' + xr.ruang + ' diperbarui.'); return; }
     if (t.dataset.pwr) { var v = t.value.trim(); loading(true, 'Menyimpan ruang wawancara…'); api('v4PewRuang', { ta: S.ta, id: t.dataset.pwr, ruang: v }).then(function (r) { done(r, 'Ruang wawancara tersimpan' + (r.pindah ? ' · ' + r.pindah + ' jadwal wawancara ikut pindah ruang.' : '.')); }).catch(gagal); }
   };
   c.onclick = function (e) {
@@ -6672,6 +6672,7 @@ function v4JadwalSederhana(c, D) {
     if (b.hasAttribute('data-dhpdf')) v4DaftarHadirDlg(D, gel);
     if (b.hasAttribute('data-rimp')) { if (!jad) { toast('Atur dulu tanggal & jam tes ' + gel + ', lalu impor ruang.', 'warn'); v4JadwalGelForm(gel, null, false); return; } v4RuangImporDlg(D, gel); }
     if (b.hasAttribute('data-rexp')) v4RuangFormatXl(D, gel);
+    if (b.hasAttribute('data-rtester')) v4TesterDlg(gel, ruang);
     if (b.hasAttribute('data-towaw')) { (S.ui.waw || (S.ui.waw = { tab: 'jadwal', q: '', gel: '', f: 'Semua', pw: '', rek: 'Semua', sel: {}, auto: null })).tab = 'jadwal'; go('v4wawancara'); }
     if (b.hasAttribute('data-move')) { var ns = Object.keys(st.sel).filter(function (k) { return st.sel[k]; }), to = $('[data-movesel]', c).value; loading(true, 'Memindahkan…'); api('v4JadwalSet', { ta: S.ta, nps: ns, idSesi: to }).then(function (r) { st.sel = {}; done(r, ns.length + ' peserta ' + (to ? 'dipindahkan ke ' + (SS[to] ? SS[to].ruang : 'ruang') + '.' : 'dikosongkan ruangnya.')); }).catch(gagal); }
     if (b.hasAttribute('data-jg')) v4JadwalGelForm(gel, jad, multi);
@@ -6753,12 +6754,38 @@ function v4JadwalGelForm(gel, jad, multi) {
     }
   };
 }
+/** v4.24: daftar nama tester yang pernah diisi (saran isian). */
+function v4TesterDatalist() {
+  var nm = {}; ((S.v4jd && S.v4jd.sesi) || []).forEach(function (x) { if (x.tester) nm[x.tester] = 1; });
+  return '<datalist id="dl-tester">' + Object.keys(nm).sort().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
+}
+/** v4.24: atur Tester Psikotes per ruang/kelas sekaligus. */
+function v4TesterDlg(gel, ruang) {
+  var M = modal({ title: 'Tester Psikotes per Ruang — ' + gel, body: '<p class="small">Isi nama <b>tester psikotes</b> yang bertugas di tiap ruang/kelas. Nama tester tampil di jadwal ruang dan menjadi penanda tangan <b>Daftar Hadir Psikotes</b>. Kosongkan bila belum ada.</p>' +
+    '<div class="row mt8" style="gap:6px"><input class="inp inp-sm grow" data-tall list="dl-tester" placeholder="Satu tester untuk semua ruang (opsional)"><button class="btn btn-sm" data-isi>Isi semua</button></div>' +
+    '<div class="tbl-wrap mt8" style="max-height:52vh"><table class="dt"><thead><tr><th class="nosort">Ruang</th><th class="nosort">Isi</th><th class="nosort">Pengawas</th><th class="nosort">Tester psikotes</th></tr></thead><tbody>' +
+    ruang.map(function (x) { return '<tr><td><b>' + esc(x.ruang) + '</b><div class="small muted">' + x.terisi + ' / ' + x.kapasitas + ' peserta</div></td><td class="small">' + ({ '': 'Campur', L: 'Laki-laki', P: 'Perempuan' })[x.jk || ''] + '</td><td class="small">' + esc(x.pengawas || '—') + '</td><td><input class="inp inp-sm" data-ts="' + esc(x.id) + '" list="dl-tester" value="' + esc(x.tester || '') + '" placeholder="Nama tester" style="min-width:200px"></td></tr>'; }).join('') +
+    '</tbody></table></div>' + v4TesterDatalist(),
+    foot: '<span class="grow"></span><button class="btn" data-x>Batal</button><button class="btn btn-pri" data-ok>' + ic('check') + 'Simpan Tester</button>' });
+  M.el.onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-x')) M.close();
+    if (b.hasAttribute('data-isi')) { var v = $('[data-tall]', M.el).value.trim(); $$('[data-ts]', M.el).forEach(function (i) { i.value = v; }); return; }
+    if (!b.hasAttribute('data-ok')) return;
+    var map = {}, n = 0; $$('[data-ts]', M.el).forEach(function (i) { var x = ruang.filter(function (r) { return r.id === i.dataset.ts; })[0]; var v = i.value.trim(); if (x && v !== (x.tester || '')) { map[x.id] = v; n++; } });
+    if (!n) { M.close(); toast('Tidak ada perubahan.', 'ok'); return; }
+    M.close(); loading(true, 'Menyimpan tester psikotes…');
+    api('v4RuangTesterSave', { ta: S.ta, gel: gel, map: map }).then(function (r) { loading(false); S.v4jd = r; toast('Tester psikotes tersimpan untuk ' + (r.testerDiubah || n) + ' ruang.', 'ok'); VIEWS.v4jadwal($('#content')); })
+      .catch(function (er) { loading(false); toast(er.message, 'err'); });
+  };
+}
 function v4RuangForm(gel, x) {
-  var baru = !x; x = x || { ruang: '', kapasitas: 20, jk: '', pengawas: '' };
+  var baru = !x; x = x || { ruang: '', kapasitas: 20, jk: '', pengawas: '', tester: '' };
   var M = modal({ title: baru ? 'Tambah Ruang Tes — ' + gel : 'Ubah Ruang ' + x.ruang, body: '<p class="small">Ruang ini dipakai untuk <b>CBT Akademik & Psikotes</b>, lalu <b>Tes Al-Qur\'an & Ibadah</b> di ruang yang sama.</p>' +
     (baru ? '<label class="lbl mt8">Nama ruang <span class="muted">(boleh beberapa sekaligus, satu baris satu ruang)</span></label><textarea class="inp" rows="3" data-r="ruang" placeholder="Lab Komputer 1&#10;Lab Komputer 2"></textarea>' : '<label class="lbl mt8">Nama ruang</label><input class="inp" data-r="ruang" value="' + esc(x.ruang) + '">') +
     '<div class="grid g2 mt8"><div><label class="lbl">Kapasitas (peserta)</label><input class="inp" type="number" min="1" max="500" data-r="kapasitas" value="' + esc(x.kapasitas) + '"></div><div><label class="lbl">Isi ruang</label><select class="inp" data-r="jk"><option value="">Campur (laki-laki & perempuan)</option><option value="L"' + (x.jk === 'L' ? ' selected' : '') + '>Laki-laki saja</option><option value="P"' + (x.jk === 'P' ? ' selected' : '') + '>Perempuan saja</option></select></div></div>' +
-    '<label class="lbl mt8">Pengawas (opsional)</label><input class="inp" data-r="pengawas" value="' + esc(x.pengawas || '') + '" placeholder="Ustadz/Ustadzah …">',
+    '<label class="lbl mt8">Pengawas (opsional)</label><input class="inp" data-r="pengawas" value="' + esc(x.pengawas || '') + '" placeholder="Ustadz/Ustadzah …">' +
+    '<label class="lbl mt8">Tester psikotes (opsional)</label><input class="inp" data-r="tester" list="dl-tester" value="' + esc(x.tester || '') + '" placeholder="Nama tester / psikolog yang bertugas di ruang ini">' + v4TesterDatalist(),
     foot: '<span class="grow"></span><button class="btn" data-x>Batal</button><button class="btn btn-pri" data-ok>' + ic('check') + 'Simpan Ruang</button>' });
   M.el.onclick = function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -6767,13 +6794,13 @@ function v4RuangForm(gel, x) {
     var v = {}; $$('[data-r]', M.el).forEach(function (i) { v[i.dataset.r] = i.value; });
     var names = String(v.ruang || '').split(/\n/).map(function (t) { return t.trim(); }).filter(String);
     if (!names.length) { toast('Isi nama ruang.', 'warn'); return; }
-    if (!baru) { M.close(); v4RuangSimpan(gel, { id: x.id, ruang: names[0], kapasitas: v.kapasitas, jk: v.jk, pengawas: v.pengawas }, 'Ruang ' + names[0] + ' tersimpan.'); return; }
+    if (!baru) { M.close(); v4RuangSimpan(gel, { id: x.id, ruang: names[0], kapasitas: v.kapasitas, jk: v.jk, pengawas: v.pengawas, tester: v.tester }, 'Ruang ' + names[0] + ' tersimpan.'); return; }
     M.close(); loading(true, 'Menyimpan ruang…');
     var last = null, i = 0;
     var next = function () {
       if (i >= names.length) { loading(false); S.v4jd = last; toast(names.length > 1 ? names.length + ' ruang tersimpan.' : 'Ruang ' + names[0] + ' tersimpan.', 'ok'); VIEWS.v4jadwal($('#content')); return; }
       var nm = names[i++];
-      api('v4RuangTesSave', { ta: S.ta, gel: gel, ruang: { id: baru ? '' : x.id, ruang: nm, kapasitas: v.kapasitas, jk: v.jk, pengawas: v.pengawas } }).then(function (r) { last = r; next(); })
+      api('v4RuangTesSave', { ta: S.ta, gel: gel, ruang: { id: baru ? '' : x.id, ruang: nm, kapasitas: v.kapasitas, jk: v.jk, pengawas: v.pengawas, tester: v.tester } }).then(function (r) { last = r; next(); })
         .catch(function (er) { loading(false); if (last) { S.v4jd = last; VIEWS.v4jadwal($('#content')); } toast(er.message, 'err'); });
     };
     next();
@@ -6822,7 +6849,7 @@ function v4JadwalXl(D, gel) {
     xlSheet(wb, { name: 'Jadwal Tes', title: 'JADWAL TES CALON PESERTA DIDIK BARU' + (gel ? ' — ' + gel.toUpperCase() : ''), cols: [{ h: 'NO. PESERTA', t: 'text', get: function (r) { return r.nd || r.np; } }, { h: 'NAMA LENGKAP', k: 'nama', t: 'name' }, { h: 'L/P', k: 'lp', t: 'enum' }, { h: 'ASAL SEKOLAH', k: 'asal', t: 'text' }, { h: 'GELOMBANG', k: 'gel', t: 'text' }, { h: 'SESI', t: 'text', get: function (r) { return SS[r.sesi] ? SS[r.sesi].nama : 'BELUM DIJADWALKAN'; } }, { h: 'HARI, TANGGAL & JAM', t: 'text', get: function (r) { return SS[r.sesi] ? SS[r.sesi].teks : ''; } }, { h: 'RUANG', t: 'text', get: function (r) { return SS[r.sesi] ? SS[r.sesi].ruang : ''; } }, { h: 'KEGIATAN', t: 'text', get: function (r) { return SS[r.sesi] ? SS[r.sesi].kegiatan : ''; } }], rows: ps });
     D.sesi.filter(function (x) { return !gel || !x.gel || x.gel === gel; }).forEach(function (x, i) {
       var isi = ps.filter(function (r) { return r.sesi === x.id; }), no = 0;
-      xlSheet(wb, { name: ('DH ' + (i + 1) + ' ' + x.ruang).replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31), title: 'DAFTAR HADIR PESERTA TES', subtitle: x.nama + ' · ' + x.teks + ' · Ruang ' + x.ruang + (x.pengawas ? ' · Pengawas: ' + x.pengawas : ''), cols: [{ h: 'NO', t: 'int', get: function () { return ++no; } }, { h: 'NO. PESERTA', t: 'text', get: function (r) { return r.nd || r.np; } }, { h: 'NAMA LENGKAP', k: 'nama', t: 'name' }, { h: 'L/P', k: 'lp', t: 'enum' }, { h: 'ASAL SEKOLAH', k: 'asal', t: 'text' }, { h: 'TANDA TANGAN', t: 'text', get: function () { return ''; } }], rows: isi, signs: [{ role: 'Pengawas Ruang', name: x.pengawas || '' }] });
+      xlSheet(wb, { name: ('DH ' + (i + 1) + ' ' + x.ruang).replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31), title: 'DAFTAR HADIR PESERTA TES', subtitle: x.nama + ' · ' + x.teks + ' · Ruang ' + x.ruang + (x.pengawas ? ' · Pengawas: ' + x.pengawas : '') + (x.tester ? ' · Tester psikotes: ' + x.tester : ''), cols: [{ h: 'NO', t: 'int', get: function () { return ++no; } }, { h: 'NO. PESERTA', t: 'text', get: function (r) { return r.nd || r.np; } }, { h: 'NAMA LENGKAP', k: 'nama', t: 'name' }, { h: 'L/P', k: 'lp', t: 'enum' }, { h: 'ASAL SEKOLAH', k: 'asal', t: 'text' }, { h: 'TANDA TANGAN', t: 'text', get: function () { return ''; } }], rows: isi, signs: [{ role: 'Pengawas Ruang', name: x.pengawas || '' }] });
     });
     return 'Jadwal_Tes_' + (gel ? gel.replace(/\W+/g, '_') + '_' : '') + taFile() + '.xlsx';
   }, null, 'Excel jadwal & daftar hadir diunduh.');
@@ -7269,7 +7296,7 @@ VIEWS.v4wawancara = function (c) {
   var kpi = [['Peserta (LUNAS)', tot, ''], ['Wawancara siswa', R.filter(function (r) { return r.sS === 'Selesai'; }).length + ' / ' + tot, ''], ['Wawancara orang tua', R.filter(function (r) { return r.sO === 'Selesai'; }).length + ' / ' + tot, ''],
     ['Kalibrasi selesai', R.filter(function (r) { return r.sK === 'Selesai'; }).length, R.filter(function (r) { return r.sK === 'Siap'; }).length + ' siap dikalibrasi'], ['Perlu dibahas khusus', R.filter(function (r) { return /Perlu/.test(r.rek); }).length, 'red flag / BK merah / Δ > 20'],
     ['Rata-rata wawancara terpadu', (function () { var v = R.filter(function (r) { return r.terpadu !== null; }); return v.length ? v4Num(Math.round(v.reduce(function (s, r) { return s + r.terpadu; }, 0) / v.length * 100) / 100) : '—'; })(), '']];
-  var tabs = [['pew', 'Pewawancara'], ['jadwal', 'Penjadwalan'], ['progres', 'Progres'], ['rekap', 'Rekap Hasil & Temuan'], ['bobot', 'Pengaturan Bobot']];
+  var tabs = [['pew', 'Pewawancara'], ['jadwal', 'Penjadwalan'], ['khusus', 'Pewawancara Khusus' + ((D.khusus && (D.khusus.n.ykpi + D.khusus.n.phr)) ? ' (' + (D.khusus.n.ykpi + D.khusus.n.phr) + ')' : '')], ['progres', 'Progres'], ['rekap', 'Rekap Hasil & Temuan'], ['bobot', 'Pengaturan Bobot']];
   var head = '<div class="page-head"><div class="grow"><p>Alur: <b>1)</b> daftarkan pewawancara → <b>2)</b> tugaskan siswa ke tiap pewawancara (jam & durasi otomatis) → <b>3)</b> pewawancara menilai di Portal Pewawancara (siswa 18 soal, orang tua 21 butir + Flag BK, kalibrasi K1–K6) → <b>4)</b> pantau progres & rekap temuan di sini. Penilaian mengikuti Panduan Wawancara SPMB 2027/2028.</p></div>' +
     '<button class="btn" data-ref>' + ic('refresh') + 'Muat ulang</button>' + (v4PortalUrl('interviewer') ? '<button class="btn" data-link>' + ic('mic') + 'Link Portal Pewawancara</button>' : '') + '</div>' +
     '<div class="grid g3">' + kpi.map(function (k) { return '<div class="card kpi"><div class="lab">' + k[0] + '</div><div class="val">' + k[1] + '</div>' + (k[2] ? '<div class="sub">' + k[2] + '</div>' : '') + '</div>'; }).join('') + '</div>' +
@@ -7303,7 +7330,7 @@ VIEWS.v4wawancara = function (c) {
       '<label class="lbl mt12">1) Nama pewawancara yang bertugas <span style="color:#dc2626">*</span> <span class="small muted">(peserta dibagi rata)</span></label>' + (pwAktif.length ? '' : '<div class="small" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:8px 12px">Belum ada nama pewawancara. Masukkan nama pewawancara terlebih dahulu. <button class="btn btn-sm btn-pri" data-pewadd>' + ic('plus') + 'Tambah pewawancara</button></div>') + '<div class="row" style="flex-wrap:wrap;gap:6px">' + pwAktif.map(function (p) { return '<label class="chk" style="border:1px solid #e5e7eb;border-radius:10px;padding:5px 10px"><input type="checkbox" data-aid="' + esc(p.id) + '"' + (A.ids[p.id] ? ' checked' : '') + '> ' + esc(p.nama) + ' <span class="small muted">(' + esc(p.role) + (p.ruang ? ' · ' + esc(p.ruang) : '') + ')</span></label>'; }).join('') + '</div>' +
       '<div class="tb mt12"><div class="search">' + ic('search') + '<input data-q placeholder="Cari peserta" value="' + esc(st.q) + '"></div>' + v4GelSel(R, st.gel) + '<label class="chk small"><input type="checkbox" data-belum' + (A.belum ? ' checked' : '') + '> hanya yang belum dijadwalkan</label><span class="grow"></span><button class="btn btn-sm" data-selall>' + ic('check') + 'Pilih semua (' + cand.length + ')</button><button class="btn btn-sm" data-selnone>Kosongkan</button></div>' +
       '<div class="tbl-wrap" style="max-height:260px"><table class="dt"><thead><tr><th class="nosort" style="width:30px"></th><th class="nosort">Peserta</th><th class="nosort">Gel.</th><th class="nosort">Jadwal tes</th><th class="nosort">Jadwal siswa</th><th class="nosort">Jadwal ortu</th></tr></thead><tbody>' +
-      cand.map(function (r) { return '<tr><td><input type="checkbox" data-sel="' + esc(r.np) + '"' + (st.sel[r.np] ? ' checked' : '') + '></td><td><b>' + esc(r.nama) + '</b><div class="small muted">' + esc(r.np) + ' · ' + esc(r.asal) + '</div></td><td class="small">' + esc(r.gel) + '</td><td class="small">' + esc(r.tes || '-') + '</td><td class="small">' + (r.jS ? esc(r.jS.pw) + '<div class="muted">' + esc(v4Tgl(r.jS.tgl)) + ' ' + esc(r.jS.mulai) + '</div>' : '<span class="muted">—</span>') + '</td><td class="small">' + (r.jO ? esc(r.jO.pw) + '<div class="muted">' + esc(v4Tgl(r.jO.tgl)) + ' ' + esc(r.jO.mulai) + '</div>' : '<span class="muted">—</span>') + '</td></tr>'; }).join('') +
+      cand.map(function (r) { return '<tr><td><input type="checkbox" data-sel="' + esc(r.np) + '"' + (st.sel[r.np] ? ' checked' : '') + '></td><td><b>' + esc(r.nama) + '</b>' + (r.tanda && r.tanda.length ? ' ' + v4TandaChips(r.tanda) : '') + '<div class="small muted">' + esc(r.np) + ' · ' + esc(r.asal) + '</div></td><td class="small">' + esc(r.gel) + '</td><td class="small">' + esc(r.tes || '-') + '</td><td class="small">' + (r.jS ? esc(r.jS.pw) + '<div class="muted">' + esc(v4Tgl(r.jS.tgl)) + ' ' + esc(r.jS.mulai) + '</div>' : '<span class="muted">—</span>') + '</td><td class="small">' + (r.jO ? esc(r.jO.pw) + '<div class="muted">' + esc(v4Tgl(r.jO.tgl)) + ' ' + esc(r.jO.mulai) + '</div>' : '<span class="muted">—</span>') + '</td></tr>'; }).join('') +
       (cand.length ? '' : '<tr><td colspan="6" class="empty">Tidak ada peserta pada filter ini.</td></tr>') + '</tbody></table></div>' +
       '<div class="row mt12" style="flex-wrap:wrap;gap:8px"><span class="small grow">' + (nPw ? '<b>' + nPw + '</b> pewawancara dicentang' : '<b style="color:#dc2626">Centang nama pewawancara dulu</b>') + ' · <b>' + nSel + '</b> peserta dipilih · durasi per orang: siswa ' + A.dS + ' mnt, orang tua ' + A.dO + ' mnt, jeda ' + A.jeda + ' mnt</span>' +
       '<button class="btn" data-auto' + (nSel && nPw ? '' : ' disabled') + ' title="Hanya peserta yang dicentang">' + ic('cal') + 'Susun jadwal (' + nSel + ' dipilih)</button>' +
@@ -7314,6 +7341,48 @@ VIEWS.v4wawancara = function (c) {
         (function () { var an = v4AntreOrtu(L, hadirJam); return L.map(function (j, i) { var hj = hadirJam[j.np]; return '<tr><td class="small muted">' + (i + 1) + '</td><td class="small">' + esc(v4Tgl(j.tgl)) + '</td><td><b>' + esc(j.mulai) + '–' + esc(j.selesai) + '</b>' + (j.sesi ? '<div>' + v4SesiBadge(j.sesi) + '</div>' : '') + '</td><td class="n">' + j.durasi + ' mnt</td><td><b>' + esc(j.nama) + '</b><div class="small muted">' + esc(j.np) + ' · ' + esc(j.asal) + '</div></td><td><span class="badge ' + (j.jenis === 'ORTU' ? 'b-amber' : 'b-blue') + '">' + (j.jenis === 'ORTU' ? 'Orang tua' : 'Siswa') + '</span></td><td class="small">' + (hj ? 'Hadir ' + esc(String(hj).slice(11, 16)) + (j.jenis === 'ORTU' && an[j.np] ? ' · <b>antrean ke-' + an[j.np] + '</b>' : '') : '<span class="muted">belum hadir</span>') + '</td><td class="small">' + esc(j.ruang || '-') + '</td><td>' + v4St(j.status) + '</td><td class="act" style="white-space:nowrap">' + (w ? '<button class="btn btn-sm" data-jed="' + esc(j.np + '|' + j.jenis) + '">' + ic('edit') + '</button> <button class="btn btn-sm btn-soft-danger" data-jdel="' + esc(j.np + '|' + j.jenis) + '">' + ic('trash') + '</button>' : '') + '</td></tr>'; }).join(''); })() + '</tbody></table></div></div>'; }).join('')
         : '<div class="empty">Belum ada jadwal wawancara' + (st.pw ? ' untuk pewawancara ini' : '') + '.</div>') + '</div>';
   }
+  /* ===== TAB PEWAWANCARA KHUSUS (v4.24) ===== */
+  if (st.tab === 'khusus') {
+    var KH = D.khusus || { ykpi: {}, phr: {}, n: { ykpi: 0, phr: 0 }, label: {} }, PWA = D.pewawancara.filter(function (p) { return p.aktif; });
+    var boleh = function (p, j) { return p.role === 'SISWA & ORTU' || p.role === 'SEMUA' || p.role === j; };
+    var pwNama = {}; D.pewawancara.forEach(function (p) { pwNama[p.id] = p.nama; });
+    var opsi = function (key, j, val) { return '<select class="inp inp-sm" data-kh="' + key + '"' + (w ? '' : ' disabled') + ' style="min-width:220px"><option value="">— dibagi biasa (tanpa pewawancara khusus) —</option>' + PWA.filter(function (p) { return boleh(p, j); }).map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === val ? ' selected' : '') + '>' + esc(p.nama) + (p.id === KH.saran ? ' (Kepala Sekolah)' : '') + '</option>'; }).join('') + '</select>'; };
+    var aturan = [['ykpi', 'Anak Pegawai YKPI (anak yayasan)', 'Otomatis dari jalur pendaftaran <b>Orang Tua Pegawai YKPI</b>.', KH.n.ykpi], ['phr', 'Anak Pegawai PHR', 'Otomatis bila pekerjaan / instansi ayah, ibu, atau wali memuat <b>Pertamina Hulu Rokan</b> atau <b>PHR</b> (Riwayat Hidup, Data Orang Tua, Database Portal).', KH.n.phr]];
+    var KF = { 'Berpenanda': function (r) { return r.tanda.length; }, 'Anak Pegawai YKPI': function (r) { return r.tk && r.tk.y; }, 'Anak Pegawai PHR': function (r) { return r.tk && r.tk.p; }, 'Diubah manual': function (r) { return r.tk && (r.tk.my || r.tk.mp); }, 'Semua peserta': function () { return true; } };
+    if (!KF[st.kf]) st.kf = 'Berpenanda';
+    var kl = v4Search(R.filter(function (r) { return (!st.gel || r.gel === st.gel) && KF[st.kf](r); }), st.q, ['nama', 'np', 'nd', 'asal']);
+    var beda = 0;
+    var selPw = function (r, j) {
+      var tuju = j === 'ORTU' ? r.khO : r.khS, jw = j === 'ORTU' ? r.jO : r.jS, h = '';
+      if (tuju) h += '<div><span class="badge b-violet" style="background:#ede9fe;color:#5b21b6">' + ic('lock') + ' ' + esc(pwNama[tuju] || '?') + '</span></div>';
+      else h += '<div class="small muted">dibagi biasa</div>';
+      if (jw && jw.id) { var cocok = !tuju || jw.id === tuju; if (!cocok) beda++; h += '<div class="small" style="color:' + (cocok ? '#15803d' : '#b45309') + '">' + (cocok ? 'Terjadwal ' : 'Terjadwal ke ' + esc(jw.pw) + ' · ') + esc(v4Tgl(jw.tgl)) + ' ' + esc(jw.mulai) + '</div>'; }
+      else h += '<div class="small muted">belum dijadwalkan</div>';
+      return h;
+    };
+    var tbody = kl.map(function (r) {
+      var t = r.tk || {}, sumber = [];
+      if (t.y) sumber.push(t.my === 'YA' ? 'YKPI: ditandai panitia' : esc(t.sy || 'Jalur Orang Tua Pegawai YKPI'));
+      else if (t.ay && t.my === 'TIDAK') sumber.push('<s>' + esc(t.sy) + '</s> (dinonaktifkan panitia)');
+      if (t.p) sumber.push(t.mp === 'YA' ? 'PHR: ditandai panitia' : esc(t.sp || 'Pekerjaan orang tua: PHR'));
+      else if (t.ap && t.mp === 'TIDAK') sumber.push('<s>' + esc(t.sp) + '</s> (dinonaktifkan panitia)');
+      var tb = function (k, on, man) { return w ? '<button class="btn btn-xs ' + (on ? 'btn-ghost' : '') + '" data-tg="' + esc(r.np) + '|' + k + '|' + (on ? 'TIDAK' : 'YA') + '">' + (on ? 'Bukan ' : 'Tandai ') + k.toUpperCase() + '</button>' + (man ? '<button class="btn btn-xs btn-ghost" data-tg="' + esc(r.np) + '|' + k + '|" title="Kembali ke deteksi otomatis">Otomatis</button>' : '') : ''; };
+      return '<tr><td><b>' + esc(r.nama) + '</b><div class="small muted">' + esc(r.np) + ' · ' + esc(r.gel) + ' · ' + esc(r.asal) + '</div></td><td>' + v4TandaChips(r.tanda) + '</td><td class="small" style="max-width:260px;white-space:normal">' + (sumber.join('<br>') || '<span class="muted">—</span>') + '</td><td>' + selPw(r, 'ORTU') + '</td><td>' + selPw(r, 'SISWA') + '</td><td><div style="display:flex;flex-wrap:wrap;gap:4px;min-width:170px">' + tb('ykpi', !!t.y, !!t.my) + tb('phr', !!t.p, !!t.mp) + '</div></td></tr>';
+    }).join('');
+    body = '<div class="card mt12"><div class="card-h"><h3>' + ic('lock') + ' Aturan pewawancara khusus</h3></div><div class="card-b">' +
+      '<div class="small" style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;padding:8px 12px;margin-bottom:10px">Peserta berpenanda otomatis diarahkan ke pewawancara yang dipilih di sini saat <b>Bagi acak otomatis / Susun jadwal</b>. Di Portal Pewawancara, peserta itu hanya bisa dibuka oleh pewawancara khususnya (kecuali panitia sengaja menjadwalkannya ke pewawancara lain). Bila peserta punya dua penanda, aturan <b>YKPI</b> didahulukan.</div>' +
+      (!KH.diatur && KH.saran ? '<div class="small mb8" style="color:#5b21b6">Bawaan: wawancara orang tua Anak Pegawai YKPI → <b>' + esc(pwNama[KH.saran] || '') + '</b> (Kepala Sekolah). Klik Simpan untuk mengunci pilihan ini.</div>' : '') +
+      (!KH.saran && !(KH.ykpi && KH.ykpi.ortu) ? '<div class="small mb8" style="background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:6px 10px">Pewawancara <b>Kepala Sekolah</b> belum terdaftar. Tambahkan di tab Pewawancara (peran SISWA & ORTU atau ORTU), lalu pilih di bawah.</div>' : '') +
+      '<div class="tbl-wrap"><table class="dt"><thead><tr><th class="nosort">Penanda</th><th class="nosort n">Peserta</th><th class="nosort">Pewawancara orang tua</th><th class="nosort">Pewawancara siswa</th></tr></thead><tbody>' +
+      aturan.map(function (a) { var v = KH[a[0]] || {}; return '<tr><td style="white-space:normal;max-width:340px"><b>' + a[1] + '</b><div class="small muted" style="white-space:normal">' + a[2] + '</div></td><td class="n"><b>' + a[3] + '</b></td><td>' + opsi(a[0] + '.ortu', 'ORTU', v.ortu) + '</td><td>' + opsi(a[0] + '.siswa', 'SISWA', v.siswa) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' +
+      (w ? '<div class="row mt12" style="gap:8px;flex-wrap:wrap"><span class="grow small muted">Aturan berlaku untuk penjadwalan berikutnya. Jadwal yang sudah ada dapat dipindahkan dengan tombol di samping.</span><button class="btn" data-khapply>' + ic('shuffle') + 'Terapkan ke jadwal yang sudah ada</button><button class="btn btn-pri" data-khsave>' + ic('check') + 'Simpan aturan</button></div>' : '') + '</div></div>' +
+      '<div class="card mt12"><div class="tb"><div class="search">' + ic('search') + '<input data-q placeholder="Cari peserta" value="' + esc(st.q) + '"></div>' + v4GelSel(R, st.gel) + '<select class="inp inp-sm" data-kf style="max-width:220px">' + Object.keys(KF).map(function (k) { return '<option' + (k === st.kf ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select><span class="grow small muted">' + kl.length + ' peserta</span>' + (kl.length ? '<button class="btn btn-sm" data-khxl>' + ic('sheet') + 'Excel</button>' : '') + '</div>' +
+      '<div class="tbl-wrap" style="max-height:60vh"><table class="dt"><thead><tr><th class="nosort">Peserta</th><th class="nosort">Penanda</th><th class="nosort">Dasar penanda</th><th class="nosort">Wawancara orang tua</th><th class="nosort">Wawancara siswa</th><th class="nosort">' + (w ? 'Ubah penanda' : '') + '</th></tr></thead><tbody>' +
+      (tbody || '<tr><td colspan="6" class="empty">' + (st.kf === 'Berpenanda' ? 'Belum ada peserta berpenanda. Pilih "Semua peserta" untuk menandai manual.' : 'Tidak ada peserta pada filter ini.') + '</td></tr>') + '</tbody></table></div>' +
+      (beda ? '<div class="small mt8" style="color:#b45309">' + beda + ' jadwal masih memakai pewawancara lain — klik <b>Terapkan ke jadwal yang sudah ada</b> untuk memindahkannya.</div>' : '') + '</div>';
+    st._khList = kl;
+  }
   /* ===== TAB PROGRES ===== */
   if (st.tab === 'progres') {
     var FP = { 'Semua': function () { return true; }, 'Belum wawancara siswa': function (r) { return r.sS !== 'Selesai'; }, 'Belum wawancara ortu': function (r) { return r.sO !== 'Selesai'; }, 'Siap kalibrasi': function (r) { return r.sK === 'Siap'; }, 'Selesai semua': function (r) { return r.sK === 'Selesai'; }, 'Sedang berlangsung': function (r) { return r.sS === 'Sedang' || r.sO === 'Sedang'; } };
@@ -7322,7 +7391,7 @@ VIEWS.v4wawancara = function (c) {
     body = '<div class="card mt12"><div class="card-b"><div class="grid g3">' + [['Wawancara siswa', pct('sS')], ['Wawancara orang tua', pct('sO')], ['Kalibrasi', pct('sK')]].map(function (x) { return '<div><div class="row small"><b class="grow">' + x[0] + '</b><b>' + x[1] + '%</b></div><div style="height:10px;border-radius:9px;background:#e5e7eb;overflow:hidden;margin-top:4px"><div style="height:100%;width:' + x[1] + '%;background:linear-gradient(90deg,#16a34a,#0f5132)"></div></div></div>'; }).join('') + '</div></div></div>' +
       '<div class="card mt12"><div class="tb"><div class="search">' + ic('search') + '<input data-q placeholder="Cari peserta / pewawancara" value="' + esc(st.q) + '"></div>' + v4GelSel(R, st.gel) + '<select class="inp inp-sm" data-f style="max-width:220px">' + Object.keys(FP).map(function (x) { return '<option' + (x === st.f ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select><span class="small muted grow">' + pr.length + ' peserta</span>' + v4UnduhBtns('progres') + '</div>' +
       '<div class="tbl-wrap" style="max-height:64vh"><table class="dt"><thead><tr><th class="nosort">Peserta</th><th class="nosort">Hadir</th><th class="nosort">Jadwal siswa</th><th class="nosort">Wawancara siswa</th><th class="nosort">Jadwal ortu</th><th class="nosort">Wawancara ortu</th><th class="nosort">Kalibrasi</th><th class="nosort n">Durasi aktual S / O</th></tr></thead><tbody>' +
-      pr.map(function (r) { return '<tr><td><b>' + esc(r.nama) + '</b><div class="small muted">' + esc(r.np) + ' · ' + esc(r.gel) + '</div></td><td>' + (r.hadir ? '<span class="badge b-ok">Hadir</span>' : '<span class="muted small">—</span>') + '</td><td class="small">' + (r.jS ? esc(r.jS.pw) + '<div class="muted">' + esc(v4Tgl(r.jS.tgl)) + ' ' + esc(r.jS.mulai) + '</div>' : '<span class="muted">—</span>') + '</td><td>' + v4St(r.sS, r.pwS) + '</td><td class="small">' + (r.jO ? esc(r.jO.pw) + '<div class="muted">' + esc(v4Tgl(r.jO.tgl)) + ' ' + esc(r.jO.mulai) + '</div>' : '<span class="muted">—</span>') + '</td><td>' + v4St(r.sO, r.pwO) + '</td><td>' + v4St(r.sK, r.pwK) + '</td><td class="n">' + (r.durS || '–') + ' / ' + (r.durO || '–') + '</td></tr>'; }).join('') +
+      pr.map(function (r) { return '<tr><td><b>' + esc(r.nama) + '</b>' + (r.tanda && r.tanda.length ? ' ' + v4TandaChips(r.tanda) : '') + '<div class="small muted">' + esc(r.np) + ' · ' + esc(r.gel) + '</div></td><td>' + (r.hadir ? '<span class="badge b-ok">Hadir</span>' : '<span class="muted small">—</span>') + '</td><td class="small">' + (r.jS ? esc(r.jS.pw) + '<div class="muted">' + esc(v4Tgl(r.jS.tgl)) + ' ' + esc(r.jS.mulai) + '</div>' : '<span class="muted">—</span>') + '</td><td>' + v4St(r.sS, r.pwS) + '</td><td class="small">' + (r.jO ? esc(r.jO.pw) + '<div class="muted">' + esc(v4Tgl(r.jO.tgl)) + ' ' + esc(r.jO.mulai) + '</div>' : '<span class="muted">—</span>') + '</td><td>' + v4St(r.sO, r.pwO) + '</td><td>' + v4St(r.sK, r.pwK) + '</td><td class="n">' + (r.durS || '–') + ' / ' + (r.durO || '–') + '</td></tr>'; }).join('') +
       (pr.length ? '' : '<tr><td colspan="8" class="empty">Tidak ada peserta pada filter ini.</td></tr>') + '</tbody></table></div></div>';
   }
   /* ===== TAB REKAP HASIL & TEMUAN ===== */
@@ -7359,6 +7428,7 @@ VIEWS.v4wawancara = function (c) {
   var fs = $('[data-f]', c); if (fs) fs.onchange = function () { st.f = this.value; rr(); };
   var rs = $('[data-rek]', c); if (rs) rs.onchange = function () { st.rek = this.value; rr(); };
   var pf = $('[data-pwf]', c); if (pf) pf.onchange = function () { st.pw = this.value; rr(); };
+  var kfs = $('[data-kf]', c); if (kfs) kfs.onchange = function () { st.kf = this.value; rr(); };
   var bl = $('[data-belum]', c); if (bl) bl.onchange = function () { st.auto.belum = this.checked; rr(); };
   $$('[data-a]', c).forEach(function (el) { el.onchange = function () { var k = el.dataset.a; st.auto[k] = el.type === 'number' ? Number(el.value) : el.value; if (k === 'sesi') { try { localStorage.setItem('spmb_waw_sesi', el.value); } catch (e2) { /* abaikan */ } } if (k === 'jenis' || k === 'sesi') rr(); }; });
   $$('[data-aid]', c).forEach(function (el) { el.onchange = function () { st.auto.ids[el.dataset.aid] = el.checked; rr(); }; });
@@ -7370,6 +7440,26 @@ VIEWS.v4wawancara = function (c) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tab) { st.tab = b.dataset.tab; st.q = ''; rr(); return; }
     if (b.hasAttribute('data-ref')) { reload(null); return; }
+    if (b.hasAttribute('data-khsave')) {
+      var pk = { ta: S.ta, ykpi: {}, phr: {} }; $$('[data-kh]', c).forEach(function (el) { var k = el.dataset.kh.split('.'); pk[k[0]][k[1]] = el.value; });
+      loading(true, 'Menyimpan aturan pewawancara khusus…');
+      api('v4WawKhususSave', pk).then(function (r) { loading(false); toast('Aturan pewawancara khusus tersimpan.', 'ok'); reload(r); }).catch(function (er) { loading(false); toast(er.message, 'err'); });
+      return;
+    }
+    if (b.hasAttribute('data-khapply')) {
+      confirmDlg({ title: 'Terapkan ke jadwal yang sudah ada?', html: 'Jadwal wawancara peserta berpenanda yang masih memakai pewawancara lain akan dipindah ke pewawancara khususnya. Jam lama dipakai bila pewawancara khusus kosong pada jam itu; bila bentrok, ditaruh setelah jadwal terakhirnya pada hari yang sama.<br><br><b>Simpan aturan dulu</b> bila baru mengubah pilihan pewawancara.', ok: 'Terapkan' }).then(function (ok) {
+        if (!ok) return; loading(true, 'Memindahkan jadwal ke pewawancara khusus…');
+        api('v4WawKhususTerapkan', { ta: S.ta }).then(function (r) { loading(false); toast(r.dipindah ? r.dipindah + ' jadwal dipindah ke pewawancara khusus.' : 'Semua jadwal sudah sesuai aturan.', 'ok'); reload(r); }).catch(function (er) { loading(false); toast(er.message, 'err'); });
+      });
+      return;
+    }
+    if (b.dataset.tg) {
+      var tg = b.dataset.tg.split('|'), man = {}; man[tg[0]] = {}; man[tg[0]][tg[1]] = tg[2];
+      loading(true, 'Menyimpan penanda…');
+      api('v4WawKhususSave', { ta: S.ta, manual: man }).then(function (r) { loading(false); toast('Penanda diperbarui.', 'ok'); reload(r); }).catch(function (er) { loading(false); toast(er.message, 'err'); });
+      return;
+    }
+    if (b.hasAttribute('data-khxl')) { v4KhususXl(st._khList || [], D); return; }
     if (b.hasAttribute('data-link')) { v4ShowLinks(); return; }
     if (b.hasAttribute('data-pewadd')) { v4PewForm(null, reload); return; }
     if (b.dataset.pewed) { v4PewForm(D.pewawancara.filter(function (p) { return p.id === b.dataset.pewed; })[0], reload); return; }
@@ -7381,17 +7471,17 @@ VIEWS.v4wawancara = function (c) {
       if (!ids3.length) { toast('Masukkan / centang nama pewawancara terlebih dahulu.', 'er'); return; }
       var cand3 = v4Search(R.filter(function (r) { return (!st.gel || r.gel === st.gel) && (!A3.belum || (A3.jenis === 'ORTU' ? !r.jO : A3.jenis === 'SISWA' ? !r.jS : (!r.jS || !r.jO))); }), st.q, ['nama', 'np', 'nd', 'asal']);
       if (!cand3.length) { toast('Tidak ada peserta pada daftar.', 'er'); return; }
-      var M3 = modal({ title: 'Bagi peserta secara acak', body: '<p><b>' + cand3.length + '</b> peserta akan diundi dan dibagi rata ke <b>' + ids3.length + '</b> pewawancara: ' + esc(D.pewawancara.filter(function (p) { return ids3.indexOf(p.id) >= 0; }).map(function (p) { return p.nama; }).join(', ')) + '.</p><p class="small muted">Jenis: ' + ({ KEDUANYA: 'siswa lalu orang tua', SISWA: 'siswa', ORTU: 'orang tua' }[A3.jenis]) + ' · ' + esc(v4Tgl(A3.tanggal)) + ' mulai ' + esc(A3.mulai) + '. Urutan di tiap pewawancara mengikuti jam presensi siswa (paling awal dulu).</p>', foot: '<span class="grow"></span><button class="btn" data-x>Batal</button><button class="btn btn-pri" data-ok>' + ic('refresh') + 'Bagi acak sekarang</button>' });
+      var M3 = modal({ title: 'Bagi peserta secara acak', body: '<p><b>' + cand3.length + '</b> peserta akan diundi dan dibagi rata ke <b>' + ids3.length + '</b> pewawancara: ' + esc(D.pewawancara.filter(function (p) { return ids3.indexOf(p.id) >= 0; }).map(function (p) { return p.nama; }).join(', ')) + '.</p><p class="small muted">Jenis: ' + ({ KEDUANYA: 'siswa lalu orang tua', SISWA: 'siswa', ORTU: 'orang tua' }[A3.jenis]) + ' · ' + esc(v4Tgl(A3.tanggal)) + ' mulai ' + esc(A3.mulai) + '. Urutan di tiap pewawancara mengikuti jam presensi siswa (paling awal dulu).</p>' + (function () { var nk = cand3.filter(function (r) { return (A3.jenis !== 'SISWA' && r.khO) || (A3.jenis !== 'ORTU' && r.khS); }).length; return nk ? '<p class="small" style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:6px 10px">' + ic('lock') + ' <b>' + nk + '</b> peserta berpenanda (Anak Pegawai YKPI / PHR) langsung diarahkan ke <b>pewawancara khusus</b> sesuai aturan di tab Pewawancara Khusus.</p>' : ''; })(), foot: '<span class="grow"></span><button class="btn" data-x>Batal</button><button class="btn btn-pri" data-ok>' + ic('refresh') + 'Bagi acak sekarang</button>' });
       M3.el.onclick = function (ev) { var bb = ev.target.closest('button'); if (!bb) return; if (bb.hasAttribute('data-x')) M3.close(); if (bb.hasAttribute('data-ok')) { M3.close();
         loading(true, 'Mengundi ' + cand3.length + ' peserta untuk ' + ids3.length + ' pewawancara…');
-        api('v4WawJadwalAuto', { ta: S.ta, nps: cand3.map(function (r) { return r.np; }), ids: ids3, acak: true, jenis: A3.jenis, tanggal: A3.tanggal, mulai: A3.mulai, durasiSiswa: A3.dS, durasiOrtu: A3.dO, jeda: A3.jeda, sesi: A3.sesi, mulaiSiang: A3.mulaiSiang }).then(function (r) { loading(false); st.sel = {}; toast('Pembagian acak selesai: ' + (r.perPew || []).map(function (x) { return x.nama + ' ' + x.n; }).join(' · ') + ' peserta.', 'ok'); reload(r); }).catch(fail); } };
+        api('v4WawJadwalAuto', { ta: S.ta, nps: cand3.map(function (r) { return r.np; }), ids: ids3, acak: true, jenis: A3.jenis, tanggal: A3.tanggal, mulai: A3.mulai, durasiSiswa: A3.dS, durasiOrtu: A3.dO, jeda: A3.jeda, sesi: A3.sesi, mulaiSiang: A3.mulaiSiang }).then(function (r) { loading(false); st.sel = {}; toast('Pembagian acak selesai: ' + (r.perPew || []).map(function (x) { return x.nama + ' ' + x.n + (x.khusus ? ' (khusus)' : ''); }).join(' · ') + ' peserta.', 'ok'); reload(r); }).catch(fail); } };
       return;
     }
     if (b.hasAttribute('data-auto')) {
       var A2 = st.auto, ids = Object.keys(A2.ids).filter(function (k) { return A2.ids[k]; }), nps = Object.keys(st.sel).filter(function (k) { return st.sel[k]; });
       if (!ids.length) { toast('Masukkan / centang nama pewawancara terlebih dahulu.', 'er'); return; }
       loading(true, 'Menyusun jadwal ' + nps.length + ' peserta untuk ' + ids.length + ' pewawancara…');
-      api('v4WawJadwalAuto', { ta: S.ta, nps: nps, ids: ids, jenis: A2.jenis, tanggal: A2.tanggal, mulai: A2.mulai, durasiSiswa: A2.dS, durasiOrtu: A2.dO, jeda: A2.jeda, sesi: A2.sesi, mulaiSiang: A2.mulaiSiang }).then(function (r) { loading(false); st.sel = {}; toast(r.dibuat + ' slot jadwal wawancara dibuat.', 'ok'); reload(r); }).catch(fail);
+      api('v4WawJadwalAuto', { ta: S.ta, nps: nps, ids: ids, jenis: A2.jenis, tanggal: A2.tanggal, mulai: A2.mulai, durasiSiswa: A2.dS, durasiOrtu: A2.dO, jeda: A2.jeda, sesi: A2.sesi, mulaiSiang: A2.mulaiSiang }).then(function (r) { loading(false); st.sel = {}; toast(r.dibuat + ' slot jadwal wawancara dibuat' + (r.khusus ? ' · ' + r.khusus + ' ke pewawancara khusus' : '') + '.', 'ok'); reload(r); }).catch(fail);
       return;
     }
     if (b.dataset.jed) { var p0 = b.dataset.jed.split('|'), j0 = D.jadwal.filter(function (j) { return j.np === p0[0] && j.jenis === p0[1]; })[0]; if (j0) v4JadwalForm(j0, reload); return; }
@@ -10524,11 +10614,12 @@ function v4DaftarHadirPdf(D, opt) {
       var isi = ps.filter(function (r) { return r.sesi === x.id && r[KG[2]] !== false; }).sort(function (a, b) { return String(a.nd || a.np) < String(b.nd || b.np) ? -1 : 1; });
       if (!isi.length) return; ada = true; baru();
       var wk = waktu(k, x);
-      var y = kepala('Daftar Hadir Peserta ' + KG[1], [['Gelombang', opt.gel], ['Ruang', x.ruang + ' (' + isiL[x.jk || ''] + ')'], ['Hari / Tanggal', wk.tgl], ['Pengawas', x.pengawas || ''], ['Waktu', wk.jam], ['Jumlah peserta', isi.length + ' orang']]);
+      var psi = k === 'psikotes', ttdNama = psi ? (x.tester || x.pengawas || '') : x.pengawas, ttdJab = psi ? (x.tester ? 'Tester Psikotes' : 'Pengawas Ruang') : 'Pengawas Ruang';
+      var y = kepala('Daftar Hadir Peserta ' + KG[1], [['Gelombang', opt.gel], ['Ruang', x.ruang + ' (' + isiL[x.jk || ''] + ')'], ['Hari / Tanggal', wk.tgl], psi ? ['Tester psikotes', x.tester || ''] : ['Pengawas', x.pengawas || ''], ['Waktu', wk.jam], ['Jumlah peserta', isi.length + ' orang']]);
       var body = isi.map(function (r, i) { return [String(i + 1), r.nd || r.np, pdfText(r.nama), r.lp || '', pdfText(r.asal || ''), '']; }), nomor = isi.map(function (_, i) { return i + 1; });
       for (var e = 0; e < opt.extra; e++) { body.push([String(isi.length + e + 1), '', '', '', '', '']); nomor.push(isi.length + e + 1); }
       var fy = tabel(y, ['No', 'No. Peserta', 'Nama Lengkap', 'L/P', 'Asal Sekolah', 'Tanda Tangan'], body, { 0: { cellWidth: 9, halign: 'center' }, 1: { cellWidth: 25, halign: 'center' }, 3: { cellWidth: 10, halign: 'center' }, 4: { cellWidth: 40, fontSize: 8 }, 5: { cellWidth: 40 } }, nomor);
-      penutup(fy + 2, wk.iso, 'Pengawas Ruang', x.pengawas);
+      penutup(fy + 2, wk.iso, ttdJab, ttdNama);
       judulHal[doc.getNumberOfPages()] = KG[1] + ' · ' + x.ruang;
     });
   });
@@ -10704,6 +10795,22 @@ function bsAturanHtml(D, st) {
 
 
 /* ---------- v4.21 Wawancara 2 sesi: Pagi & Siang menurut asal sekolah ---------- */
+/** v4.24: chip penanda Anak Pegawai YKPI / PHR. */
+function v4TandaChips(t) {
+  return (t || []).map(function (k) { return k === 'YKPI' ? '<span class="badge" style="background:#dcfce7;color:#166534" title="Anak Pegawai YKPI (anak yayasan)">YKPI</span>' : '<span class="badge" style="background:#fee2e2;color:#991b1b" title="Anak Pegawai Pertamina Hulu Rokan">PHR</span>'; }).join(' ') || '<span class="muted small">—</span>';
+}
+function v4KhususXl(list, D) {
+  var nm = {}; D.pewawancara.forEach(function (p) { nm[p.id] = p.nama; });
+  xlRun(function (wb) {
+    xlSheet(wb, { name: 'Penanda Khusus', title: 'PESERTA BERPENANDA & PEWAWANCARA KHUSUS', cols: [
+      { h: 'NO. PESERTA', t: 'text', get: function (r) { return r.nd || r.np; } }, { h: 'NAMA LENGKAP', k: 'nama', t: 'name' }, { h: 'GELOMBANG', k: 'gel', t: 'text' }, { h: 'ASAL SEKOLAH', k: 'asal', t: 'text' },
+      { h: 'ANAK PEGAWAI YKPI', t: 'enum', get: function (r) { return r.tk && r.tk.y ? 'Ya' : '-'; } }, { h: 'ANAK PEGAWAI PHR', t: 'enum', get: function (r) { return r.tk && r.tk.p ? 'Ya' : '-'; } },
+      { h: 'DASAR PENANDA PHR', t: 'text', get: function (r) { return r.tk ? (r.tk.mp === 'YA' ? 'Ditandai panitia' : r.tk.sp || '') : ''; } },
+      { h: 'PEWAWANCARA ORTU (KHUSUS)', t: 'name', get: function (r) { return nm[r.khO] || ''; } }, { h: 'JADWAL ORTU', t: 'text', get: function (r) { return r.jO ? r.jO.pw + ' · ' + r.jO.tgl + ' ' + r.jO.mulai : ''; } },
+      { h: 'PEWAWANCARA SISWA (KHUSUS)', t: 'name', get: function (r) { return nm[r.khS] || ''; } }, { h: 'JADWAL SISWA', t: 'text', get: function (r) { return r.jS ? r.jS.pw + ' · ' + r.jS.tgl + ' ' + r.jS.mulai : ''; } }], rows: list });
+    return 'Penanda_Khusus_Wawancara_' + taFile() + '.xlsx';
+  }, null, 'Excel penanda khusus diunduh.');
+}
 function v4SesiBadge(t) { var pg = /^Pagi/.test(t); return '<span class="badge ' + (pg ? 'b-green' : 'b-blue') + '" title="Sesi wawancara">' + esc(t) + '</span>'; }
 function v4SesiPanel(A, rows) {
   var nI = rows.filter(function (r) { return r.internal; }).length, nE = rows.length - nI;

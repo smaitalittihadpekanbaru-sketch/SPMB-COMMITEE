@@ -422,7 +422,7 @@ body::before{content:"";position:fixed;inset:calc(var(--latar-blur,0px) * -3);z-
 /* =====================================================================
    SPMB SMAIT AL-ITTIHAD — FRONTEND
    ===================================================================== */
-var FRONT_VERSION = '4.21.0';
+var FRONT_VERSION = '4.23.0';
 /** Versi server & tampilan dianggap cocok bila versi utamanya sama (mis. 4.6.x) — perbaikan kecil di server saja tidak memblokir login. */
 function verUtama(v) { return String(v || '').split('.').slice(0, 2).join('.'); }
 function verCocok(a, b) { return !!a && verUtama(a) === verUtama(b); }
@@ -2142,9 +2142,9 @@ function afterBoot(b) {
   });
 }
 
-function loadAll() {
+function loadAll(segar) {
   loading(true, 'Menarik seluruh data SPMB TA ' + S.ta + ' (sekali di awal)…');
-  return api('loadAll', { ta: S.ta }).then(function (res) {
+  return api('loadAll', { ta: S.ta, fresh: segar === true }).then(function (res) {
     loading(false);
     S.data = res.tables; S.v4 = res.v4 || null; S.execStats = null; S.v4pres = null; S.v4berkas = null; S.v4agama = null; S.v4rekap = null; S.verifyUrl = res.verifyUrl || S.verifyUrl || ''; S.ignore = res.ignore || []; if (res.autoSync && typeof onAutoGel === 'function') { try { onAutoGel(res.autoSync); } catch (eS) { /* abaikan */ } } S.config = res.config || S.config; S.schema.tables = res.schema || {}; S.file = res.file || null;
     S.arsip = null;
@@ -2194,7 +2194,7 @@ function renderShell() {
     '<main class="content" id="content"></main></div></div>';
   $('#burger').onclick = function () { $('#app').classList.toggle('nav-open'); };
   $('#app').addEventListener('click', function (e) { if (e.target.id === 'app' && $('#app').classList.contains('nav-open')) $('#app').classList.remove('nav-open'); });
-  $('#reload').onclick = function () { loadAll(); };
+  $('#reload').onclick = function () { loadAll(true); };
   $('#tasel').onchange = function () { S.ta = this.value; lsSet('ta', S.ta); Object.keys(S.ui).forEach(function (k) { if (S.ui[k] && S.ui[k].filters) { S.ui[k].filters = {}; S.ui[k].page = 1; } }); loadAll(); };
   $('#uchip').onclick = function (e) {
     var ex = $('.menu', this); if (ex) { ex.parentNode.removeChild(ex); return; }
@@ -6253,7 +6253,7 @@ function v4HostPane(cf) {
   };
   var eff = [['Portal Siswa & Orang Tua', 'peserta'], ['Portal CBT', 'cbt'], ['Portal Panitia (Absensi & Pewawancara)', 'portal1'], ['Dashboard Panitia & link verifikasi kelulusan', 'panitia'], ['Halaman utama', '']];
   return '<div data-pane="host"' + (S.ui.v4k === 'host' ? '' : ' class="hidden"') + '><div class="grid g2"><div class="card"><div class="card-h"><h3>Alamat Website Hosting</h3></div><div class="card-b">' +
-    '<p class="small muted">Isi alamat website tempat file portal di-hosting (GitHub Pages atau domain sekolah). Setelah disimpan, <b>semua link yang dibagikan</b> — pesan WA panduan siswa, link verifikasi kelulusan, tombol portal, dan daftar link — memakai alamat ini dan <b>tidak lagi memakai URL Google Apps Script</b>. Database tetap satu Google Sheet yang sama.</p>' +
+    '<p class="small muted">Isi alamat website tempat file portal di-hosting (GitHub Pages atau domain sekolah). Setelah disimpan, <b>semua link yang dibagikan</b> — pesan WA panduan siswa, link verifikasi kelulusan, tombol portal, dan daftar link — memakai alamat ini dan <b>tidak lagi memakai URL Google Apps Script</b>. Database tetap satu Google Sheet yang sama. Proyek Apps Script cukup berisi <b>Code.gs</b> dan <b>Code_V4_Extension.gs</b> (tanpa file HTML); tautan lama ke URL Apps Script otomatis dialihkan ke alamat ini.</p>' +
     row('siswa', 'Website Portal Siswa & Orang Tua', 'Folder <code>portal-2-siswa/</code> di hosting.', 'https://nama.github.io/spmb/portal-2-siswa/') +
     row('cbt', 'Website Portal CBT', 'Folder <code>portal-3-cbt/</code> di hosting.', 'https://nama.github.io/spmb/portal-3-cbt/') +
     row('panitia', 'Website Portal Panitia', 'Folder <code>portal-1-panitia/</code> (berisi index.html untuk absensi/pewawancara & panitia.html untuk dashboard).', 'https://nama.github.io/spmb/portal-1-panitia/') +

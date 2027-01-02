@@ -422,7 +422,7 @@ body::before{content:"";position:fixed;inset:calc(var(--latar-blur,0px) * -3);z-
 /* =====================================================================
    SPMB SMAIT AL-ITTIHAD — FRONTEND
    ===================================================================== */
-var FRONT_VERSION = '4.25.0';
+var FRONT_VERSION = '4.27.0';
 /** Versi server & tampilan dianggap cocok bila versi utamanya sama (mis. 4.6.x) — perbaikan kecil di server saja tidak memblokir login. */
 function verUtama(v) { return String(v || '').split('.').slice(0, 2).join('.'); }
 function verCocok(a, b) { return !!a && verUtama(a) === verUtama(b); }
@@ -5437,7 +5437,9 @@ IC.unlock = '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a
     { id: 'v4agama', label: "Nilai Al-Qur'an & Ibadah", icon: 'book', v4op: true },
     { id: 'v4rekap', label: 'Rekap Hasil Tes (Live)', icon: 'award', exec: true },
     { id: 'v4soal', label: 'Angket & Bank Soal CBT', icon: 'up', v4op: true },
-    { id: 'v4kontrol', label: 'Kontrol Operasional', icon: 'shield', v4op: true });
+    { id: 'v4kontrol', label: 'Kontrol Operasional', icon: 'shield', v4op: true },
+    { id: 'v4sehat', label: 'Cek & Pulihkan Data', icon: 'shield', v4op: true });
+  TITLES.v4sehat = 'Cek & Pulihkan Data (Rekap Data Galat / Kurang Tepat)';
   TITLES.exec = 'Executive Monitoring Dashboard'; TITLES.execportal = 'Update Data Pendaftar Portal';
   TITLES.v4presensi = 'Rekap Presensi Real-Time (QR & Manual)'; TITLES.v4berkas = 'Berkas Peserta, Finalisasi & Kartu Ujian'; TITLES.v4wa = 'Chat WA Panduan Pengisian Portal Siswa';
   TITLES.v4agama = "Input Nilai Al-Qur'an & Ibadah"; TITLES.v4rekap = 'Rekap Hasil Tes (Live)'; TITLES.v4jadwal = 'Penjadwalan Tes';
@@ -5624,7 +5626,7 @@ VIEWS.execportal = function (c) {
   c.innerHTML = '<div class="info-box mb12">' + ic('shield') + ' Akun <b>' + esc(S.user.jabatan || S.user.role) + '</b> dapat <b>memperbarui informasi pendaftar portal</b> (alamat, kontak, asal sekolah, status berkas, dll.). Penghapusan data, pengaturan sistem, kelola akun, bank soal, dan nilai penguji tidak tersedia untuk akun ini.</div>' +
     '<div class="card"><div class="tb"><div class="search">' + ic('search') + '<input placeholder="Cari nama / no. pendaftaran / asal sekolah" data-q value="' + esc(st.q) + '"></div><span class="muted small grow">' + rows.length + ' pendaftar</span><button class="btn btn-sm" data-sync>' + ic('refresh') + 'Sinkron / Refresh</button></div>' +
     '<div class="tbl-wrap" style="max-height:none"><table class="dt"><thead><tr><th class="nosort">No. Pendaftaran</th><th class="nosort">Nama</th><th class="nosort">Asal Sekolah</th><th class="nosort">Jalur</th><th class="nosort">Status Bayar</th><th class="nosort">Berkas</th><th class="nosort act"></th></tr></thead><tbody>' +
-    show.map(function (r) { return '<tr><td>' + esc(r['NO. PENDAFTARAN']) + '</td><td><b>' + esc(r['NAMA LENGKAP']) + '</b></td><td>' + esc(r['ASAL SEKOLAH']) + '</td><td>' + esc(r['JALUR PENDAFTARAN']) + '</td><td>' + (r['STATUS BAYAR'] === 'LUNAS' ? '<span class="badge b-ok">LUNAS</span>' : '<span class="badge b-red">' + esc(r['STATUS BAYAR'] || '-') + '</span>') + '</td><td>' + esc(r['STATUS BERKAS']) + '</td><td class="act"><button class="btn btn-sm" data-ed="' + esc(r.ID) + '">' + ic('edit') + 'Perbarui</button></td></tr>'; }).join('') +
+    show.map(function (r) { return '<tr><td>' + esc(r['NO. PENDAFTARAN']) + '</td><td><b>' + esc(r['NAMA LENGKAP']) + '</b></td><td>' + esc(r['ASAL SEKOLAH']) + '</td><td>' + esc(r['JALUR PENDAFTARAN']) + '</td><td>' + (r['STATUS BAYAR'] === 'LUNAS' ? '<span class="badge b-ok">LUNAS</span>' : '<span class="badge b-red">' + esc(r['STATUS BAYAR'] || '-') + '</span>') + '</td><td>' + esc(r['STATUS BERKAS']) + '</td><td class="act">' + v4KunciAksi(r) + '</td></tr>'; }).join('') +
     '</tbody></table></div><div class="pager"><button class="btn btn-sm" data-pg="-1"' + (st.page <= 1 ? ' disabled' : '') + '>‹</button><span class="small">Hal ' + st.page + ' / ' + pages + '</span><button class="btn btn-sm" data-pg="1"' + (st.page >= pages ? ' disabled' : '') + '>›</button></div></div>';
   $('[data-q]', c).oninput = debounce(function () { st.q = this.value; st.page = 1; VIEWS.execportal(c); var i = $('[data-q]', c); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250);
   c.onclick = function (e) {
@@ -5632,7 +5634,9 @@ VIEWS.execportal = function (c) {
     if (b.dataset.pg) { st.page += Number(b.dataset.pg); VIEWS.execportal(c); }
     if (b.dataset.sync) execSync(c);
     if (b.dataset.ed) execEdit(vrows('PORTAL').filter(function (r) { return r.ID === b.dataset.ed; })[0]);
+    if (b.dataset.kunci) { var rk = vrows('PORTAL').filter(function (r) { return r.ID === b.dataset.kunci; })[0]; if (rk) v4KunciDlg('PORTAL', rk, v4KunciOf(rk)); }
   };
+  v4KunciPastikan(c, 'execportal');
 };
 function execEdit(row) {
   if (!row) return;
@@ -5749,7 +5753,7 @@ VIEWS.v4berkas = function (c) {
   if (st.f === 'Belum final') rows = rows.filter(function (r) { return !r.final; });
   var nFinal = all.filter(function (r) { return r.final; }).length;
   var n = function (k) { return all.filter(function (r) { return r[k] === 'Selesai'; }).length; };
-  c.innerHTML = '<div class="page-head"><div class="grow"><p>Status 4 checklist wajib Portal Siswa/Ortu. Kartu ujian hanya terbit setelah keempatnya <b>Selesai</b> dan peserta menekan Finalisasi. Tombol <b>Buka Kunci</b> mengembalikan berkas ke mode edit bila ada kesalahan pengisian.</p></div><button class="btn" data-ref>' + ic('refresh') + 'Muat ulang</button><button class="btn" data-wablm title="Laporan WA peserta yang belum finalisasi + No. WA orang tua untuk helpdesk (japri satu per satu)" style="border-color:#bbf7d0;color:#15803d">' + ic('wa') + 'WA Belum Final</button><button class="btn" data-xl>' + ic('sheet') + 'Excel Status</button><button class="btn" data-dtes title="No · Nama · No. Pendaftaran + panduan mengisi portal (PDF/Word/Excel/PNG)">' + ic('down') + 'Daftar Peserta Tes + Panduan</button>' + (isWriter() ? '<button class="btn btn-pri" data-xlds>' + ic('sheet') + 'Excel Data Siswa (format Dapodik)</button>' : '') + '</div>' +
+  c.innerHTML = '<div class="page-head"><div class="grow"><p>Status 4 checklist wajib Portal Siswa/Ortu. Kartu ujian hanya terbit setelah keempatnya <b>Selesai</b> dan peserta menekan Finalisasi. Tombol <b>Buka Kunci</b> mengembalikan berkas ke mode edit bila ada kesalahan pengisian.</p></div><button class="btn" data-ref>' + ic('refresh') + 'Muat ulang</button><button class="btn" data-wablm title="Laporan WA peserta yang belum finalisasi + No. WA orang tua untuk helpdesk (japri satu per satu)" style="border-color:#bbf7d0;color:#15803d">' + ic('wa') + 'WA Belum Final</button><button class="btn" data-xl>' + ic('sheet') + 'Excel Status</button>' + (isWriter() ? '<button class="btn" data-pulih title="Cari isian peserta yang tersimpan dengan nomor lama (No. Peserta Tes / No. Pendaftaran) lalu sambungkan kembali ke peserta" style="border-color:#bfdbfe;color:#1d4ed8">' + ic('refresh') + 'Pulihkan Data Isian</button><button class="btn" onclick="go(\'v4sehat\')" title="Rekap semua data galat / kurang tepat secara sistem">' + ic('shield') + 'Cek & Pulihkan Data</button>' : '') + '<button class="btn" data-dtes title="No · Nama · No. Pendaftaran + panduan mengisi portal (PDF/Word/Excel/PNG)">' + ic('down') + 'Daftar Peserta Tes + Panduan</button>' + (isWriter() ? '<button class="btn btn-pri" data-xlds>' + ic('sheet') + 'Excel Data Siswa (format Dapodik)</button>' : '') + '</div>' +
     '<div class="grid g4" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">' + [['Riwayat Hidup', n('rh')], ['Angket Siswa', n('angket')], ['Data & Angket Ortu', n('ortu')], ['Pakta Integritas', n('pakta')], ['Final · kartu terbit', nFinal, 1]].map(function (x) { return '<div class="card kpi' + (x[2] ? ' gold' : '') + '"><div class="lab">' + x[0] + '</div><div class="val">' + x[1] + ' <span class="small muted">/ ' + all.length + '</span></div><div class="progress"><div style="width:' + pct(x[1], all.length) + '%' + (x[2] ? ';background:#1f8a5c' : '') + '"></div></div>' + (x[2] ? '<div class="sub">' + (all.length - x[1]) + ' belum final · ' + pct(x[1], all.length) + '%</div>' : '') + '</div>'; }).join('') + '</div>' +
     '<div class="card mt12"><div class="tb"><div class="search">' + ic('search') + '<input data-q placeholder="Cari peserta" value="' + esc(st.q) + '"></div>' + v4GelSel(S.v4berkas.rows, st.gel) + '<select class="inp inp-sm" data-f style="max-width:170px">' + ['Semua', 'Belum lengkap', 'Siap finalisasi', 'Belum final', 'Kartu terbit'].map(function (x) { return '<option' + (x === st.f ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select><span class="small muted grow">' + rows.length + ' peserta · kartu terbit ' + all.filter(function (r) { return r.final; }).length + '</span></div>' +
     '<div class="tbl-wrap" style="max-height:64vh"><table class="dt"><thead><tr><th class="nosort">No. Peserta</th><th class="nosort">Nama</th><th class="nosort">Gel.</th><th class="nosort">RH</th><th class="nosort">Foto</th><th class="nosort">Angket</th><th class="nosort">Ortu</th><th class="nosort">Pakta</th><th class="nosort">Kartu</th><th class="nosort act"></th></tr></thead><tbody>' +
@@ -5764,6 +5768,14 @@ VIEWS.v4berkas = function (c) {
     if (b.hasAttribute('data-ref')) { S.v4berkas = null; rr(); }
     if (b.hasAttribute('data-dtes')) dtDialog(st.gel);
     if (b.hasAttribute('data-wablm')) v4BelumFinalWa(all, st.gel);
+    if (b.hasAttribute('data-pulih')) {
+      loading(true, 'Memeriksa & memulihkan data isian peserta…');
+      api('v4BerkasPulihSemua', { ta: S.ta }).then(function (r) {
+        loading(false); r.ta = S.ta; S.v4berkas = r; rr();
+        if (r.dipulihkan) toast(r.dipulihkan + ' bagian isian dipulihkan: ' + r.siswaPulih.slice(0, 5).join(', ') + (r.siswaPulih.length > 5 ? ', …' : '') + '.', 'ok');
+        else toast('Semua isian sudah tersambung — tidak ada data yang perlu dipulihkan.', 'ok');
+      }).catch(fail);
+    }
     if (b.hasAttribute('data-xlds')) v4DataSiswaXl();
     if (b.hasAttribute('data-xl')) xlRun(function (wb) { xlSheet(wb, { name: 'Berkas Peserta', title: 'STATUS BERKAS & KARTU UJIAN PESERTA', cols: [{ h: 'NO. PESERTA', k: 'np', t: 'text' }, { h: 'NO. PENDAFTARAN', k: 'nd', t: 'text' }, { h: 'NAMA LENGKAP', k: 'nama', t: 'name' }, { h: 'ASAL SEKOLAH', k: 'asal', t: 'text' }, { h: 'GELOMBANG', k: 'gel', t: 'text' }, { h: 'RIWAYAT HIDUP', k: 'rh', t: 'enum' }, { h: 'ANGKET SISWA', k: 'angket', t: 'enum' }, { h: 'DATA & ANGKET ORTU', k: 'ortu', t: 'enum' }, { h: 'PAKTA', k: 'pakta', t: 'enum' }, { h: 'KARTU UJIAN', t: 'text', get: function (r) { return r.final ? 'TERBIT ' + r.kartu : 'BELUM'; } }], rows: rows }); return 'Berkas_Peserta_' + taFile() + '.xlsx'; });
     if (b.dataset.ul) {
@@ -8834,7 +8846,7 @@ var NAV_ALUR = [
   ['5 · Pelaksanaan Tes', ['v4presensi', 'v4wawancara', 'v4agama', 'v4pantau']],
   ['6 · Hasil & Kelulusan', ['v4rekap', 'hasil', 'survey', 'bk', 'pertimbangan', 'v4slide', 'kelulusan', 'waiting', 'v4mundur']],
   ['7 · Daftar Ulang & Data Siswa', ['daftarulang', 'v4datasiswa']],
-  ['Sistem', ['settings', 'users', 'logs', 'arsip']]
+  ['Sistem', ['v4sehat', 'settings', 'users', 'logs', 'arsip']]
 ];
 var NAV_LABEL_BARU = { v4wa: 'WA Panduan Portal', v4rekap: 'Rekap Nilai Tes (Live)', hasil: 'Hasil Tes (Database)', v4berkas: 'Berkas Peserta & Kartu Ujian', seleksi: 'Peserta Gelombang', bk: 'Rekap BK (Rahasia)' };
 (function () {
@@ -11164,6 +11176,214 @@ document.addEventListener('click', function (e) { var b = e.target.closest('[dat
     VIEWS[k] = function (c) { var r = asli.apply(this, arguments); try { v4CwPasang(c); setTimeout(function () { if (c.isConnected) v4CwPasang(c); }, 400); } catch (er) { console.error(er); } return r; };
   });
 })();
+
+
+/* =====================================================================
+   v4.27 — DATA PENDAFTAR PESERTA TES TERKUNCI → langsung ke tahap berikutnya
+   ===================================================================== */
+if (!IC.lock) IC.lock = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
+var V4_KUNCI_SEL_F = ['NAMA LENGKAP', 'NO. PENDAFTARAN', 'NO PESERTA TES', 'TANGGAL LAHIR'];
+function v4BisaKoreksi() { return !!(S.user && (S.user.role === 'ADMIN' || S.user.role === 'KETUA')); }
+function v4KunciLoad(force) {
+  var K = S.v4kunci;
+  if (!force && K && K.ta === S.ta && Date.now() - K.t < 60000) return Promise.resolve(K);
+  if (S._v4kunciP) return S._v4kunciP;
+  S._v4kunciP = api('v4PortalKunci', { ta: S.ta }, { silent: true }).then(function (r) { r.ta = S.ta; r.t = Date.now(); S.v4kunci = r; S._v4kunciP = null; return r; })
+    .catch(function (e) { S._v4kunciP = null; throw e; });
+  return S._v4kunciP;
+}
+function v4KunciOf(row) { var K = S.v4kunci; return K && K.ta === S.ta && row ? (K.kunci[String(row['NO. PENDAFTARAN'] || '').trim()] || null) : null; }
+function v4BolehHal(pg) { return NAV.some(function (n) { return n.id === pg && navAllowed(n); }); }
+function v4KunciTahap(a) { var T0 = (S.v4kunci && S.v4kunci.tahap) || []; return a && a.nx >= 0 ? T0[a.nx] : null; }
+function v4KunciAksi(r) {
+  var a = v4KunciOf(r);
+  if (!a) return '<button class="btn btn-sm" data-ed="' + esc(r.ID) + '">' + ic('edit') + 'Perbarui</button>';
+  var t = v4KunciTahap(a);
+  return '<button class="btn btn-sm" data-kunci="' + esc(r.ID) + '" title="Sudah menjadi peserta tes — data terkunci" style="border-color:#bfdbfe;color:#1d4ed8;white-space:nowrap">' + ic('lock') + (a.mundur ? 'Mengundurkan diri' : t ? 'Lanjut: ' + esc(t[0].split(' (')[0]) : 'Alur selesai') + '</button>';
+}
+/** Pastikan peta kunci termuat, lalu gambar ulang halaman (sekali). */
+function v4KunciPastikan(c, page) {
+  var K = S.v4kunci;
+  if (K && K.ta === S.ta && Date.now() - K.t < 60000) return;
+  v4KunciLoad().then(function () { if (S.page === page && VIEWS[page]) VIEWS[page]($('#content') || c); }).catch(function () { /* tanpa peta: server tetap menolak perubahan */ });
+}
+function v4AlurHtml(a) {
+  var T0 = (S.v4kunci && S.v4kunci.tahap) || [];
+  return '<ol class="v4alur">' + a.st.map(function (z, i) {
+    var cls = z[0] ? 'ok' : i === a.nx ? 'nx' : '';
+    return '<li class="' + cls + '"><span class="v4alur-i">' + (z[0] ? ic('check') : i + 1) + '</span><div><b>' + esc(T0[i] ? T0[i][0] : 'Tahap ' + (i + 1)) + '</b>' + (i === a.nx ? ' <span class="badge b-blue">tahap berikutnya</span>' : '') + '<div class="small muted">' + esc(z[1] || '') + '</div></div></li>';
+  }).join('') + '</ol>';
+}
+function v4Lanjut(a) {
+  var t = v4KunciTahap(a); if (!t || !v4BolehHal(t[1])) return;
+  go(t[1]);
+  var coba = 0, isi = function () {
+    var i = $('#content [data-q]') || $('#content .search input');
+    if (i) { i.value = a.nama; i.dispatchEvent(new Event('input', { bubbles: true })); return; }
+    if (++coba < 20) setTimeout(isi, 200);
+  };
+  setTimeout(isi, 250);
+}
+function v4KunciDlg(key, row, a) {
+  if (!a) return;
+  var t = v4KunciTahap(a);
+  var M = modal({ title: 'Data terkunci — ' + (row['NAMA LENGKAP'] || a.nama), size: 'lg',
+    body: '<div class="info-box mb12">' + ic('lock') + ' <b>' + esc(a.nama) + '</b> sudah menjadi <b>PESERTA TES</b> (No. Peserta <b>' + esc(a.np) + '</b> · ' + esc(a.gel) + '). Data pendaftar <b>tidak dapat diubah atau dihapus</b> lagi agar nomor peserta, isian Portal Siswa, presensi, dan nilai tidak terlepas. Silakan lanjut ke tahap berikutnya.</div>' +
+      (a.mundur ? '<div class="alert-strip amber mb12">' + ic('alert') + '<div class="grow">Calon siswa ini sudah <b>mengundurkan diri</b>.</div></div>' : '') + v4AlurHtml(a),
+    foot: (v4BisaKoreksi() && key === 'PORTAL' ? '<button class="btn btn-sm" data-kor title="Hanya untuk salah ketik — wajib alasan, tercatat di Log">' + ic('edit') + 'Koreksi khusus (Admin)</button>' : '') + '<span class="grow"></span><button class="btn" data-cl>Tutup</button>' +
+      (t && !a.mundur && v4BolehHal(t[1]) ? '<button class="btn btn-pri" data-go>Lanjut: ' + esc(t[0].split(' (')[0]) + ' ›</button>' : t && !a.mundur ? '<span class="small muted">Tahap berikutnya (<b>' + esc(t[0].split(' (')[0]) + '</b>) ditangani panitia.</span>' : '') });
+  $('[data-cl]', M.el).onclick = M.close;
+  var g = $('[data-go]', M.el); if (g) g.onclick = function () { M.close(); v4Lanjut(a); };
+  var k = $('[data-kor]', M.el); if (k) k.onclick = function () { M.close(); v4KoreksiMulai(key, row); };
+}
+function v4KoreksiMulai(key, row, lanjut) {
+  var M = modal({ title: 'Koreksi khusus — ' + (row['NAMA LENGKAP'] || ''), body: '<div class="small mb8">Koreksi hanya untuk <b>salah ketik</b>. No. Pendaftaran / No. Peserta Tes tidak dapat diganti. Perubahan dan alasannya tercatat di Log atas nama ' + esc(S.user.nama || S.user.username || '') + '.</div><label class="lbl">Alasan koreksi <span class="req">*</span></label><textarea class="inp" data-al rows="3" placeholder="contoh: salah ketik tanggal lahir sesuai akta kelahiran"></textarea><div class="err-box hidden mt8" data-err></div>',
+    foot: '<button class="btn" data-c>Batal</button><button class="btn btn-pri" data-ok>Lanjut ke formulir</button>' });
+  $('[data-c]', M.el).onclick = M.close;
+  $('[data-ok]', M.el).onclick = function () {
+    var al = $('[data-al]', M.el).value.trim();
+    if (al.length < 5) { var eb = $('[data-err]', M.el); eb.textContent = 'Tuliskan alasan koreksi (minimal 5 huruf).'; eb.classList.remove('hidden'); return; }
+    M.close(); S.v4Koreksi = { id: row.ID, alasan: al, key: key };
+    if (lanjut) lanjut(); else openForm(key, row);
+  };
+}
+/* formulir: kolom identitas terkunci / mode koreksi */
+var _v4OpenForm27 = openForm;
+openForm = function (key, row, preset) {
+  if (row && key === 'PORTAL') {
+    var a = v4KunciOf(row);
+    if (a && !(S.v4Koreksi && S.v4Koreksi.id === row.ID)) { v4KunciDlg(key, row, a); return; }
+  }
+  if (!(S.v4Koreksi && row && S.v4Koreksi.id === row.ID)) S.v4Koreksi = null;
+  var r = _v4OpenForm27.apply(this, arguments);
+  if (row && (key === 'SELEKSI' || (key === 'PORTAL' && S.v4Koreksi))) v4KunciForm(key, row);
+  return r;
+};
+function v4KunciForm(key, row) {
+  var ms = $$('.modal'), M = ms[ms.length - 1]; if (!M) return;
+  var form = $('form', M); if (!form) return;
+  var kor = S.v4Koreksi && S.v4Koreksi.id === row.ID;
+  var kunci = key === 'PORTAL' ? ['NO. PENDAFTARAN'] : kor ? ['NO. PENDAFTARAN', 'NO PESERTA TES'] : V4_KUNCI_SEL_F;
+  kunci.forEach(function (k) { var i = $('[data-k="' + k + '"]', form); if (i) { i.disabled = true; i.title = 'Terkunci: identitas peserta tes'; } });
+  var note = document.createElement('div');
+  note.className = kor ? 'alert-strip amber mb12' : 'info-box mb12';
+  note.innerHTML = kor ? ic('edit') + '<div class="grow"><b>Mode koreksi khusus.</b> Alasan: ' + esc(S.v4Koreksi.alasan) + '</div>'
+    : ic('lock') + ' Kolom <b>' + V4_KUNCI_SEL_F.join(', ') + '</b> terkunci agar nomor peserta tidak bergeser. Kolom lain (jadwal, ruang, status) tetap dapat diubah.' + (v4BisaKoreksi() ? ' <a href="#" data-korsel>Koreksi salah ketik (Admin)</a>' : '');
+  form.parentNode.insertBefore(note, form);
+  var ks = $('[data-korsel]', note);
+  if (ks) ks.onclick = function (e) { e.preventDefault(); var cl = $('[data-cancel]', M); if (cl) cl.click(); v4KoreksiMulai(key, row); };
+  var hapus = function () { if (!document.body.contains(M)) { if (S.v4Koreksi && S.v4Koreksi.id === row.ID) S.v4Koreksi = null; clearInterval(tm); } }, tm = setInterval(hapus, 700);
+}
+/* API: sisipkan alasan koreksi; beri tahu baris yang dilewati karena terkunci */
+var _v4Api27 = api;
+api = function (action, payload, opts) {
+  var kor = S.v4Koreksi;
+  if (kor && payload && payload.row && payload.row.ID === kor.id && (action === 'saveRow' || action === 'updateDataPortalLimited')) payload.koreksi = kor.alasan;
+  var pr = _v4Api27.apply(this, arguments);
+  if (action === 'saveRow' || action === 'updateDataPortalLimited' || action === 'bulkUpdate' || action === 'deleteRows') {
+    pr = pr.then(function (r) {
+      if (kor && payload && payload.row && payload.row.ID === kor.id) { S.v4Koreksi = null; S.v4kunci = null; }
+      if (r && r.terkunci) setTimeout(function () { toast(r.terkunci + ' pendaftar dilewati karena sudah menjadi peserta tes (data terkunci).', 'err'); }, 400);
+      return r;
+    });
+  }
+  return pr;
+};
+/* hapus: pendaftar peserta tes tidak dapat dihapus */
+var _v4DelFlow27 = deleteFlow;
+deleteFlow = function (key, ids, defReason) {
+  if (key === 'PORTAL' && S.v4kunci) {
+    var kn = [], sisa = ids.filter(function (id) { var r = vrows('PORTAL').filter(function (x) { return x.ID === id; })[0]; if (r && v4KunciOf(r)) { kn.push(r['NAMA LENGKAP']); return false; } return true; });
+    if (kn.length) toast(kn.length + ' pendaftar tidak dapat dihapus karena sudah menjadi peserta tes: ' + kn.slice(0, 3).join(', ') + (kn.length > 3 ? ', …' : ''), 'err');
+    if (!sisa.length) return;
+    ids = sisa;
+  }
+  return _v4DelFlow27.call(this, key, ids, defReason);
+};
+/* tabel Pendaftar Portal: penanda terkunci di kolom nama */
+var _v4Cell27 = cellHtml;
+cellHtml = function (key, f, v, row) {
+  var h = _v4Cell27.apply(this, arguments);
+  if (key === 'PORTAL' && row && (f.k === 'NAMA LENGKAP') && v4KunciOf(row)) h += ' <span class="badge b-blue" title="Sudah menjadi peserta tes — data terkunci" style="white-space:nowrap">' + ic('lock', 'style="width:11px;height:11px"') + 'Peserta Tes</span>';
+  return h;
+};
+var _v4Portal27 = VIEWS.portal;
+VIEWS.portal = function (c) {
+  _v4Portal27(c);
+  var K = S.v4kunci, head = $('.page-head', c);
+  if (K && K.ta === S.ta && head && !$('[data-kuncistrip]', c)) {
+    var nK = vrows('PORTAL').filter(function (r) { return v4KunciOf(r); }).length;
+    if (nK) { var d = document.createElement('div'); d.className = 'alert-strip info mb12'; d.setAttribute('data-kuncistrip', '1'); d.innerHTML = ic('lock') + '<div class="grow"><b>' + nK + ' pendaftar sudah menjadi peserta tes</b> — datanya terkunci (tidak dapat diubah/dihapus) agar nomor peserta & isian tidak terlepas. Klik ikon ubah pada baris bertanda <span class="badge b-blue">Peserta Tes</span> untuk melihat tahapnya dan lanjut ke tahap berikutnya.</div>'; head.parentNode.insertBefore(d, head.nextSibling); }
+  }
+  v4KunciPastikan(c, 'portal');
+};
+var _v4Setrows27 = setRows;
+setRows = function (key, rows) { if (key === 'PORTAL' || key === 'SELEKSI') S.v4kunci = null; return _v4Setrows27.apply(this, arguments); };
+(function () { var st = document.createElement('style'); st.textContent =
+  '.v4alur{list-style:none;margin:0;padding:0;display:grid;gap:6px}.v4alur li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line,#e5e7eb);border-radius:10px;background:#fff}' +
+  '.v4alur li.ok{background:#f0fdf4;border-color:#bbf7d0}.v4alur li.nx{background:#eff6ff;border-color:#93c5fd;box-shadow:0 0 0 2px #dbeafe}' +
+  '.v4alur-i{flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:#f1f5f9;color:#64748b}.v4alur li.ok .v4alur-i{background:#16a34a;color:#fff}.v4alur li.nx .v4alur-i{background:#2563eb;color:#fff}.v4alur-i svg{width:14px;height:14px}' +
+  '.v4sh-kat{border:1px solid var(--line,#e5e7eb);border-radius:12px;margin-top:10px;background:#fff;overflow:hidden}.v4sh-kat>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:10px 12px;flex-wrap:wrap}.v4sh-kat>summary::-webkit-details-marker{display:none}' +
+  '.v4sh-n{min-width:40px;text-align:center;font-weight:800;font-size:18px;border-radius:10px;padding:4px 8px}.v4sh-kritis .v4sh-n{background:#fee2e2;color:#b91c1c}.v4sh-penting .v4sh-n{background:#fef3c7;color:#b45309}.v4sh-info .v4sh-n{background:#e0f2fe;color:#0369a1}.v4sh-nol .v4sh-n{background:#dcfce7;color:#15803d}' +
+  '.v4sh-body{padding:0 12px 12px}.v4sh-body .tbl-wrap{max-height:340px}' +
+  '.alert-strip.info{background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a}.alert-strip.green{background:#f0fdf4;border-color:#bbf7d0;color:#14532d}[data-kuncistrip]{cursor:default}';
+  document.head.appendChild(st); })();
+
+/* =====================================================================
+   v4.27 — CEK & PULIHKAN DATA
+   ===================================================================== */
+VIEWS.v4sehat = function (c) {
+  var D = S.v4sehat;
+  if (!D || D.ta !== S.ta) {
+    c.innerHTML = '<div class="card"><div class="empty"><div class="spin" style="margin:0 auto 8px"></div>Memeriksa seluruh data peserta, isian portal, presensi, dan nilai…</div></div>';
+    api('v4DataSehat', { ta: S.ta }).then(function (r) { r.ta = S.ta; S.v4sehat = r; if (S.page === 'v4sehat') VIEWS.v4sehat(c); }).catch(fail);
+    return;
+  }
+  var st = S.ui.v4sh || (S.ui.v4sh = { buka: {} });
+  var bisa = D.cats.filter(function (k) { return k.pulih && k.n; }), tot = bisa.reduce(function (a, k) { return a + k.n; }, 0);
+  var kp = function (lab, v, col, sub) { return '<div class="card kpi"><div class="lab">' + lab + '</div><div class="val" style="color:' + col + '">' + v + '</div><div class="sub">' + sub + '</div></div>'; };
+  var nInfo = D.cats.filter(function (k) { return k.tingkat === 'info'; }).reduce(function (a, k) { return a + k.n; }, 0);
+  c.innerHTML = '<div class="page-head"><div class="grow"><p>Rekap otomatis data yang <b>galat atau kurang tepat secara sistem</b>: isian/nilai yang terlepas dari peserta, nomor peserta yang belum dikunci, peserta yang tidak cocok dengan Pendaftar Portal, tanggal lahir kosong, isian rusak, dan lainnya. ' +
+    'Kategori bertanda <span class="badge b-ok">bisa dipulihkan otomatis</span> diperbaiki dengan satu tombol — <b>tidak ada data yang dihapus</b>, baris hanya disambungkan kembali ke peserta yang benar. Kategori lain berisi petunjuk perbaikan manual.</p></div>' +
+    '<button class="btn" data-ulang>' + ic('refresh') + 'Periksa ulang</button>' + (isWriter() ? '<button class="btn btn-pri" data-pulih' + (tot ? '' : ' disabled') + '>' + ic('check') + 'Pulihkan otomatis' + (tot ? ' (' + tot + ')' : '') + '</button>' : '') + '<button class="btn" data-xl>' + ic('sheet') + 'Excel Rekap</button></div>' +
+    '<div class="grid g4 mt8">' + kp('Peserta diperiksa', D.peserta, '#0f172a', 'diperiksa ' + esc(String(D.at).slice(11, 16))) + kp('Galat kritis', D.kritis, D.kritis ? '#b91c1c' : '#15803d', D.kritis ? 'perlu segera ditangani' : 'tidak ada') +
+    kp('Perlu diperiksa', D.penting, D.penting ? '#b45309' : '#15803d', 'kurang tepat / tidak konsisten') + kp('Bisa dipulihkan otomatis', tot, tot ? '#1d4ed8' : '#15803d', tot ? 'tekan Pulihkan otomatis' : 'semua sudah tersambung') + '</div>' +
+    (D.hasil ? '<div class="alert-strip ' + (D.hasil.nomor_lama || D.hasil.belum_kunci ? 'green' : 'info') + ' mt12">' + ic('check') + '<div class="grow"><b>Pemulihan selesai:</b> ' + D.hasil.nomor_lama + ' baris isian/nilai/presensi disambungkan kembali · ' + D.hasil.belum_kunci + ' No. Peserta Tes dikunci.' + (D.hasil.galat ? ' Catatan: ' + esc(D.hasil.galat) : '') + '</div></div>' : '') +
+    D.cats.map(function (k) {
+      var tk = k.n ? k.tingkat : 'nol', open = st.buka[k.id] ? ' open' : '';
+      return '<details class="v4sh-kat v4sh-' + tk + '" data-kat="' + k.id + '"' + open + '><summary><span class="v4sh-n">' + k.n + '</span><div class="grow" style="min-width:220px"><b>' + esc(k.judul) + '</b> ' +
+        (k.n ? '<span class="badge ' + (k.tingkat === 'kritis' ? 'b-red' : k.tingkat === 'penting' ? 'b-amber' : 'b-blue') + '">' + (k.tingkat === 'kritis' ? 'Kritis' : k.tingkat === 'penting' ? 'Perlu diperiksa' : 'Info') + '</span>' : '<span class="badge b-ok">Aman</span>') +
+        (k.pulih ? ' <span class="badge b-ok">bisa dipulihkan otomatis</span>' : '') + '<div class="small muted">' + esc(k.ket) + '</div></div>' + (k.n ? '<span class="small muted">' + ic('eye') + 'rincian</span>' : '') + '</summary>' +
+        (k.n ? '<div class="v4sh-body"><div class="tbl-wrap"><table class="dt"><thead><tr><th class="nosort">No. Peserta</th><th class="nosort">Nama</th><th class="nosort">Keterangan</th></tr></thead><tbody>' +
+          k.rows.map(function (r) { return '<tr><td style="white-space:nowrap">' + esc(r.np || '') + '</td><td><b>' + esc(r.nama || '—') + '</b>' + (r.gel ? '<div class="small muted">' + esc(r.gel) + '</div>' : '') + '</td><td class="small">' + esc(r.ket) + '</td></tr>'; }).join('') +
+          (k.n > k.rows.length ? '<tr><td colspan="3" class="small muted">… dan ' + (k.n - k.rows.length) + ' lainnya (lihat Excel Rekap)</td></tr>' : '') + '</tbody></table></div></div>' : '') + '</details>';
+    }).join('') + (nInfo ? '' : '');
+  $$('details[data-kat]', c).forEach(function (d) { d.addEventListener('toggle', function () { st.buka[d.dataset.kat] = d.open; }); });
+  c.onclick = function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-ulang')) { S.v4sehat = null; VIEWS.v4sehat(c); }
+    if (b.hasAttribute('data-pulih')) {
+      confirmDlg({ title: 'Pulihkan data otomatis?', html: '<b>' + tot + '</b> temuan akan diperbaiki:<ul style="margin:6px 0 0 18px">' + bisa.map(function (k) { return '<li>' + esc(k.judul) + ': <b>' + k.n + '</b></li>'; }).join('') + '</ul><div class="small muted mt8">Tidak ada data yang dihapus. Baris disambungkan ke nomor peserta sekarang; No. Peserta Tes diisi No. Pendaftaran. Tercatat di Log.</div>', ok: 'Pulihkan sekarang' }).then(function (ok) {
+        if (!ok) return;
+        loading(true, 'Memulihkan data…');
+        api('v4DataPulih', { ta: S.ta, ids: bisa.map(function (k) { return k.id; }) }).then(function (r) {
+          loading(false); r.ta = S.ta; S.v4sehat = r; ['v4berkas', 'v4rekap', 'v4pres', 'execStats', 'v4kunci'].forEach(function (k) { S[k] = null; });
+          VIEWS.v4sehat(c); toast('Pemulihan selesai: ' + r.hasil.nomor_lama + ' baris disambungkan, ' + r.hasil.belum_kunci + ' No. Peserta dikunci.', 'ok');
+        }).catch(fail);
+      });
+    }
+    if (b.hasAttribute('data-xl')) v4SehatXl(D);
+  };
+};
+function v4SehatXl(D) {
+  var rin = [], tk = function (k) { return k.tingkat === 'kritis' ? 'Kritis' : k.tingkat === 'penting' ? 'Perlu diperiksa' : 'Info'; };
+  D.cats.forEach(function (k) { k.rows.forEach(function (r) { rin.push({ kat: k.judul, tk: tk(k), np: r.np || '', nama: r.nama || '', gel: r.gel || '', ket: r.ket }); }); });
+  xlRun(function (wb) {
+    xlSheet(wb, { name: 'Ringkasan', title: 'REKAP CEK DATA SPMB · ' + D.peserta + ' PESERTA · ' + D.at, cols: [{ h: 'KATEGORI', k: 'judul', t: 'text' }, { h: 'TINGKAT', t: 'text', get: tk }, { h: 'JUMLAH', k: 'n', t: 'int' }, { h: 'PULIH OTOMATIS', t: 'text', get: function (k) { return k.pulih ? 'Ya' : 'Tidak'; } }, { h: 'PETUNJUK', k: 'ket', t: 'longtext' }], rows: D.cats });
+    xlSheet(wb, { name: 'Rincian', title: 'RINCIAN DATA GALAT / KURANG TEPAT', cols: [{ h: 'KATEGORI', k: 'kat', t: 'text' }, { h: 'TINGKAT', k: 'tk', t: 'text' }, { h: 'NO. PESERTA', k: 'np', t: 'text' }, { h: 'NAMA LENGKAP', k: 'nama', t: 'name' }, { h: 'GELOMBANG', k: 'gel', t: 'text' }, { h: 'KETERANGAN', k: 'ket', t: 'longtext' }], rows: rin });
+    return 'Rekap_Cek_Data_SPMB_' + taFile() + '.xlsx';
+  });
+}
 
 /* =====================================================================
    BOOT (parameter ?cek=KODE membuka halaman verifikasi publik)

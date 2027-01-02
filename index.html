@@ -123,7 +123,7 @@ body::before{content:"";position:fixed;inset:calc(var(--latar-blur,0px) * -3);z-
    Portal 2: Calon Siswa & Orang Tua · Portal 3: CBT Akademik
    Backend: Google Apps Script (doPost JSON API / google.script.run)
    ===================================================================== */
-var APP_V = '4.25.0';
+var APP_V = '4.27.0';
 (function () { try { var pref = localStorage.getItem('spmb_motion'), rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; if (pref === '1' || (pref !== '0' && !rm && !navigator.webdriver)) document.documentElement.classList.add('v4-motion'); } catch (e) { /* abaikan */ } })();
 var LOGO = window.SPMB_LOGO || { spmb: '', ykpi: '', fav: '' };
 /** Latar motif: tingkat blur (px) & kepekatan (%) diatur panitia di Kontrol Operasional; disimpan di perangkat agar langsung tampil. */
@@ -467,8 +467,8 @@ function renderAbsensi() {
   };
 }
 function absenMain(ses) {
-  S.absen = { ses: ses, roster: [], last: null, gel: lsGet('absenGel', ''), filter: 'Belum Hadir', q: '', foto: {} };
-  mount('<div class="grid gap-4 lg:grid-cols-5">' +
+  S.absen = { ses: ses, roster: [], last: null, gel: lsGet('absenGel', ''), filter: 'Belum Hadir', q: '', foto: {}, tab: lsGet('absenTab', 'scan') === 'daftar' ? 'daftar' : 'scan', lf: 'Semua', lq: '', at: '' };
+  mount(absenTabsHtml() + '<div id="ab-tab-daftar" class="hidden"></div><div id="ab-tab-scan" class="grid gap-4 lg:grid-cols-5">' +
     '<div class="lg:col-span-3 space-y-3"><div class="card"><div class="flex flex-wrap items-center justify-between gap-2"><div><div class="text-xs font-bold uppercase tracking-wide text-emerald-700">' + esc(ses.pos) + '</div><div class="text-sm text-slate-600">Petugas: <b>' + esc(ses.petugas) + '</b></div></div>' +
     '<div class="flex gap-2"><button class="btn btn-sec !py-2" id="ab-cam"><i data-lucide="switch-camera"></i> Kamera</button><button class="btn btn-ghost !py-2" id="ab-out"><i data-lucide="log-out"></i> Ganti Pos</button></div></div>' +
     '<div class="relative mt-3 overflow-hidden rounded-2xl bg-slate-900" id="cam-box" style="aspect-ratio:4/3"><video id="cam-video" playsinline muted autoplay class="absolute inset-0 hidden h-full w-full object-cover"></video>' +
@@ -490,18 +490,71 @@ function absenMain(ses) {
   S.scanner = { stop: function () { camStop(); return Promise.resolve(); } };
   $('#ab-photo').onchange = function () { var f = this.files && this.files[0]; this.value = ''; if (f) absenScanFile(f); };
   $('#ab-gel').onchange = function () { S.absen.gel = this.value; lsSet('absenGel', this.value); absenStats(); };
+  $$('[data-abtab]').forEach(function (b) { b.onclick = function () { absenTab(b.dataset.abtab); }; });
   absenRoster(true);
-  TIMERS.push(setInterval(function () { if (!document.hidden) absenRoster(false); }, 30000));
-  absenStartCam(false);
+  // v4.26: daftar hadir LIVE — diperbarui tiap 10 detik saat tab Daftar Hadir dibuka (30 detik saat tab Scan)
+  var tik = 0;
+  TIMERS.push(setInterval(function () { if (document.hidden) return; tik++; if (S.absen.tab === 'daftar' || tik % 3 === 0) absenRoster(false); }, 10000));
+  if (S.absen.tab === 'daftar') absenTab('daftar', true); else absenStartCam(false);
 }
-function absenRoster(first) {
-  return API.call('absenRoster', { token: S.absen.ses.token }, null, { tries: 3 }).then(function (r) {
-    S.absen.roster = r.list; S.absen.gelAktif = r.gelAktif;
+/** v4.26: dua tab presensi — Scan QR & Daftar Hadir (live). */
+function absenTabsHtml() {
+  return '<div class="mb-3 grid grid-cols-2 gap-1 rounded-2xl bg-white/80 p-1 ring-1 ring-black/5 shadow-sm">' +
+    [['scan', 'scan-line', 'Scan Presensi'], ['daftar', 'list-checks', 'Daftar Hadir (Live)']].map(function (t) { return '<button class="flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold transition" data-abtab="' + t[0] + '"><i data-lucide="' + t[1] + '"></i><span>' + t[2] + '</span><span class="hidden rounded-full bg-rose-600 px-1.5 text-[10px] font-black text-white" data-abbadge="' + t[0] + '"></span></button>'; }).join('') + '</div>';
+}
+function absenTab(t, awal) {
+  S.absen.tab = t; lsSet('absenTab', t);
+  $$('[data-abtab]').forEach(function (b) { var on = b.dataset.abtab === t; b.className = 'flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold transition ' + (on ? 'bg-emerald-600 text-white shadow' : 'text-slate-600 hover:bg-slate-100'); });
+  var sc = $('#ab-tab-scan'), df = $('#ab-tab-daftar'); if (!sc || !df) return;
+  sc.classList.toggle('hidden', t !== 'scan'); df.classList.toggle('hidden', t !== 'daftar');
+  if (t === 'daftar') { try { camStop(); } catch (e) { /* abaikan */ } absenDaftar(); if (!awal) absenRoster(false); }
+  else absenStartCam(false);
+  icons();
+}
+function absenDaftar() {
+  var box = $('#ab-tab-daftar'); if (!box || !S.absen) return;
+  var A = S.absen, L = absenFiltered(), h = L.filter(function (x) { return x.hadir; }), tl = h.filter(function (x) { return Number(x.hadir.tl) > 0; }).length;
+  var F = { 'Semua': function () { return true; }, 'Sudah hadir': function (x) { return !!x.hadir; }, 'Belum hadir': function (x) { return !x.hadir; }, 'Terlambat': function (x) { return x.hadir && Number(x.hadir.tl) > 0; } };
+  var q = String(A.lq || '').toLowerCase().trim();
+  var rows = L.filter(F[A.lf] || F.Semua).filter(function (x) { return !q || (x.nama + ' ' + x.np + ' ' + (x.nd || '') + ' ' + (x.asal || '')).toLowerCase().indexOf(q) >= 0; })
+    .sort(function (a, b) { if (!!a.hadir !== !!b.hadir) return a.hadir ? 1 : -1; if (a.hadir && b.hadir) return a.hadir.t < b.hadir.t ? 1 : -1; return String(a.nama).localeCompare(String(b.nama)); });
+  var kp = function (lab, v, c) { return '<div class="rounded-xl bg-white p-3 ring-1 ring-black/5"><div class="text-2xl font-black ' + c + '">' + v + '</div><div class="text-[11px] font-semibold text-slate-500">' + lab + '</div></div>'; };
+  var keep = document.activeElement && document.activeElement.id === 'abl-q', pos = keep ? document.activeElement.selectionStart : 0;
+  box.innerHTML = '<div class="card"><div class="flex flex-wrap items-center gap-2"><div class="min-w-0 basis-full sm:basis-0 sm:flex-1"><div class="text-base font-bold">Daftar Hadir Hari Ini</div><div class="text-xs text-slate-500">' + esc(A.hariTeks || '') + ' · presensi 1× per hari · semua pos</div></div>' +
+    '<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200"><span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span></span>LIVE · ' + esc(A.at || '—') + '</span>' +
+    '<button class="btn btn-sec !px-3 !py-1.5 text-xs" id="abl-ref"><i data-lucide="refresh-cw"></i> Perbarui</button><button class="btn btn-sec !px-3 !py-1.5 text-xs" id="abl-csv"><i data-lucide="download"></i> CSV</button></div>' +
+    '<div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">' + kp('Peserta', L.length, 'text-slate-800') + kp('Sudah hadir', h.length + ' <span class="text-sm font-bold text-slate-400">' + (L.length ? Math.round(h.length / L.length * 100) : 0) + '%</span>', 'text-emerald-700') + kp('Belum hadir', L.length - h.length, 'text-rose-600') + kp('Terlambat', tl, 'text-orange-600') + '</div>' +
+    '<div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-emerald-500 transition-all" style="width:' + (L.length ? h.length / L.length * 100 : 0) + '%"></div></div>' +
+    '<div class="mt-3 flex flex-wrap gap-2"><input class="inp !w-auto min-w-[180px] flex-1" id="abl-q" placeholder="Cari nama / No. Peserta / asal sekolah" value="' + esc(A.lq || '') + '">' +
+    '<select class="rounded-lg border border-slate-300 px-2 py-2 text-sm" id="abl-gel"><option value="SEMUA">Semua gelombang</option>' + (A.gelombang || []).map(function (g) { return '<option value="' + esc(g) + '"' + (A.gel === g ? ' selected' : '') + '>' + esc(g) + (g === A.gelAktif ? ' (aktif)' : '') + '</option>'; }).join('') + '</select></div>' +
+    '<div class="mt-2 flex flex-wrap gap-1">' + Object.keys(F).map(function (k) { var nn = L.filter(F[k]).length; return '<button class="rounded-full px-3 py-1 text-xs font-bold ring-1 ' + (A.lf === k ? 'bg-emerald-600 text-white ring-emerald-600' : 'bg-white text-slate-600 ring-slate-200') + '" data-lf="' + k + '">' + k + ' (' + nn + ')</button>'; }).join('') + '</div>' +
+    '<div class="mt-3 max-h-[62vh] overflow-auto rounded-xl ring-1 ring-slate-200"><table class="w-full text-sm"><thead class="sticky top-0 bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500"><tr><th class="px-2 py-2">No</th><th class="px-2 py-2">Peserta</th><th class="px-2 py-2">Status</th></tr></thead><tbody>' +
+    (rows.length ? rows.map(function (x, i) { var hd = x.hadir; return '<tr class="border-t border-slate-100 ' + (hd ? '' : 'bg-rose-50/40') + '"><td class="px-2 py-2 align-top text-xs text-slate-400">' + (i + 1) + '</td><td class="px-2 py-2"><div class="font-semibold">' + esc(x.nama) + '</div><div class="text-xs text-slate-500">' + esc(x.np) + ' · ' + esc(x.gel || '') + ' · ' + esc(x.asal || '') + '</div></td><td class="px-2 py-2 align-top">' +
+      (hd ? '<span class="chip bg-emerald-100 text-emerald-800"><i data-lucide="check"></i> Hadir ' + esc(absenJam(hd.t)) + '</span>' + absenChipTelat(hd) + '<div class="mt-0.5 text-[11px] text-slate-500">' + esc(hd.m === 'QR' ? 'Scan QR' : 'Manual') + (hd.pos ? ' · ' + esc(String(hd.pos).replace(/^Pos \d+: /, '')) : '') + (hd.p ? ' · ' + esc(hd.p) : '') + '</div>' : '<span class="chip bg-rose-100 text-rose-700">Belum hadir</span>') + '</td></tr>'; }).join('') : '<tr><td colspan="3" class="px-2 py-6 text-center text-sm text-slate-400">Tidak ada peserta pada filter ini.</td></tr>') +
+    '</tbody></table></div><div class="mt-2 text-[11px] text-slate-500">Daftar diperbarui otomatis setiap 10 detik dari seluruh pos presensi. Yang belum hadir tampil paling atas.</div></div>';
+  var bb = $('[data-abbadge="daftar"]'); if (bb) { var bl = L.length - h.length; bb.textContent = bl; bb.classList.toggle('hidden', !bl); }
+  var qi = $('#abl-q'); qi.oninput = function () { A.lq = qi.value; absenDaftar(); }; if (keep) { qi.focus(); try { qi.setSelectionRange(pos, pos); } catch (e) { /* abaikan */ } }
+  $('#abl-gel').onchange = function () { A.gel = this.value; lsSet('absenGel', this.value); var s2 = $('#ab-gel'); if (s2) s2.value = A.gel; absenStats(); absenDaftar(); };
+  $$('[data-lf]', box).forEach(function (b) { b.onclick = function () { A.lf = b.dataset.lf; absenDaftar(); }; });
+  $('#abl-ref').onclick = function () { var b = this; busy(b, true); absenRoster(false, true).then(function () { busy(b, false); }); };
+  $('#abl-csv').onclick = function () {
+    var esc2 = function (v) { v = String(v == null ? '' : v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lines = [['No', 'No. Peserta', 'Nama', 'Gelombang', 'Asal Sekolah', 'Status', 'Jam', 'Metode', 'Pos', 'Petugas', 'Terlambat (menit)'].join(';')].concat(rows.map(function (x, i) { var hd = x.hadir || {}; return [i + 1, x.np, x.nama, x.gel, x.asal, x.hadir ? 'Hadir' : 'Belum hadir', x.hadir ? absenJam(hd.t) : '', x.hadir ? (hd.m === 'QR' ? 'Scan QR' : 'Manual') : '', hd.pos || '', hd.p || '', hd.tl || 0].map(esc2).join(';'); }));
+    var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'Daftar_Hadir_' + (A.hari || '') + (A.gel && A.gel !== 'SEMUA' ? '_' + A.gel.replace(/\s+/g, '_') : '') + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+  };
+  icons();
+}
+function absenRoster(first, segar) {
+  return API.call('absenRoster', { token: S.absen.ses.token, fresh: !!segar }, null, { tries: 3 }).then(function (r) {
+    S.absen.roster = r.list; S.absen.gelAktif = r.gelAktif; S.absen.gelombang = r.gelombang; S.absen.hari = r.hari; S.absen.hariTeks = r.hariTeks;
+    var d0 = new Date(); S.absen.at = ('0' + d0.getHours()).slice(-2) + '.' + ('0' + d0.getMinutes()).slice(-2) + '.' + ('0' + d0.getSeconds()).slice(-2);
     var sel = $('#ab-gel'); if (!sel) return;
     if (!S.absen.gel || r.gelombang.indexOf(S.absen.gel) < 0 && S.absen.gel !== 'SEMUA') S.absen.gel = r.gelAktif || 'SEMUA';
     sel.innerHTML = '<option value="SEMUA">Semua gelombang</option>' + r.gelombang.map(function (g) { return '<option value="' + esc(g) + '">' + esc(g) + (g === r.gelAktif ? ' (aktif)' : '') + '</option>'; }).join('');
     sel.value = S.absen.gel;
     absenStats();
+    if (S.absen.tab === 'daftar') absenDaftar(); else { var bb = $('[data-abbadge="daftar"]'); if (bb) { var L0 = absenFiltered(), bl = L0.filter(function (x) { return !x.hadir; }).length; bb.textContent = bl; bb.classList.toggle('hidden', !bl); } }
   }).catch(function (e) { if (e.code === 'AUTH') { lsSet('absen', null); toast(e.message, 'err'); go('absensi'); } else if (first) toast(e.message, 'err'); });
 }
 function absenFiltered() { var g = S.absen.gel; return S.absen.roster.filter(function (x) { return g === 'SEMUA' || !g || x.gel === g; }); }

@@ -123,7 +123,7 @@ body::before{content:"";position:fixed;inset:calc(var(--latar-blur,0px) * -3);z-
    Portal 2: Calon Siswa & Orang Tua · Portal 3: CBT Akademik
    Backend: Google Apps Script (doPost JSON API / google.script.run)
    ===================================================================== */
-var APP_V = '4.24.0';
+var APP_V = '4.25.0';
 (function () { try { var pref = localStorage.getItem('spmb_motion'), rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; if (pref === '1' || (pref !== '0' && !rm && !navigator.webdriver)) document.documentElement.classList.add('v4-motion'); } catch (e) { /* abaikan */ } })();
 var LOGO = window.SPMB_LOGO || { spmb: '', ykpi: '', fav: '' };
 /** Latar motif: tingkat blur (px) & kepekatan (%) diatur panitia di Kontrol Operasional; disimpan di perangkat agar langsung tampil. */
@@ -734,6 +734,17 @@ function psWawInfo(P) {
   var h = f(w.s, 'Wawancara siswa') + f(w.o, 'Wawancara orang tua');
   return h || '<div class="text-slate-500">Ruang wawancara siswa & orang tua diumumkan setelah pembagian pewawancara.</div>';
 }
+/** v4.25: perlengkapan yang dibawa, hanya untuk tes yang Ananda ikuti. [[nama tes, [butir]]] */
+function psBawa(P) {
+  var PL = (S.ps && S.ps.info && S.ps.info.perlengkapan) || (S.info && S.info.perlengkapan) || {}, t = (P && P.tes) || { akademik: true, agama: true };
+  return [['umum', 'Semua tes', true], ['cbt', 'Tes Akademik (CBT)', t.akademik !== false], ['psikotes', 'Psikotes', t.psikotes !== false], ['agama', "Tes Al-Qur'an & Ibadah", t.agama !== false], ['waw', 'Wawancara', true]]
+    .filter(function (k) { return k[2] && (PL[k[0]] || []).length; }).map(function (k) { return [k[1], PL[k[0]]]; });
+}
+function psBawaHtml(P) {
+  var B = psBawa(P); if (!B.length) return '';
+  return '<div class="mx-1 mb-3 rounded-lg bg-amber-50/90 p-2 text-[11.5px] ring-1 ring-amber-200"><div class="font-semibold text-amber-900"><i data-lucide="backpack"></i> Perlengkapan yang dibawa</div>' +
+    B.map(function (b) { return '<div class="mt-1"><div class="font-semibold text-slate-700">' + esc(b[0]) + '</div>' + b[1].map(function (x) { return '<div class="flex gap-1.5"><span class="text-amber-600">•</span><span>' + esc(x) + '</span></div>'; }).join('') + '</div>'; }).join('') + '</div>';
+}
 function psTesInfo(P) {
   var t = P.tes; if (!t) return '';
   return '<div class="mx-1 mb-3 rounded-lg bg-white/80 p-2 text-[11.5px] ring-1 ring-black/5"><div class="font-semibold text-emerald-800"><i data-lucide="list-checks"></i> Tes yang Ananda ikuti</div>' +
@@ -1292,7 +1303,7 @@ function psMain() {
     '<div class="flex items-center gap-3 px-1 pb-3"><div class="h-14 w-[42px] shrink-0 overflow-hidden rounded-lg bg-slate-200 ring-1 ring-black/5">' + (st.foto ? '<img src="' + st.foto + '" class="h-full w-full object-cover">' : '<div class="flex h-full items-center justify-center text-slate-400"><i data-lucide="user"></i></div>') + '</div>' +
     '<div class="min-w-0 flex-1"><div class="truncate text-[13.5px] font-bold">' + esc(P.nama) + '</div><div class="truncate text-[11.5px] text-slate-500">' + esc(P.np) + ' · ' + esc(P.gel) + '</div><div class="truncate text-[11.5px] text-slate-500">' + esc(P.asal) + '</div></div></div>' +
     (P.jadwal ? '<div class="mx-1 mb-3 rounded-lg bg-white/80 p-2 text-[11.5px] ring-1 ring-black/5"><div class="font-semibold text-emerald-800"><i data-lucide="calendar-days"></i> Jadwal tes</div><div>' + esc(P.jadwal) + '</div>' + psAgenda(P) + (P.ruang ? '<div>Ruang tes: <b>' + esc(P.ruang) + '</b> <span class="text-slate-500">(CBT, Psikotes, Al-Qur\'an & Ibadah)</span></div>' : '') + psWawInfo(P) + '</div>' : '') +
-    psTesInfo(P) +
+    psTesInfo(P) + psBawaHtml(P) +
     '<div class="px-1"><div class="flex justify-between text-[11px] font-semibold text-slate-500"><span>Kelengkapan berkas</span><span>' + (lock ? 'FINAL' : done + '/4') + '</span></div><div class="mt-1 h-1.5 overflow-hidden rounded-full bg-black/10"><div class="h-full rounded-full bg-emerald-500 transition-all" style="width:' + (lock ? 100 : done * 25) + '%"></div></div></div>' +
     '<div class="mt-3 px-2 text-[11px] font-semibold text-slate-500">Berkas Seleksi</div>' +
     '<nav class="mt-1 flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">' +
@@ -2296,6 +2307,18 @@ function printKartu() {
           d.garis(x + 3, y + 9.4, x + w - 3, y + 9.4, .6); d.garis(x + 3, y + 10.2, x + w - 3, y + 10.2, .2);
           d.teks((P.nama || '') + '  |  ' + P.np, cx2, y + 14, { size: 6.8, al: 'center' });
           var yy = y + 19.5; (info.tataTertib || []).forEach(function (t, i) { var L = d.pecah(t, w - 12, 7.4); d.teks((i + 1) + '.', x + 3.5, yy, { size: 7.4 }); L.forEach(function (ln, k) { d.teks(ln, x + 8, yy + k * 3.15, { size: 7.4 }); }); yy += L.length * 3.15 + 1.1; });
+          // v4.25: perlengkapan yang dibawa (tes yang diikuti) — hanya bila muat di kartu, huruf diperkecil seperlunya
+          var BW = psBawa(P), batasY = y + h - 13.5;
+          if (BW.length) {
+            var susun = function (fs) { var out = []; BW.forEach(function (b) { d.pecah(b[0] + ': ' + b[1].join('; '), w - 12, fs).forEach(function (ln, k) { out.push({ t: ln, k: k }); }); }); return out; };
+            var fs = 6.6, baris = susun(fs), lh = function (f) { return f * 0.43; };
+            while (fs > 5.2 && yy + 5 + baris.length * lh(fs) > batasY) { fs -= 0.3; baris = susun(fs); }
+            if (yy + 5 + baris.length * lh(fs) <= batasY) {
+              yy += 1.2; d.garis(x + 3, yy, x + w - 3, yy, .2); yy += 3.4;
+              d.teks('PERLENGKAPAN YANG DIBAWA', x + 3.5, yy, { size: 7, st: 'bold' }); yy += lh(fs) + 0.9;
+              baris.forEach(function (r) { d.teks((r.k ? '   ' : '• ') + r.t, x + 3.5, yy, { size: fs }); yy += lh(fs); });
+            }
+          }
           d.garis(x + 3, y + h - 12, x + w - 3, y + h - 12, .25);
           d.pecah('Bawa kartu ini (cetak atau di HP) setiap hari tes. Jangan dilipat/dicoret pada area QR. Kehilangan kartu: lapor ke panitia untuk presensi manual.', w - 6, 6.2).forEach(function (ln, k) { d.teks(ln, x + 3, y + h - 8.6 + k * 2.8, { size: 6.2 }); });
         }
@@ -2351,7 +2374,7 @@ function renderCbt() {
     '<label class="lbl mt-4">No. Pendaftaran / No. Peserta</label><input class="inp text-lg font-semibold tracking-wider" id="cb-id" autocomplete="off" value="' + esc(lsGet('psNd', '')) + '"><div id="cb-card" class="mt-2"></div>' +
     '<label class="lbl mt-3">Tanggal Lahir</label><input class="inp" id="cb-dob" placeholder="DD/MM/YYYY" inputmode="numeric" maxlength="10">' +
     '<label class="lbl mt-3">Token Sesi Ujian (6 karakter)</label><input class="inp text-center text-xl font-bold uppercase tracking-[.4em]" id="cb-tok" maxlength="6" autocomplete="off">' +
-    '<button class="btn btn-pri mt-4 w-full !bg-sky-700 hover:!bg-sky-800" id="cb-go"><i data-lucide="log-in"></i> Masuk Ujian</button><div id="cb-err" class="mt-3"></div></div></div>', { title: 'Tes Akademik (CBT)', back: true });
+    '<button class="btn btn-pri mt-4 w-full !bg-sky-700 hover:!bg-sky-800" id="cb-go"><i data-lucide="log-in"></i> Masuk Ujian</button><div id="cb-err" class="mt-3"></div></div>' + (function () { var b = ((S.info && S.info.perlengkapan) || {}).cbt || []; return b.length ? '<div class="card mt-3 !bg-amber-50 ring-1 ring-amber-200"><div class="text-sm font-bold text-amber-900"><i data-lucide="backpack"></i> Perlengkapan Tes CBT</div>' + b.map(function (x) { return '<div class="mt-1 flex gap-2 text-sm"><span class="text-amber-600">•</span><span>' + esc(x) + '</span></div>'; }).join('') + '</div>' : ''; })() + '</div>', { title: 'Tes Akademik (CBT)', back: true });
   dobInput('cb-dob');
   liveVerifyBox('cb-id', 'cb-card', function () {});
   $('#cb-tok').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#cb-go').click(); });
